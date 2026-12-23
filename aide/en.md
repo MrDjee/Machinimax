@@ -263,6 +263,7 @@ A mod adds or replaces items: props, animals, costumes, sets. It never changes t
 2. Click [[mods.installer]] and choose the file, or drop it on the screen.
 3. Check that its box is ticked.
 - Only install mods whose origin you know.
+- Old costumes made for The Movies (.cos and .msh files with their textures) work too: put them in a mod folder. A face that belongs to the costume moves (expressions, speech) if it was made on the game's face skeleton; otherwise it stays still.
 ## If two mods conflict
 - The highest mod in the list wins. Drag them to change the order.
 ## Create a mod

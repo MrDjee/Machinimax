@@ -263,6 +263,7 @@ Un mod ajoute ou remplace des éléments : objets, animaux, costumes, décors. I
 2. Clique sur [[mods.installer]] et choisis le fichier, ou lâche-le sur l'écran.
 3. Vérifie que sa case est cochée.
 - N'installe que des mods dont tu connais la provenance.
+- Les anciens costumes faits pour The Movies (fichiers .cos, .msh et leurs textures) marchent aussi : mets-les dans un dossier de mod. Un visage propre au costume s'anime (expressions, paroles) s'il a été fait sur le squelette de visage du jeu ; sinon il reste fixe.
 ## Si deux mods se contredisent
 - Le mod le plus haut dans la liste l'emporte. Glisse-les pour changer l'ordre.
 ## Créer un mod

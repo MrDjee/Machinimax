@@ -1887,8 +1887,9 @@ function model(name) {
           (Math.abs(ps[ix[i + 1] * 3 + 2] - z) <= 0.01 && Math.abs(ps[ix[i + 2] * 3 + 2] - z) <= 0.01 ? flat : rest).push(ix[i], ix[i + 1], ix[i + 2]); }
         plats = flat.length; if (plats && rest.length) indices = flat.concat(rest); }
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
-      const piece = { vb, tb, ib, count: part.indices.length, sommet0: part.sommet0, sommets: part.sommets,
-        pos0: part.sommet0 !== undefined ? new Float32Array(part.positions) : null, nor0: part.sommet0 !== undefined && part.normales ? new Float32Array(part.normales) : null, material: part.materiau, alpha: part.alpha, lightmap: part.lightmap, masqueTexture: part.masque_texture, teteMasque: part.texture_tete, alphaRef: part.alpharef, brillance: part.brillance, melange: part.melange, profondeur: part.profondeur !== false, defile: part.defile, eau: part.eau, decoupe: part.decoupe, double: part.double, couleur: part.couleur, reflet: part.reflet, force: part.force, masque: part.masque, noeud: part.noeud, zoneTeinte: part.zone_teinte, toile: part.toile, fondDefile: part.fond_defile, montre_si: part.montre_si || 0, cache_si: part.cache_si || 0, terrain: !!part.terrain, rangSol: part.rang_sol || 0, sansEclairage: !!part.sans_eclairage, recoitOmbre: !!part.recoit_ombre };
+      const piece = { vb, tb, ib, count: part.indices.length, sommet0: part.sommet0, sommets: part.os_visage ? part.positions.length / 3 : part.sommets,
+        osVisage: part.os_visage, poidsVisage: part.os_visage ? part.poids : null,
+        pos0: part.sommet0 !== undefined || part.os_visage ? new Float32Array(part.positions) : null, nor0: (part.sommet0 !== undefined || part.os_visage) && part.normales ? new Float32Array(part.normales) : null, material: part.materiau, alpha: part.alpha, lightmap: part.lightmap, masqueTexture: part.masque_texture, teteMasque: part.texture_tete, alphaRef: part.alpharef, brillance: part.brillance, melange: part.melange, profondeur: part.profondeur !== false, defile: part.defile, eau: part.eau, decoupe: part.decoupe, double: part.double, couleur: part.couleur, reflet: part.reflet, force: part.force, masque: part.masque, noeud: part.noeud, zoneTeinte: part.zone_teinte, toile: part.toile, fondDefile: part.fond_defile, montre_si: part.montre_si || 0, cache_si: part.cache_si || 0, terrain: !!part.terrain, rangSol: part.rang_sol || 0, sansEclairage: !!part.sans_eclairage, recoitOmbre: !!part.recoit_ombre };
       // Repetition de la texture (FUN_009deb10 0x9df166 : ADDRESSU WRAP seulement si l'octet 20 du materiau est non nul, ADDRESSV
       // si l'octet 21 ; sinon CLAMP, FUN_009911b0). Le sol du jeu, aux u jusqu'a 6,6 avec ces octets nuls, est pourtant repete :
       // la vue ne bloque donc que les morceaux dont les coordonnees restent dans [0, 1], ou cela ne change que les bords
@@ -1993,13 +1994,17 @@ function faceMoves(rig, visage) {
   }
   return moves;
 }
+// Tete apportee par un costume de mod (part.os_visage) : memes os fa_* que la tete generique, avec ses propres poids. Le jeu
+// anime les os de l'acteur, donc avec les expressions de sa tete a lui (tete_visage), meme cachee.
 function faceParts(owner, name, visage) {
-  const base = model(name);
-  const rig = base.ready ? faceRig(name.split("|")[0]) : null;
+  const base = model(name), propre = !estTete(name);
+  if (propre && !(base.ready && base.parts.some(p => p.osVisage))) return base.parts;
+  const rig = !base.ready ? null : propre ? owner.tete_visage && faceRig(owner.tete_visage) : faceRig(name.split("|")[0]);
   if (!rig) return base.parts;
-  let cache = owner.visageGL;
+  const caches = owner.visagesGL || (owner.visagesGL = {}), place = propre ? name : "";
+  let cache = caches[place];
   if (!cache || cache.name !== name || cache.base !== base) {
-    cache = owner.visageGL = { name, base, key: null, parts: base.parts.map(piece => {
+    cache = caches[place] = { name, base, key: null, parts: base.parts.map(piece => {
       if (!piece.pos0) return piece;
       const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, piece.pos0, gl.DYNAMIC_DRAW);
       let nb = piece.nb;
@@ -2007,18 +2012,19 @@ function faceParts(owner, name, visage) {
       return { ...piece, vb, nb };
     }) };
   }
-  const key = visage || "";
+  const key = visage || "", poids = p => propre ? p.poidsVisage : rig.poids, os = p => propre ? p.osVisage : rig.osv;
   if (cache.key !== key) {
     cache.key = key;
-    const moves = key ? faceMoves(rig, key) : [];
+    const moves = key || propre ? faceMoves(rig, key) : [];
     cache.parts.forEach(piece => {
       if (!piece.pos0) return;
+      const lesPoids = poids(piece), lesOs = os(piece);
       const pos = new Float32Array(piece.pos0), nor = piece.nor0 ? new Float32Array(piece.nor0) : null;
       if (moves.length) for (let v = 0; v < piece.sommets; v++) {
-        const g = piece.sommet0 + v, m = new Float32Array(16);
+        const g = propre ? v : piece.sommet0 + v, m = new Float32Array(16);
         let touched = false;
         for (let k = 0; k < 4; k++) {
-          const w = rig.poids[g * 4 + k], b = rig.osv[g * 4 + k];
+          const w = lesPoids[g * 4 + k], b = lesOs[g * 4 + k];
           if (!w) continue;
           if (b >= 30 && b - 30 < moves.length) { const mv = moves[b - 30]; for (let c = 0; c < 16; c++) m[c] += mv[c] * w; touched = true; }
           else { m[0] += w; m[5] += w; m[10] += w; m[15] += w; }
@@ -4661,6 +4667,9 @@ function drawActor(a, viewProj) {
       const own = bones.subarray(bone * 16, bone * 16 + 16);
       all.set(a.correction_tete ? mul(own, a.correction_tete.slice(k * 16, k * 16 + 16)) : own, (30 + k) * 16);
     });
+    // Os 33 : cou des modeles faits sur le squelette du visage (tete propre d'un costume de mod, acteurs.FACE_NECK).
+    const cou = bones.subarray(4 * 16, 4 * 16 + 16);
+    all.set(a.correction_tete && a.correction_tete.length >= 48 ? mul(cou, a.correction_tete.slice(32, 48)) : cou, 33 * 16);
     // Os 32 : identite, pour les lots sans peau (acteurs.STILL_BONE : dessines par le jeu sans squelette, FUN_00a71a80).
     all.set(identity.subarray(0, 16), 32 * 16);
   }
@@ -4717,7 +4726,7 @@ function drawActor(a, viewProj) {
   // le masque <coupe>a.dds en transparence (FUN_009d60a0 -> FUN_009deb10, acteurs.hair_parts : part.teteMasque).
   const teteNom = noms.find(estTete), tetePart = teteNom ? model(teteNom).parts.find(p => /\.png$/.test(p.material || "")) : null;
   const teteMat = tetePart ? tetePart.material : null;
-  for (const name of noms) (estTete(name) ? faceParts(owner, name, visage) : model(name).parts).forEach((part, index) => {
+  for (const name of noms) faceParts(owner, name, visage).forEach((part, index) => {
     if (!part.ob || (pass && objet && part.melange)) return;
     if (objet && !a.decor && phaseTransp !== null && (phaseTransp === 1) !== !!part.melange) return;
     if (objet && !shown(part, a.masque || 0)) return;
@@ -5416,6 +5425,9 @@ function drawProp(p, viewProj) {
 // puis place propre hors des pistes, FUN_00a46cf0), d'ou un petit saut a chaque changement. Ici : si pendant TOUT le pas la
 // carrosserie (clip.corps) reste a moins de 2 cm et ~0,6 deg de la place de repos (seuils choisis, pas lus), l'objet entier
 // est recale pour qu'elle y soit exactement ; les portieres gardent leur mouvement. Une voiture qui roule n'est pas touchee.
+// En hauteur, la tolerance s'elargit de l'ecart entre le sol sous le porteur et la voiture (25 cm au plus, choisi) : la voiture
+// suit la matrice de celui qui ouvre la portiere, donc le bord du trottoir ou il a encore le pied (002_farewell a 5,1 s :
+// soulevee de 2,8 cm puis reposee en 0,1 s ; 2026-12-23).
 function parkVehicle(p, s, clip, a) {
   const c = clip ? clip.corps : null;
   if (p.calage || !p.place_repos || c === null || c === undefined || !a.os) return a;
@@ -5424,6 +5436,7 @@ function parkVehicle(p, s, clip, a) {
     return f.matrice || new Float32Array([co, si, 0, 0, -si, co, 0, 0, 0, 0, 1, 0, b.position[0], b.position[1], b.position[2], 1]); };
   const bodyOf = b => mul(placeOf(b), (b.os || identity).slice(c * 16, c * 16 + 16));
   const n = p.pas.indexOf(s);
+  const marche = Math.min(0.25, Math.max(0, ...(s.sol || []).map(z => Math.abs(z - p.place_repos[2]))));
   p.gare = p.gare || {};
   if (p.gare[n] === undefined) {
     const prev = p.pas[n - 1];
@@ -5438,7 +5451,7 @@ function parkVehicle(p, s, clip, a) {
         const b = propCapture[0];
         if (!b || !b.os) continue;
         const w = bodyOf(b);
-        if (Math.hypot(w[12] - rest[12], w[13] - rest[13], w[14] - rest[14]) > 0.02) ok = false;
+        if (Math.hypot(w[12] - rest[12], w[13] - rest[13], Math.max(0, Math.abs(w[14] - rest[14]) - marche)) > 0.02) ok = false;
         for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) if (Math.abs(w[i] - rest[i]) > 0.01) ok = false;
       }
     } finally { sceneTime = keep; propCapture = capture; p.pose = pose; p.dernier = last; p.calage = false; }

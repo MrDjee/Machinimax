@@ -296,7 +296,27 @@ def contenu(chemin):
     if est_image(chemin):
         return dds(chemin)
     with open(chemin, "rb") as f:
-        return f.read()
+        d = f.read()
+    return _textures_dds(d) if chemin.lower().endswith(".msh") else d
+
+
+def _textures_dds(d):
+    """.msh d'un mod : ses textures nommees suit.tga, eyes.jpg... (anciens mods du jeu) sont demandees en .dds, le nom sous
+    lequel fichiers() range les images d'un mod."""
+    import struct
+    import msh
+    try:
+        debut, n = msh.header_size(d), struct.unpack_from("<I", d, 4)[0]
+    except (IndexError, struct.error):
+        return d
+    out = None
+    for o in range(debut, min(debut + n * 32, len(d) - 31), 32):
+        nom = d[o:o + 32].split(b"\0")[0]
+        stem, ext = os.path.splitext(nom.decode("latin1"))
+        if ext.lower() in IMAGES:
+            out = out or bytearray(d)
+            out[o:o + 32] = (stem + ".dds").encode("latin1").ljust(32, b"\0")
+    return bytes(out) if out else d
 
 
 def vider_caches():
@@ -851,6 +871,24 @@ def _porter(entries, jeu, origines):
             mettre(cle, _octets_virtuels(cle, chemin, corps, modele=cle))
             mettre(stem + ".cos", _octets_virtuels(stem + ".cos", chemin, None, cos=(stem + ".cos", cle, True), modele=cle))
             PORTES[cle] = {"usage": "corps", "nom": stem + ".cos", "gabarit": corps, "dossier": d}
+    # Costumes au format du jeu (.cos et ses .msh : anciens mods de The Movies), lus tels quels. Nom facultatif dans le
+    # mod.json ("costumes": {"m_ma_tenue": {"nom": ...}}), sinon le code sans son prefixe.
+    for cle, v in sorted(entries.items()):
+        if not cle.endswith(".cos") or cle in jeu or not os.path.isabs(v[0]) or not v[0].lower().endswith(".cos"):
+            continue
+        try:
+            d_ = msh.read_raw(cle, entries)
+            corps = d_[12:d_.index(b"\0", 12)].decode("latin1").lower()
+        except (OSError, ValueError):
+            continue
+        if corps not in entries:
+            continue
+        d, stem = (DERNIER["qui"].get(cle) or [""])[0], cle[:-4]
+        info = ((fiches.get(d) or fiche(d)).get("costumes") or {}).get(stem) or {}
+        nom = _texte(info.get("nom")) or re.sub(r"^[mfg]_", "", stem).replace("_", " ").capitalize()
+        PORTES[cle] = {"usage": "costume", "nom": cle, "gabarit": corps, "dossier": d}
+        COSTUMES_AJOUTES.append({"valeur": cle, "code": stem, "nom": nom, "base": cle, "dossier": d, "mesh": cle,
+                                 "categorie": str(info.get("categorie") or "").strip() or None})
 
 
 def _a_squelette(nom, jeu):

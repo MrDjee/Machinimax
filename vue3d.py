@@ -2227,7 +2227,7 @@ class Vue:
                         return None
                     body = acteurs.costume_mesh(key.split("|")[0], self.entries)
                     parts = acteurs.body_parts(body, self.entries, "~" + shape)
-                    head = key.split("|")[1] if len(key.split("|")) > 1 else ""
+                    head = key.split("|")[1] if len(key.split("|")) > 1 and not acteurs.own_head_costume(key.split("|")[0], self.entries) else ""
                     if head in self.entries:
                         acteurs.weld_collar(parts, head, body, self.entries, 60 + 40 * float(shape.split(":")[0]))
                     # Normales du cou du corps fondues vers celles de la tete (choix de la vue, acteurs.neck_normals).
@@ -2260,7 +2260,8 @@ class Vue:
                     body = acteurs.costume_mesh(name.split("|")[0], self.entries)
                     parts = acteurs.body_parts(body, self.entries)
                     # Le col du corps est ajuste au bord du cou de la tete de l'acteur (acteurs.weld_collar).
-                    head = name.split("|")[1] if len(name.split("|")) > 1 else ""
+                    # Sauf si cette tete est cachee par celle du costume (own_head_costume).
+                    head = name.split("|")[1] if len(name.split("|")) > 1 and not acteurs.own_head_costume(name.split("|")[0], self.entries) else ""
                     if head in self.entries:
                         acteurs.weld_collar(parts, head, body, self.entries)
                     if head and acteurs.is_head(head):

@@ -194,7 +194,16 @@ def add_skin(d, batch, part):
     at = batch["end"] + (count * 4 if batch.get("kind", 0) & 0x100 else 0)
     if d.find(b"root\0") >= 0 and batch.get("kind", 1) & 1 and at + count * 20 <= len(d):
         table = np.frombuffer(d, dtype=np.dtype([("w", "<f4", 4), ("b", "u1", 4)]), count=count, offset=at)
-        part["os"] = table["b"].ravel().tolist()
+        # Modele fait sur le squelette du visage (generic_facialskin.msh : 30 os du corps puis 35 fa_*, enfants de la tete ;
+        # tete propre d'un costume de mod) : le corps emporte ces sommets avec la tete, et les 35 os du visage (os_visage) les
+        # deforment comme la tete d'un acteur (vue3d.html, faceParts) ; le jeu anime ces os de l'acteur quel que soit le modele
+        # (FUN_00983100, FUN_00a321d0). Son cou au repos n'est pas celui du corps : os 33 (FACE_NECK, head_bone, head_fix).
+        os_ = table["b"]
+        if d.find(b"fa_jaw\0") >= 0:
+            if (((os_ > 29) | (os_ == 4)) & (table["w"] > 0)).any():
+                part["os_visage"] = os_.ravel().tolist()
+            os_ = np.where(os_ > 29, 29, os_)
+        part["os"] = os_.ravel().tolist()
         part["poids"] = table["w"].ravel().round(4).tolist()
     return part
 
@@ -204,10 +213,13 @@ def add_skin(d, batch, part):
 # maillage ses os de repos, leurs sommets suivent ces os du corps corriges de l'ecart (os 30 et 31, head_fix) ; sinon le
 # bas du cou pivote de travers et glisse sur le corps des que la tete bouge.
 HEAD_BONES = {4: 30, 29: 31}
+# Cou des modeles faits sur le squelette du visage (65 os, add_skin) : corrige lui aussi (os 32 : lots sans peau).
+FACE_NECK = 33
 
 
 def head_bone(part):
-    part["os"] = [HEAD_BONES.get(b, b) for b in part["os"]]
+    bones = {**HEAD_BONES, 4: FACE_NECK} if part.get("os_visage") else HEAD_BONES
+    part["os"] = [bones.get(b, b) for b in part["os"]]
     return part
 
 
@@ -568,14 +580,15 @@ CORRECTED = (29,)
 
 
 def head_fix(body, entries):
-    """Pour le cou puis la tete : matrice (en colonnes) corps @ inv(tete) entre les deux squelettes de repos (identite
-    pour les os non corriges)."""
+    """Pour le cou, la tete, puis le cou des modeles a 65 os (FACE_NECK) : matrice (en colonnes) corps @ inv(tete) entre
+    les deux squelettes de repos (identite pour les os non corriges)."""
     try:
         own = shared_skeleton(msh.read(body, entries), entries)
         generic = skeleton(msh.read("generic_head.msh", entries))
-        return [v for bone in HEAD_BONES for v in ((own[bone][2] @ np.linalg.inv(generic[bone][2])) if bone in CORRECTED else np.eye(4)).T.ravel().round(5).tolist()]
+        fix = {bone: own[bone][2] @ np.linalg.inv(generic[bone][2]) for bone in HEAD_BONES}
+        return [v for m in [fix[b] if b in CORRECTED else np.eye(4) for b in HEAD_BONES] + [fix[4]] for v in m.T.ravel().round(5).tolist()]
     except (KeyError, IndexError, ValueError):
-        return np.eye(4).ravel().tolist() * len(HEAD_BONES)
+        return np.eye(4).ravel().tolist() * (len(HEAD_BONES) + 1)
 
 
 # Os 32 de la palette des acteurs (vue3d.html : matrice identite) : lot SANS PEAU d'un modele d'acteur. Le jeu le dessine
@@ -2618,6 +2631,8 @@ def costume_texture(costume, head, entries, nails=None, pieces="", tattoo="", pa
 def hair_parts(name, entries):
     """nom du modele | suffixe de couleur : la texture de base des cheveux n'est pas celle que le jeu affiche."""
     mesh, suffix, *head = name.split("|")
+    # "^corps.msh" (actor_view) : corps du costume auquel souder le cou de cette tete apportee par un mod (weld_own_neck).
+    suffix, _, own_body = suffix.partition("^")
     parts = []
     d = msh.read(mesh, entries)
     # Pas d'ajustement a la forme de la tete pour une coupe marquee [no hair morph] (FUN_009d8320 s'arrete).
@@ -2723,8 +2738,86 @@ def hair_parts(name, entries):
         # Pieces a squelette de corps (lunettes acc_glasses_*, capuches) : dessinees a l'os de tete du corps, elles
         # tombaient 1,7 cm devant et 6 mm sous le visage (verre sur la joue) ; elles suivent le meme repere que la tete
         # (head_bone ne change que l'os 29 : montres, anneaux, chaussures ne bougent pas).
+        if parts[-1].get("os_visage"):
+            own_head_finish(parts[-1])
         head_bone(parts[-1])
+        if parts[-1].get("os_visage") and own_body in entries:
+            weld_own_neck(parts[-1], own_body, entries)
     return parts
+
+
+def own_head_costume(costume, entries):
+    """Costume a tete propre (octet 7 du .cos) : la tete de l'acteur est cachee (actor_view). Son col ne doit donc jamais etre
+    ajuste a elle (weld_collar, neck_normals, collar_skirt) : celui des vieux mods en etait deplace jusqu'a 27 mm (2026-12-23)."""
+    return bool(msh.read(costume, entries)[7] & 1)
+
+
+def own_head_finish(part):
+    """Tete propre d'un costume de mod (os_visage), retouche PROPRE A LA VUE (2026-12-23, demande de l'utilisateur) : trait sur
+    le cou. Aux coutures de texture, les sommets de meme place ont des normales ecartees (jusqu'a 42 degres dans les vieux
+    mods) : elles prennent leur moyenne. Au-dela de 60 degres, c'est une arete voulue (pli de l'oreille) : laissee."""
+    if "normales" not in part:
+        return part
+    pos = np.array(part["positions"], dtype=np.float64).reshape(-1, 3)
+    nor = np.array(part["normales"], dtype=np.float64).reshape(-1, 3)
+    unit = nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
+    _, place = np.unique(np.round(pos, 4), axis=0, return_inverse=True)
+    groups = collections.defaultdict(list)
+    for i, g in enumerate(place.ravel().tolist()):
+        groups[g].append(i)
+    for twins in groups.values():
+        if len(twins) > 1 and (unit[twins] @ unit[twins].T).min() > 0.5:
+            mean = unit[twins].mean(axis=0)
+            nor[twins] = mean / np.linalg.norm(mean)
+    part["normales"] = nor.ravel().round(3).tolist()
+    return part
+
+
+# Ecart (m) sous lequel un sommet du bord du cou d'une tete de costume est pose sur le bord du col.
+OWN_NECK_SNAP = 0.008
+
+
+def weld_own_neck(part, body, entries):
+    """Pendant de weld_neck pour la tete apportee par un costume de mod (choix de la vue, 2026-12-23). Au repos son cou touche
+    le col (0,1 mm), mais les deux bords n'ont pas les memes poids (cou : poitrine seule ; col : jusqu'a 67 % d'os du cou) :
+    ils s'ecartent des que la tete bouge. Pres du col (WELD_SPAN), les sommets prennent peu a peu les poids du corps, avec ses
+    os a lui (apres head_bone). os_visage (faceParts) garde les memes places que os."""
+    parts = [p for p in body_parts(body, entries) if "poids" in p]
+    if not parts:
+        return part
+    segments, bpos = border_segments(parts)
+    pos = np.array(part["positions"], dtype=np.float64).reshape(-1, 3)
+    if not len(segments):
+        return part
+    segments = segments[np.linalg.norm(bpos[segments].mean(axis=1)[:, None] - pos[None], axis=2).min(axis=1) < WELD_SPAN]
+    if not len(segments):
+        return part
+    bos = np.concatenate([np.array(p["os"]).reshape(-1, 4) for p in parts])
+    bw = np.concatenate([np.array(p["poids"]).reshape(-1, 4) for p in parts])
+    target, best, s = closest_on_segments(pos, bpos[segments[:, 0]], bpos[segments[:, 1]])
+    gap = np.linalg.norm(target - pos, axis=1)
+    rim, _ = border_segments([part])
+    rim = {tuple(p) for p in np.round(pos[np.unique(rim.ravel())], 4).tolist()} if len(rim) else set()
+    bones, face = np.array(part["os"]).reshape(-1, 4), np.array(part["os_visage"]).reshape(-1, 4)
+    weights = np.array(part["poids"], dtype=np.float64).reshape(-1, 4)
+    for i in np.nonzero(gap < WELD_SPAN)[0]:
+        snap = gap[i] < OWN_NECK_SNAP and tuple(np.round(pos[i], 4).tolist()) in rim
+        t = 1.0 if snap else 1 - gap[i] / WELD_SPAN
+        mix = collections.defaultdict(float)
+        for bone, own, w in zip(bones[i], face[i], weights[i]):
+            mix[int(bone), int(own)] += w * (1 - t)
+        for end, share in ((0, 1 - s[i]), (1, s[i])):
+            for bone, w in zip(bos[segments[best[i], end]], bw[segments[best[i], end]]):
+                mix[int(bone), int(bone)] += w * share * t
+        top = sorted(mix.items(), key=lambda kv: -kv[1])[:4]
+        total = sum(w for _, w in top) or 1
+        top += [((0, 0), 0.0)] * (4 - len(top))
+        bones[i], face[i], weights[i] = [k[0] for k, _ in top], [k[1] for k, _ in top], [w / total for _, w in top]
+        if snap:
+            pos[i] = target[i]
+    part["os"], part["os_visage"], part["poids"] = bones.ravel().tolist(), face.ravel().tolist(), weights.ravel().round(4).tolist()
+    part["positions"] = pos.ravel().round(5).tolist()
+    return part
 
 
 def actor_view(spec, start, entries, age=(30, 60)):
@@ -2780,8 +2873,10 @@ def actor_view(spec, start, entries, age=(30, 60)):
     # 2026-11-16) : le jeu n'accroche a l'acteur ni le modele de la tete (+0x14) ni celui de la coiffure (+0x1c), FUN_00983100
     # saute. 64 costumes : aliens, robots, momies, squelette, fantomes, gorille, poulet, lapin, m_sensei, patients bandes...
     # Avant : tete et cheveux de l'acteur dessines a travers la tete du costume (alien m_fut_alien_tz2_1).
-    if msh.read(costume, entries)[7] & 1:
+    if own_head_costume(costume, entries):
         meshes = [m for m in meshes if not (m.startswith(spec["tete"].lower() + "|") or m.startswith(f"{hair}|"))]
+        # Tete faite sur le squelette du visage (mods) : son cou est soude au corps du costume (weld_own_neck).
+        meshes = [m.replace("|", f"|^{costume_mesh(costume, entries)}", 1) if m.split("|")[0].endswith(".msh") and msh.read(m.split("|")[0], entries).find(b"fa_jaw\0") >= 0 else m for m in meshes]
     # Chapeau porte : la coiffure s'aplatit dessous (hair_parts).
     hat = worn_hat(costume, code, entries, hair) or next((w for w in extras if PIECES_MODS[w]["sorte"] == 1 and any(m.startswith(w + "|") for m in meshes)), "")
     if hat:
@@ -2791,6 +2886,8 @@ def actor_view(spec, start, entries, age=(30, 60)):
     if any(msh.read(word, entries)[0x15] & 0x10 for word in list(shown) + [w for w in extras if any(m.startswith(w + "|") for m in meshes)]):
         meshes = [m for m in meshes if not m.startswith(f"{hair}|")]
     out = {"modeles": meshes, "corps": costume_mesh(costume, entries), "correction_tete": head_fix(costume_mesh(costume, entries), entries), "defaut": "idle_female.anm" if gender == "f" and "idle_female.anm" in entries else "idle_male.anm", "position": [round(v, 3) for v in start[:3]], "angle": round(start[3], 1)}
+    # Tete dont les expressions (fe_*.anm) animent aussi une tete apportee par le costume (os_visage).
+    out["tete_visage"] = spec["tete"].lower()
     # Zones de couleur des modeles des mods portes (gltf_import.ZONE_TEINTE) : couleur de depart et couleur choisie.
     zones = mod_zones(meshes, entries)
     if zones:
