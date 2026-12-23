@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="/langue.js"></script>
+<title data-t="montage.titre_page">Banc de montage – Machinimax</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 13px "Segoe UI", sans-serif; background: #111318; color: #e8e8e8; overflow: hidden; }
+  body { display: flex; flex-direction: column; user-select: none; }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #1d2027; border-bottom: 1px solid #2c303a; }
+  header h1 { font-size: 15px; margin: 0; color: #9fc5ff; font-weight: 600; }
+  header .titre { color: #cfd6e3; }
+  .espace { flex: 1; }
+  button { background: #3a3f4b; color: #e8e8e8; border: 1px solid #555b68; padding: 5px 10px; cursor: pointer; border-radius: 3px; font: inherit; }
+  button:hover { background: #4a5060; }
+  button:disabled { opacity: .45; cursor: default; }
+  select, input[type=number] { background: #15171c; color: #e8e8e8; border: 1px solid #454a55; padding: 3px 4px; font: inherit; }
+  input[type=number] { width: 64px; }
+  #avis { display: none; align-items: center; gap: 10px; padding: 6px 12px; background: #3b3220; color: #ffd78a; border-bottom: 1px solid #5a4a2a; }
+  #ecran { flex: 1; position: relative; min-height: 0; background: #000; }
+  /* Image du film cadree en 16:9 (tous les formats d'export le sont), centree, bandes noires autour (2026-12-19) :
+     pleine fenetre, la vue (angle de vue horizontal) coupait le haut et le bas du cadre de l'export. */
+  #ecran iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; }
+  #preparation { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000c; z-index: 2; }
+  #preparation .boite { width: 420px; padding: 16px 18px; background: #1d2027; border: 1px solid #3a3f4b; border-radius: 6px; }
+  #preparation .texte { margin-bottom: 10px; }
+  #preparation .barre { height: 10px; background: #2a2e37; border-radius: 5px; overflow: hidden; }
+  #preparation .plein { height: 100%; width: 0; background: #6aa3ff; transition: width .2s; }
+  .barreOutils { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #1d2027; border-top: 1px solid #2c303a; }
+  #temps { font-variant-numeric: tabular-nums; min-width: 150px; color: #cfd6e3; }
+  #nomPlan { color: #9aa3b5; }
+  .sep { width: 1px; align-self: stretch; background: #2c303a; margin: 0 4px; }
+  #reglages label { color: #9aa3b5; }
+  #reglages.vide { opacity: .45; pointer-events: none; }
+  /* Frise */
+  #frise { height: 264px; background: #16181e; border-top: 1px solid #2c303a; position: relative; }
+  #defile { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; }
+  #contenu { position: relative; height: 100%; min-width: 100%; }
+  #regle { position: absolute; left: 0; right: 0; top: 0; height: 24px; background: #1d2027; border-bottom: 1px solid #2c303a; cursor: pointer; }
+  #regle .grad { position: absolute; bottom: 0; width: 1px; background: #5a6070; }
+  #regle .grad.maj { height: 10px; }
+  #regle .grad.min { height: 5px; background: #3e4350; }
+  #regle .etiq { position: absolute; top: 2px; font-size: 11px; color: #9aa3b5; transform: translateX(3px); white-space: nowrap; }
+  #piste { position: absolute; left: 0; right: 0; top: 34px; height: 110px; cursor: pointer; }
+  .plan { position: absolute; top: 0; height: 100%; box-sizing: border-box; border: 1px solid #00000080; border-radius: 4px; overflow: hidden; background: #2c3442; cursor: grab; }
+  .plan.courant { outline: 1px solid #ffd27a80; outline-offset: -1px; }
+  .plan.choisi { outline: 2px solid #ffd27a; outline-offset: -2px; }
+  .plan.fantome { opacity: .45; }
+  .plan .vignette { position: absolute; left: 0; top: 0; right: 0; height: 72px; background-size: auto 100%; background-repeat: repeat-x; opacity: .95; pointer-events: none; }
+  .plan .bandeau { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; padding: 3px 8px; box-sizing: border-box; font-size: 12px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .plan .duree { color: #ffffffb0; font-size: 11px; }
+  .plan .bord { position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; z-index: 1; }
+  .plan .bord.g { left: 0; } .plan .bord.d { right: 0; }
+  .plan .bord:hover, .plan .bord.actif { background: #ffd27a90; }
+  /* Jonction entre deux plans : pastille cliquable (choisir / changer / retirer le fondu) ; zone du fondu sur les plans. */
+  .jonction { position: absolute; top: 44px; width: 20px; height: 20px; margin-left: -10px; border-radius: 10px; background: #111318; border: 1px solid #8a93a6; font-size: 12px; line-height: 19px; text-align: center; color: #e8e8e8; z-index: 3; cursor: pointer; box-sizing: border-box; }
+  .jonction.coupe { opacity: 0; } .jonction.coupe:hover, .jonction.ouverte { opacity: 1; }
+  .jonction:hover, .jonction.ouverte { border-color: #ffd27a; color: #ffd27a; }
+  .zoneFondu { position: absolute; top: 0; height: 72px; z-index: 2; pointer-events: none; border-left: 1px dashed #ffffff60; border-right: 1px dashed #ffffff60; box-sizing: border-box; }
+  .zoneFondu.noir { background: linear-gradient(to right, #0000, #000c 50%, #0000); }
+  .zoneFondu.enchaine { background: linear-gradient(to right, #ffffff10, #ffffff40 50%, #ffffff10); }
+  #menuFondu { position: fixed; display: none; z-index: 20; background: #1d2027; border: 1px solid #555b68; border-radius: 5px; padding: 6px; box-shadow: 0 4px 16px #000a; min-width: 210px; }
+  #menuFondu .titre { color: #9aa3b5; font-size: 12px; padding: 2px 4px 6px; }
+  #menuFondu button { display: block; width: 100%; text-align: left; margin-bottom: 3px; }
+  #menuFondu button.actuel { border-color: #ffd27a; color: #ffd27a; }
+  #menuFondu .ligne { display: flex; align-items: center; gap: 6px; padding: 4px 2px 0; }
+  input[type=range] { width: 110px; vertical-align: middle; accent-color: #6aa3ff; }
+  .valeur { min-width: 42px; display: inline-block; color: #cfd6e3; font-variant-numeric: tabular-nums; }
+  #rSonInfo { color: #9aa3b5; font-style: italic; }
+  body.exporte .barreOutils, body.exporte #frise, body.exporte #recharger { pointer-events: none; opacity: .5; }
+  /* Piste des voix (sons du joueur, synchro labiale d'un role du film) */
+  #pisteVoix { position: absolute; left: 0; right: 0; top: 152px; height: 102px; cursor: pointer; background: linear-gradient(#2c303a, #2c303a) 0 50px / 100% 1px no-repeat, repeating-linear-gradient(90deg, #1a1d24 0 40px, #181a20 40px 80px); border-top: 1px solid #2c303a; }
+  #pisteVoix .vide { position: absolute; left: 24px; top: 16px; color: #6d7586; font-style: italic; pointer-events: none; white-space: nowrap; }
+  #pisteVoix.depot { outline: 2px dashed #6aa3ff; outline-offset: -3px; }
+  .voix { position: absolute; top: 2px; height: 46px; box-sizing: border-box; border: 1px solid #00000080; border-radius: 4px; background: #2c5240; overflow: hidden; cursor: grab; padding: 3px 7px; font-size: 12px; line-height: 13px; white-space: nowrap; }
+  .voix div { overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .voix .info { color: #ffffffb0; font-size: 11px; }
+  .voix.choisi { outline: 2px solid #ffd27a; outline-offset: -2px; }
+  .voix.muet { opacity: .5; }
+  .voix.attente { background-image: repeating-linear-gradient(45deg, #ffffff10 0 8px, #0000 8px 16px); }
+  .voix.erreur { border-color: #ff5a4f; }
+  #reglagesVoix { display: none; }
+  #reglagesVoix label { color: #9aa3b5; }
+  #vEtat { color: #9aa3b5; font-style: italic; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #insertion { position: absolute; top: 30px; height: 118px; width: 3px; margin-left: -1px; background: #6aa3ff; z-index: 4; display: none; pointer-events: none; }
+  #tete { position: absolute; top: 0; bottom: 0; width: 0; z-index: 5; pointer-events: none; }
+  #tete::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: #ff5a4f; }
+  #tete::after { content: ""; position: absolute; left: -7px; top: 0; border: 7px solid transparent; border-top: 10px solid #ff5a4f; }
+  /* Machinimax : montre dans la fenetre de l'atelier (cadre), bouton Quitter pour y revenir. */
+  #quitterOutil { display: none; background: #d93a3a; border-color: #d93a3a; color: #fff; font-weight: 600; min-width: 110px; }
+  html.integre #quitterOutil { display: inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="atelier.banc"></h1>
+  <span class="titre" id="titre"></span>
+  <span class="espace"></span>
+  <label data-t-title="montage.ecoute_aide" data-t="montage.ecoute"></label>
+  <input id="ecoute" type="range" min="0" max="200" step="5" value="100" data-t-title="montage.ecoute_aide">
+  <span class="valeur" id="ecouteVal">100 %</span>
+  <button id="ecouteMuet" data-t-title="montage.muet_aide">🔊</button>
+  <span class="sep"></span>
+  <select id="reglageExport" data-t-title="montage.reglage_aide"></select>
+  <label data-t-title="montage.lissage_aide" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="lissageExport"> <span data-t="montage.lissage"></span></label>
+  <button id="exporter" data-t="atelier.exporter_film" data-t-title="montage.exporter_aide"></button>
+  <button id="recharger" data-t="montage.recharger" data-t-title="montage.recharger_aide"></button>
+  <button id="quitterOutil" data-t="projet.quitter"></button>
+</header>
+<div id="avis"><span data-t="montage.modifie"></span><button id="rechargerAvis" data-t="montage.recharger_court"></button></div>
+<div id="ecran">
+  <iframe id="vue" data-t-title="montage.lecteur"></iframe>
+  <div id="preparation"><div class="boite"><div class="texte" id="texte" data-t="montage.preparation"></div><div class="barre"><div class="plein" id="plein"></div></div></div></div>
+</div>
+<div class="barreOutils">
+  <button id="debut" data-t-title="montage.debut_aide">⏮</button>
+  <button id="lecture" data-t-title="montage.lecture_aide">▶</button>
+  <span id="temps">0:00,0 / 0:00,0</span>
+  <span id="nomPlan"></span>
+  <span class="espace"></span>
+  <button id="annuler" data-t-title="montage.annuler_aide">↶</button>
+  <button id="retablir" data-t-title="montage.retablir_aide">↷</button>
+  <button id="couper" data-t="montage.couper" data-t-title="montage.couper_aide"></button>
+  <button id="debutIci" data-t="montage.debut_ici" data-t-title="montage.debut_ici_aide"></button>
+  <button id="finIci" data-t="montage.fin_ici" data-t-title="montage.fin_ici_aide"></button>
+  <button id="supprimer" data-t="vue.retirer" data-t-title="montage.retirer_aide"></button>
+  <span class="sep"></span>
+  <select id="ajoutScene" data-t-title="montage.ajout_aide"></select>
+  <button id="ajouter" data-t="montage.ajouter"></button>
+  <span class="sep"></span>
+  <button id="ajouterVoix" data-t="montage.ajouter_voix" data-t-title="montage.ajouter_voix_aide"></button>
+  <input id="fichierVoix" type="file" accept="audio/*" multiple style="display:none">
+  <span class="sep"></span>
+  <button id="zoomMoins" data-t-title="montage.zoom_moins">−</button>
+  <button id="zoomPlus" data-t-title="montage.zoom_plus">+</button>
+  <button id="toutVoir" data-t="montage.tout_voir" data-t-title="montage.tout_voir_aide"></button>
+</div>
+<div class="barreOutils vide" id="reglages">
+  <label data-t="montage.plan_choisi"></label><span id="nomChoisi" data-t="montage.aucun"></span>
+  <span class="sep"></span>
+  <label data-t="montage.entree"></label><input id="rEntree" type="number" step="0.1" min="0"><label>s</label>
+  <label data-t="montage.sortie"></label><input id="rSortie" type="number" step="0.1" min="0"><label>s</label>
+  <label id="rPrise"></label>
+  <span class="sep"></span>
+  <label data-t="montage.vers_suivant"></label>
+  <select id="rTransition"><option value="coupe" data-t="montage.coupe"></option><option value="noir" data-t="montage.noir"></option><option value="enchaine" data-t="montage.enchaine"></option></select>
+  <label data-t="montage.duree"></label><input id="rDuree" type="number" step="0.1" min="0.1" max="5"><label>s</label>
+  <span class="sep"></span>
+  <label data-t-title="montage.ambiance_aide" data-t="vue.ambiance"></label>
+  <input id="rSon" type="range" min="0" max="1000" step="5" data-t-title="montage.son_aide">
+  <span class="valeur" id="rSonVal"></span>
+  <label><input type="checkbox" id="rMuet"> <span data-t="montage.muet"></span></label>
+  <span id="rSonInfo"></span>
+  <span class="sep"></span>
+  <label data-t-title="montage.bruitages_aide" data-t="montage.bruitages"></label>
+  <input id="rBruit" type="range" min="0" max="1000" step="5" data-t-title="montage.bruit_aide">
+  <span class="valeur" id="rBruitVal"></span>
+  <label><input type="checkbox" id="rBruitMuet"> <span data-t="montage.muet"></span></label>
+</div>
+<div class="barreOutils" id="reglagesVoix">
+  <label data-t="montage.voix_choisie"></label><span id="vNom"></span>
+  <span class="sep"></span>
+  <label data-t-title="montage.piste_aide" data-t="montage.piste"></label><select id="vPiste"><option value="0">1</option><option value="1">2</option></select>
+  <label data-t-title="montage.dite_par_aide" data-t="montage.dite_par"></label><select id="vActeur"></select>
+  <label data-t-title="montage.analyse_aide" data-t="montage.analyse"></label>
+  <select id="vMoteur"><option value="jeu" data-t="montage.moteur_jeu"></option><option value="rhubarb" data-t="montage.moteur_rhubarb"></option><option value="rhubarb_en" data-t="montage.moteur_rhubarb_en"></option><option value="whisperx" data-t="montage.moteur_whisperx"></option></select>
+  <span class="sep"></span>
+  <label data-t="montage.volume"></label><input id="vVolume" type="range" min="0" max="400" step="5"><span class="valeur" id="vVolumeVal"></span>
+  <label><input type="checkbox" id="vMuet"> <span data-t="montage.muet"></span></label>
+  <span class="sep"></span>
+  <label data-t="montage.debut"></label><input id="vDebut" type="number" step="0.1" min="0"><label>s</label>
+  <span id="vEtat"></span>
+  <span class="espace"></span>
+  <button id="vRetirer" data-t="montage.retirer_voix" data-t-title="montage.retirer_voix_aide"></button>
+</div>
+<div id="menuFondu">
+  <div class="titre" id="menuTitre"></div>
+  <button data-fondu="coupe" data-t="montage.menu_coupe"></button>
+  <button data-fondu="noir" data-t="montage.menu_noir"></button>
+  <button data-fondu="enchaine" data-t="montage.menu_enchaine"></button>
+  <div class="ligne"><label data-t="montage.duree"></label><input id="menuDuree" type="number" step="0.1" min="0.1" max="5"><label>s</label></div>
+</div>
+<div id="frise">
+  <div id="defile"><div id="contenu"><div id="regle"></div><div id="piste"></div><div id="pisteVoix"></div><div id="insertion"></div><div id="tete"></div></div></div>
+</div>
+<script>
+"use strict";
+// Banc de montage : le film est prepare a l'ouverture (comme le jeu), puis lu d'une traite par la vue 3D en mode lecteur
+// (vue3d.html?lecteur=1, objet window.lecteur). Le montage est une liste de plans (scene, entree, sortie, transition) gardee
+// par le serveur (/montage/plans) et enregistree avec le projet. Frise : un rectangle par plan ; on coupe a la tete de
+// lecture, on tire les bords, on deplace, on retire, on annule. Double-clic : la scene s'ouvre dans l'atelier.
+const $ = id => document.getElementById(id);
+traduirePage();
+const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + (s < 10 ? "0" : "") + nombre(s, 1); };
+const v1 = n => nombre(Math.round(n * 10) / 10, 1);
+const MARGE = 16;
+let lecteur = null, film = null, cat = null, pps = 100, glisse = false, ajuste = true, version = null;
+let montage = [], choisi = -1, passe = [], futur = [], noms = {};
+// Piste des voix : [{id, fichier, nom, debut, duree, acteur (role du film), moteur, volume, muet}], enregistree avec les
+// plans. analyses["fichier/moteur"] : {etat: "attente" | "ok" | "erreur", courbes, texte, erreur} (calcul du serveur,
+// garde en cache par voix.py ; une analyse a la fois, WhisperX charge ses modeles sur la carte graphique).
+const NB_PISTES = 2, PISTE_H = 50;  // pistes de voix : deux repliques peuvent se chevaucher
+let voix = [], choisiVoix = -1, analyses = {}, fileAnalyses = Promise.resolve();
+const MOTEURS = { jeu: trad("montage.analyse_jeu"), rhubarb: "Rhubarb", rhubarb_en: trad("montage.rhubarb_anglais"), whisperx: "WhisperX" };
+const nusVoix = l => l.map(c => ({ id: c.id, fichier: c.fichier, nom: c.nom, debut: c.debut, duree: c.duree, acteur: c.acteur, moteur: c.moteur, volume: c.volume === undefined ? 1 : c.volume, muet: !!c.muet }));
+const cleAnalyse = c => c.fichier + "/" + c.moteur;
+// Pendant qu'on tire le bord gauche d'un plan : decalage d'affichage (s) pour que le bord suive la souris ; le trou laisse
+// avant le plan se referme au lacher (les plans suivants restent en place pendant le geste).
+let apercuBord = null;
+
+function progres(f, texte) { $("plein").style.width = Math.round(f * 100) + "%"; $("texte").textContent = texte; }
+function nomScene(cle, decor) {
+  const d = cat && cat.decors.find(x => x.cle === decor);
+  const s = d && (cat.scenes[d.setid] || []).find(x => x.cle === cle);
+  return ((s && s.nom) || cle).replace(/\s+\[.*\]$/, "");
+}
+// Couleur de chaque decor (stable) pour reperer les plans d'un meme lieu.
+function couleur(decor) {
+  let h = 0;
+  for (const c of decor) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return "hsl(" + h + ", 35%, 32%)";
+}
+// Plans tels que le serveur les garde (sans les champs calcules par le lecteur).
+// "duree" = duree du fondu vers le plan suivant.
+// "son" = ambiance du decor dans ce plan : {niveau (1 = celui du jeu), muet}.
+const nus = plans => plans.map(p => ({ scene_id: p.scene_id, scene: p.scene, cle: p.cle, decor: p.decor, entree: p.entree, sortie: p.sortie, transition: p.transition, duree: p.duree, son: { niveau: 1, muet: false, bruitages: 1, bruitages_muet: false, ...(p.son || {}) } }));
+// Son du banc : un contexte audio cree ici (le navigateur ne le laisse jouer qu'apres un geste dans cette fenetre),
+// prete au lecteur. Volume d'ecoute garde d'une fois sur l'autre (pas dans l'export).
+let sonCtx = null;
+function sonPret() {
+  if (!sonCtx) { try { sonCtx = new AudioContext(); } catch (e) { return; } }
+  if (lecteur && lecteur.sonCtx !== sonCtx) { lecteur.sonCtx = sonCtx; }
+  if (sonCtx.state === "suspended") sonCtx.resume().then(() => { if (lecteur && lecteur.joue) lecteur.sonDemarrer(); });
+}
+let ecoute = { volume: 1, muet: false };
+try { ecoute = { ...ecoute, ...JSON.parse(localStorage.getItem("banc_ecoute") || "{}") }; } catch (e) {}
+function majEcoute() {
+  $("ecoute").value = Math.round(ecoute.volume * 100); $("ecouteVal").textContent = Math.round(ecoute.volume * 100) + " %";
+  $("ecouteMuet").textContent = ecoute.muet ? "🔇" : "🔊";
+  if (lecteur) lecteur.sonReglerEcoute(ecoute.volume, ecoute.muet);
+  try { localStorage.setItem("banc_ecoute", JSON.stringify(ecoute)); } catch (e) {}
+}
+
+async function charger() {
+  $("preparation").style.display = ""; progres(0, trad("montage.preparation"));
+  $("recharger").disabled = true; $("avis").style.display = "none";
+  if (!cat) cat = await (await fetch("/app/catalogue")).json();
+  film = await (await fetch("/montage/plans")).json();
+  version = film.version;
+  $("titre").textContent = "— " + (film.titre || "");
+  remplirAjout();
+  if (!film.plans.length) { progres(0, trad("montage.aucun_plan")); return; }
+  if (!lecteur) {
+    await new Promise(r => { $("vue").onload = r; $("vue").src = "/?lecteur=1&t=" + Date.now(); });
+    const w = $("vue").contentWindow;
+    while (!w.lecteur) await new Promise(r => setTimeout(r, 100));
+    lecteur = w.lecteur;
+    // Reglages d'export : la liste et le choix viennent du lecteur (vue3d.html), communs a la vue et au banc.
+    if (w.listeReglagesExport && !$("reglageExport").options.length) {
+      const sel = $("reglageExport");
+      for (const r of w.listeReglagesExport()) sel.add(new Option(r.nom, r.cle));
+      sel.value = w.reglageExport().cle;
+      sel.onchange = () => w.choisirReglageExport(sel.value);
+      addEventListener("storage", e => { if (e.key === "reglageExport") sel.value = w.reglageExport().cle; });
+      const c = $("lissageExport"); c.checked = w.lissageExport(); c.onchange = () => w.choisirLissageExport(c.checked);
+      addEventListener("storage", e => { if (e.key === "lissageExport") c.checked = w.lissageExport(); });
+    }
+    w.addEventListener("keydown", clavier);
+    w.addEventListener("pointerdown", sonPret, true); w.addEventListener("keydown", sonPret, true);
+  }
+  lecteur.surTemps = (t, total, joue) => {
+    $("temps").textContent = fmt(t) + " / " + fmt(total);
+    $("lecture").textContent = joue ? "⏸" : "▶";
+    placerTete(t, joue);
+  };
+  const garde = lecteur.position;
+  await lecteur.charger(nus(film.plans), progres);
+  voix = nusVoix(film.voix || []);
+  if (choisiVoix >= voix.length) choisiVoix = -1;
+  majVoixLecteur(); lancerAnalyses();
+  // Sons d'ambiance : chargement des sons utilises par le film (comme les images, avant la lecture).
+  if (!sonCtx) { try { sonCtx = new AudioContext(); } catch (e) {} }
+  if (sonCtx) {
+    lecteur.sonCtx = sonCtx; majEcoute();
+    progres(1, trad("montage.sons_ambiance"));
+    await lecteur.prechargerSon();
+  }
+  montage = nus(film.plans);
+  passe = []; futur = [];
+  remplirVoixActeurs();
+  if (choisi >= montage.length) choisi = -1;
+  progres(1, trad("montage.vignettes"));
+  majVignettes();
+  lecteur.aller(Math.min(garde || 0, lecteur.total));
+  $("preparation").style.display = "none";
+  $("recharger").disabled = false;
+  if (ajuste) toutVoir(); else dessinerFrise();
+  majReglages(); majReglagesVoix();
+  // Ouvert par le bouton d'export de l'atelier : l'export part des que le film est pret.
+  if (/[?&]exporter=1/.test(location.search) && !exportLance) { exportLance = true; exporter(); }
+}
+let exportLance = false;
+async function exporter() {
+  if (!lecteur || !lecteur.plans.length || document.body.classList.contains("exporte")) return;
+  fermerMenuFondu();
+  lecteur.pause(); document.body.classList.add("exporte"); $("exporter").disabled = true;
+  $("preparation").style.display = ""; progres(0, trad("montage.export_preparation"));
+  try {
+    const r = await lecteur.exporter(film.titre || "film", progres);
+    $("preparation").style.display = "none";
+    if (r && r.ok) alert(trad("montage.film_exporte", { images: r.images, duree: nombre(r.duree), fichier: r.fichier }));
+    else alert(trad("export.interrompu", { erreur: (r && r.erreur) || trad("montage.erreur_inconnue") }));
+  } finally {
+    $("preparation").style.display = "none";
+    document.body.classList.remove("exporte"); $("exporter").disabled = false;
+  }
+}
+function majVignettes() {
+  const v = lecteur.vignettes();
+  lecteur.plans.forEach((p, i) => { p.vignette = v[i]; p.nom = nomScene(p.cle, p.decor); });
+}
+function remplirAjout() {
+  const sel = $("ajoutScene"); sel.innerHTML = "";
+  const o = document.createElement("option"); o.value = ""; o.textContent = trad("montage.scene_ajouter"); sel.appendChild(o);
+  for (const s of film.scenes || []) {
+    const x = document.createElement("option"); x.value = s.scene_id;
+    x.textContent = (s.indice + 1) + ". " + nomScene(s.cle, s.decor) + " — " + s.decor.replace(/^set_/, "");
+    sel.appendChild(x);
+  }
+}
+
+// ----- Modifications du montage (avec annuler / retablir) -----
+async function appliquer(nouveau, { historique = true, nouvellesVoix = null } = {}) {
+  if (historique) { passe.push({ m: montage, v: voix }); if (passe.length > 100) passe.shift(); futur = []; }
+  montage = nouveau;
+  if (nouvellesVoix) { voix = nouvellesVoix; if (choisiVoix >= voix.length) choisiVoix = -1; majVoixLecteur(); lancerAnalyses(); }
+  if (!lecteur.redefinir(montage)) { await enregistrer(); return charger(); }
+  majVignettes();
+  if (choisi >= montage.length) choisi = montage.length - 1;
+  dessinerFrise(); majReglages(); majReglagesVoix();
+  await enregistrer();
+}
+async function enregistrer() {
+  try {
+    const r = await (await fetch("/montage/plans", { method: "POST", body: JSON.stringify({ plans: montage, voix }) })).json();
+    version = r.version;
+  } catch (e) { alert(trad("montage.non_enregistre", { erreur: e })); }
+}
+function annuler() { if (!passe.length) return; futur.push({ m: montage, v: voix }); const s = passe.pop(); appliquer(s.m, { historique: false, nouvellesVoix: s.v }); }
+function retablir() { if (!futur.length) return; passe.push({ m: montage, v: voix }); const s = futur.pop(); appliquer(s.m, { historique: false, nouvellesVoix: s.v }); }
+function copie() { return montage.map(p => ({ ...p })); }
+// Coupe le plan sous la tete de lecture en deux plans de la meme scene.
+function couper() {
+  if (!lecteur || !lecteur.plans.length) return;
+  const T = lecteur.position, P = lecteur.planA(Math.min(T, lecteur.total - 1e-4)), i = lecteur.plans.indexOf(P);
+  const t = P.entree + (T - P.debut);
+  if (t - P.entree < 0.1 || P.sortie - t < 0.1) return;
+  const m = copie(), a = { ...m[i], entree: P.entree, sortie: t, transition: "coupe" }, b = { ...m[i], entree: t, sortie: P.sortie };
+  m.splice(i, 1, a, b);
+  choisi = i + 1;
+  appliquer(m);
+}
+function retirer() {
+  if (choisi < 0 || montage.length <= 1) return;
+  const m = copie(); m.splice(choisi, 1);
+  appliquer(m);
+}
+function ajouter() {
+  const id = $("ajoutScene").value; if (!id) return;
+  const s = (film.scenes || []).find(x => x.scene_id === id); if (!s) return;
+  const m = copie(), at = choisi >= 0 ? choisi + 1 : m.length;
+  m.splice(at, 0, { scene_id: s.scene_id, scene: s.indice, cle: s.cle, decor: s.decor, entree: null, sortie: null, transition: "coupe", duree: 0.5 });
+  choisi = at; $("ajoutScene").value = "";
+  appliquer(m);
+}
+
+// ----- Frise -----
+function largeurUtile() { return Math.max(200, $("defile").clientWidth - 2 * MARGE); }
+function toutVoir() {
+  if (!lecteur || !lecteur.total) return;
+  pps = largeurUtile() / lecteur.total; ajuste = true;
+  dessinerFrise();
+}
+function zoom(facteur, xEcran) {
+  if (!lecteur) return;
+  const d = $("defile"), x = xEcran === undefined ? d.clientWidth / 2 : xEcran;
+  const T = (d.scrollLeft + x - MARGE) / pps;
+  pps = Math.max(4, Math.min(2000, pps * facteur)); ajuste = false;
+  dessinerFrise();
+  d.scrollLeft = T * pps + MARGE - x;
+}
+function pasRegle() {
+  for (const s of [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]) if (s * pps >= 70) return s;
+  return 600;
+}
+function dessinerFrise() {
+  if (!lecteur) return;
+  const total = lecteur.total, largeur = Math.max(total, ...voix.map(c => c.debut + c.duree)) * pps + 2 * MARGE;
+  $("contenu").style.width = Math.max(largeur, $("defile").clientWidth) + "px";
+  // Regle des temps : graduation principale avec son temps, 5 sous-graduations.
+  const regle = $("regle"); regle.innerHTML = "";
+  const pas = pasRegle(), fin = Math.max(total, ($("defile").clientWidth - MARGE) / pps), sous = pas / 5;
+  for (let k = 0; k * sous <= fin + 1e-6; k++) {
+    const t = k * sous, maj = k % 5 === 0, x = MARGE + t * pps;
+    const g = document.createElement("div"); g.className = "grad " + (maj ? "maj" : "min"); g.style.left = x + "px"; regle.appendChild(g);
+    if (maj) { const e = document.createElement("div"); e.className = "etiq"; e.style.left = x + "px"; e.textContent = fmt(Math.round(t * 10) / 10); regle.appendChild(e); }
+  }
+  // Plans
+  const piste = $("piste"); piste.innerHTML = "";
+  lecteur.plans.forEach((p, i) => {
+    const d = document.createElement("div"); d.className = "plan" + (i === choisi ? " choisi" : ""); d.dataset.i = i;
+    const L = p.sortie - p.entree, dec = apercuBord && i >= apercuBord.i ? apercuBord.dt : 0;
+    d.style.left = (MARGE + (p.debut + dec) * pps) + "px"; d.style.width = Math.max(4, L * pps - 1) + "px";
+    d.style.background = couleur(p.decor);
+    d.title = trad("montage.plan_aide", { nom: p.nom, decor: p.decor.replace(/^set_/, ""), l: v1(L), entree: v1(p.entree), sortie: v1(p.sortie), duree: v1(p.duree) });
+    const v = document.createElement("div"); v.className = "vignette";
+    if (p.vignette) v.style.backgroundImage = "url(" + p.vignette + ")";
+    const b = document.createElement("div"); b.className = "bandeau";
+    const nom = document.createElement("div"); nom.textContent = (i + 1) + ". " + p.nom;
+    const duree = document.createElement("div"); duree.className = "duree"; duree.textContent = v1(L) + " s";
+    b.append(nom, duree);
+    const g = document.createElement("div"); g.className = "bord g"; g.title = trad("montage.tirer_entree");
+    const dr = document.createElement("div"); dr.className = "bord d"; dr.title = trad("montage.tirer_sortie");
+    d.append(v, b, g, dr);
+    d.addEventListener("pointerdown", e => surPlan(e, i));
+    g.addEventListener("pointerdown", e => tirerBord(e, i, "entree"));
+    dr.addEventListener("pointerdown", e => tirerBord(e, i, "sortie"));
+    d.ondblclick = e => { e.stopPropagation(); ouvrirDansAtelier(p.scene); };
+    piste.appendChild(d);
+    // Jonction avec le plan suivant : zone du fondu (centree sur la coupe) et pastille pour le choisir ou le retirer.
+    if (i < lecteur.plans.length - 1) {
+      const x = MARGE + (p.debut + dec + L) * pps, d = lecteur.fondu(i), sorte = d ? p.transition : "coupe";
+      if (d) {
+        const z = document.createElement("div"); z.className = "zoneFondu " + sorte;
+        z.style.left = (x - d / 2 * pps) + "px"; z.style.width = (d * pps) + "px";
+        piste.appendChild(z);
+      }
+      const t = document.createElement("div"); t.className = "jonction " + sorte + (menuFondu === i ? " ouverte" : "");
+      t.textContent = sorte === "noir" ? "◐" : sorte === "enchaine" ? "⇄" : "+";
+      t.title = d ? trad("montage.fondu_aide", { sorte: sorte === "noir" ? trad("montage.noir") : trad("montage.enchaine"), d: v1(d) })
+                  : trad("montage.coupe_aide");
+      t.style.left = x + "px";
+      t.addEventListener("pointerdown", e => { e.stopPropagation(); });
+      t.addEventListener("click", e => { e.stopPropagation(); ouvrirMenuFondu(i, t); });
+      piste.appendChild(t);
+    }
+  });
+  dessinerVoix();
+  planCourant = -2;
+  placerTete(lecteur.position, false);
+}
+let planCourant = -1;
+function placerTete(t, suivre) {
+  if (!lecteur) return;
+  const x = MARGE + t * pps;
+  $("tete").style.left = x + "px";
+  const p = lecteur.plans.length ? lecteur.planA(Math.min(t, lecteur.total - 1e-4)) : null;
+  const i = p ? lecteur.plans.indexOf(p) : -1;
+  if (i !== planCourant) {
+    planCourant = i;
+    document.querySelectorAll(".plan").forEach(el => el.classList.toggle("courant", Number(el.dataset.i) === i));
+    $("nomPlan").textContent = p ? trad("montage.plan_n", { n: i + 1, nom: p.nom }) : "";
+  }
+  // Pendant la lecture, la frise suit la tete de lecture.
+  const d = $("defile");
+  if (suivre && !glisse && (x < d.scrollLeft + MARGE || x > d.scrollLeft + d.clientWidth - MARGE)) d.scrollLeft = x - MARGE;
+}
+function tempsSouris(e) {
+  const r = $("contenu").getBoundingClientRect();
+  return Math.max(0, Math.min(lecteur.total, (e.clientX - r.left - MARGE) / pps));
+}
+// Cliquer ou glisser sur la regle ou le fond de la piste : la tete de lecture suit la souris (et rien n'est choisi).
+function glisser(e) {
+  if (!lecteur || e.button !== 0) return;
+  if (e.currentTarget === $("piste")) choisir(-1);
+  glisse = true; lecteur.pause(); lecteur.aller(tempsSouris(e));
+  const zone = e.currentTarget; zone.setPointerCapture(e.pointerId);
+  zone.onpointermove = ev => { if (glisse) lecteur.aller(tempsSouris(ev)); };
+  zone.onpointerup = () => { glisse = false; zone.onpointermove = null; };
+}
+function choisir(i) {
+  choisi = i;
+  if (i >= 0 || choisiVoix >= 0) { choisiVoix = -1; document.querySelectorAll(".voix").forEach(el => el.classList.remove("choisi")); majReglagesVoix(); }
+  document.querySelectorAll(".plan").forEach(el => el.classList.toggle("choisi", Number(el.dataset.i) === i));
+  majReglages();
+}
+// Clic sur un plan : il est choisi et la tete de lecture va au clic. Glisser (plus de 6 px) : le plan est deplace.
+function surPlan(e, i) {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const el = e.currentTarget, x0 = e.clientX;
+  choisir(i); lecteur.pause(); lecteur.aller(tempsSouris(e));
+  el.setPointerCapture(e.pointerId);
+  let deplace = false, cible = i;
+  el.onpointermove = ev => {
+    if (!deplace && Math.abs(ev.clientX - x0) < 6) return;
+    deplace = true; el.classList.add("fantome"); el.style.cursor = "grabbing";
+    // Place d'insertion : avant le premier plan dont le milieu est apres la souris.
+    const T = tempsSouris(ev);
+    cible = lecteur.plans.findIndex(p => T < p.debut + (p.sortie - p.entree) / 2);
+    if (cible < 0) cible = lecteur.plans.length;
+    const at = cible < lecteur.plans.length ? lecteur.plans[cible].debut : lecteur.total;
+    $("insertion").style.display = "block"; $("insertion").style.left = (MARGE + at * pps) + "px";
+  };
+  el.onpointerup = () => {
+    el.onpointermove = null; el.onpointerup = null;
+    $("insertion").style.display = "none";
+    if (!deplace) return;
+    el.classList.remove("fantome");
+    if (cible === i || cible === i + 1) return;
+    const m = copie(), [p] = m.splice(i, 1), at = cible > i ? cible - 1 : cible;
+    m.splice(at, 0, p); choisi = at;
+    appliquer(m);
+  };
+}
+// Tirer un bord : entree ou sortie du plan dans sa prise ; les plans suivants se decalent. Le lecteur montre l'image du
+// point de coupe pendant le geste ; le montage n'est enregistre qu'au lacher.
+// Comme dans un logiciel de montage : le bord suit la souris, le plan commence ou finit la ou on le lache, et le lecteur
+// montre l'image du point de coupe. Pres de la tete de lecture (8 px), le bord s'y colle (aimantation). Au lacher, il ne
+// reste pas de trou : les plans suivants se recalent (comme le "ripple" de DaVinci).
+function tirerBord(e, i, cote) {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  // La frise est redessinee a chaque mouvement : le bord saisi est alors remplace. C'est la zone de defilement (jamais
+  // redessinee) qui tient la souris, sinon le geste s'arretait au premier mouvement et rien n'etait enregistre.
+  const zone = $("defile"), x0 = e.clientX, avant = copie(), P = lecteur.plans[i];
+  const e0 = P.entree, s0 = P.sortie, prise = P.duree, debut0 = P.debut, tete = lecteur.position;
+  choisir(i); lecteur.pause(); glisse = true;
+  zone.setPointerCapture(e.pointerId);
+  const bouger = ev => {
+    let dt = (ev.clientX - x0) / pps;
+    // Aimantation : position du bord dans le film pres de la tete de lecture.
+    const bordFilm = cote === "entree" ? debut0 + dt : debut0 + (s0 - e0) + dt;
+    if (Math.abs(bordFilm - tete) * pps < 8) dt += tete - bordFilm;
+    const m = avant.map(p => ({ ...p }));
+    if (cote === "entree") m[i].entree = Math.round(Math.max(0, Math.min(s0 - 0.1, e0 + dt)) * 30) / 30;
+    else m[i].sortie = Math.round(Math.max(e0 + 0.1, Math.min(prise, s0 + dt)) * 30) / 30;
+    montage = m; lecteur.redefinir(montage);
+    apercuBord = cote === "entree" ? { i, dt: m[i].entree - e0 } : null;
+    const Q = lecteur.plans[i];
+    lecteur.aller(cote === "entree" ? Q.debut : Q.debut + (Q.sortie - Q.entree) - 1 / 30);
+    dessinerFrise();
+    const actif = document.querySelector('.plan[data-i="' + i + '"] .bord.' + (cote === "entree" ? "g" : "d"));
+    if (actif) actif.classList.add("actif");
+  };
+  const lacher = () => {
+    zone.removeEventListener("pointermove", bouger); zone.removeEventListener("pointerup", lacher); zone.removeEventListener("pointercancel", lacher);
+    try { zone.releasePointerCapture(e.pointerId); } catch (err) {}
+    glisse = false; apercuBord = null;
+    const nouveau = montage; montage = avant;
+    appliquer(nouveau);
+  };
+  zone.addEventListener("pointermove", bouger);
+  zone.addEventListener("pointerup", lacher);
+  zone.addEventListener("pointercancel", lacher);
+}
+// Touches I et O : le plan sous la tete de lecture commence (I) ou finit (O) exactement a la tete de lecture.
+function rognerTete(cote) {
+  if (!lecteur || !lecteur.plans.length) return;
+  const T = lecteur.position, P = lecteur.planA(Math.min(T, lecteur.total - 1e-4)), i = lecteur.plans.indexOf(P);
+  const t = P.entree + (T - P.debut), m = copie();
+  if (cote === "entree") { if (P.sortie - t < 0.1) return; m[i].entree = t; }
+  else { if (t - P.entree < 0.1) return; m[i].sortie = t; }
+  choisi = i;
+  appliquer(m).then(() => {
+    // La tete de lecture reste au point de coupe : debut du plan (I) ou fin du plan (O).
+    const Q = lecteur.plans[i];
+    lecteur.aller(cote === "entree" ? Q.debut : Q.debut + (Q.sortie - Q.entree));
+  });
+}
+$("regle").addEventListener("pointerdown", glisser);
+$("piste").addEventListener("pointerdown", glisser);
+$("defile").addEventListener("wheel", e => {
+  if (e.ctrlKey) { e.preventDefault(); const r = $("defile").getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left); }
+  else if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); $("defile").scrollLeft += e.deltaY; }
+}, { passive: false });
+$("zoomPlus").onclick = () => zoom(1.5);
+$("zoomMoins").onclick = () => zoom(1 / 1.5);
+$("toutVoir").onclick = () => toutVoir();
+addEventListener("resize", () => { if (ajuste) toutVoir(); });
+function cadrerEcran() {
+  const e = $("ecran"), f = $("vue"), W = e.clientWidth, H = e.clientHeight;
+  if (!W || !H) return;
+  const w = Math.min(W, Math.round(H * 16 / 9)), h = Math.min(H, Math.round(w * 9 / 16));
+  Object.assign(f.style, { width: w + "px", height: h + "px", left: Math.round((W - w) / 2) + "px", top: Math.round((H - h) / 2) + "px" });
+}
+new ResizeObserver(cadrerEcran).observe($("ecran"));
+addEventListener("resize", cadrerEcran);
+cadrerEcran();
+
+// ----- Reglages du plan choisi -----
+function majReglages() {
+  const P = lecteur && choisi >= 0 ? lecteur.plans[choisi] : null;
+  $("reglages").classList.toggle("vide", !P);
+  if (!P) { $("nomChoisi").textContent = trad("montage.aucun"); $("rPrise").textContent = ""; return; }
+  $("nomChoisi").textContent = (choisi + 1) + ". " + P.nom;
+  $("rEntree").value = (Math.round(P.entree * 10) / 10).toFixed(1); $("rSortie").value = (Math.round(P.sortie * 10) / 10).toFixed(1);
+  $("rPrise").textContent = trad("montage.prise_de", { d: v1(P.duree) });
+  $("rTransition").value = P.transition || "coupe"; $("rDuree").value = Number(P.duree_transition || 0.5).toFixed(1);
+  $("rTransition").disabled = choisi === montage.length - 1;
+  const son = P.son || { niveau: 1, muet: false }, niveau = son.niveau === undefined || son.niveau === null ? 1 : son.niveau;
+  $("rSon").value = Math.round(niveau * 100); $("rSonVal").textContent = Math.round(niveau * 100) + " %";
+  $("rMuet").checked = !!son.muet; $("rSon").disabled = !!son.muet;
+  const bruit = son.bruitages === undefined || son.bruitages === null ? 1 : son.bruitages;
+  $("rBruit").value = Math.round(bruit * 100); $("rBruitVal").textContent = Math.round(bruit * 100) + " %";
+  $("rBruitMuet").checked = !!son.bruitages_muet; $("rBruit").disabled = !!son.bruitages_muet;
+  $("rSonInfo").textContent = "";
+  lecteur.sonsDe(P.decor).then(s => { if (lecteur.plans[choisi] === P) $("rSonInfo").textContent = s.length ? "" : trad("montage.pas_ambiance"); });
+  $("rDuree").disabled = choisi === montage.length - 1 || (P.transition || "coupe") === "coupe";
+}
+function regler(champ, valeur) {
+  if (choisi < 0) return;
+  const m = copie(); m[choisi][champ] = valeur;
+  appliquer(m);
+}
+$("rEntree").onchange = () => regler("entree", Math.max(0, Number($("rEntree").value) || 0));
+$("rSortie").onchange = () => regler("sortie", Math.max(0, Number($("rSortie").value) || 0));
+$("rTransition").onchange = () => regler("transition", $("rTransition").value);
+// Ambiance du plan : le chiffre suit le curseur, le montage change au lacher (une seule etape a annuler).
+$("rSon").oninput = () => { $("rSonVal").textContent = $("rSon").value + " %"; };
+$("rSon").onchange = () => { if (choisi >= 0) regler("son", { ...(montage[choisi].son || {}), niveau: Number($("rSon").value) / 100, muet: false }); };
+$("rBruit").oninput = () => { $("rBruitVal").textContent = $("rBruit").value + " %"; };
+$("rBruit").onchange = () => { if (choisi >= 0) regler("son", { ...(montage[choisi].son || {}), bruitages: Number($("rBruit").value) / 100, bruitages_muet: false }); };
+$("rBruitMuet").onchange = () => { if (choisi >= 0) regler("son", { ...(montage[choisi].son || {}), bruitages_muet: $("rBruitMuet").checked }); };
+$("rMuet").onchange = () => { if (choisi >= 0) regler("son", { niveau: 1, ...(montage[choisi].son || {}), muet: $("rMuet").checked }); };
+// Ecoute (volume du banc seulement).
+$("ecoute").oninput = () => { ecoute.volume = Number($("ecoute").value) / 100; if (ecoute.volume > 0) ecoute.muet = false; majEcoute(); };
+$("ecouteMuet").onclick = () => { ecoute.muet = !ecoute.muet; majEcoute(); };
+// Premier geste dans le banc (clic, touche) : le navigateur laisse alors jouer le son.
+addEventListener("pointerdown", sonPret, true);
+addEventListener("keydown", sonPret, true);
+$("rDuree").onchange = () => regler("duree", Math.max(0.1, Math.min(5, Number($("rDuree").value) || 0.5)));
+
+// ----- Fondus (menu de la pastille entre deux plans) -----
+// menuFondu : numero du plan dont on regle le passage vers le suivant (-1 : menu ferme).
+let menuFondu = -1;
+function ouvrirMenuFondu(i, pastille) {
+  if (menuFondu === i) { fermerMenuFondu(); return; }
+  menuFondu = i;
+  const P = lecteur.plans[i], Q = lecteur.plans[i + 1], sorte = P.transition || "coupe", m = $("menuFondu");
+  $("menuTitre").textContent = trad("montage.entre_plans", { a: i + 1, b: i + 2 });
+  m.querySelectorAll("button").forEach(b => b.classList.toggle("actuel", b.dataset.fondu === sorte));
+  $("menuDuree").value = Number(P.duree_transition || 0.5).toFixed(1);
+  $("menuDuree").disabled = sorte === "coupe";
+  m.style.display = "block";
+  const r = pastille.getBoundingClientRect(), h = m.offsetHeight, w = m.offsetWidth;
+  m.style.left = Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2)) + "px";
+  m.style.top = Math.max(4, r.top - h - 6) + "px";
+  document.querySelectorAll(".jonction").forEach(el => el.classList.remove("ouverte"));
+  pastille.classList.add("ouverte");
+}
+function fermerMenuFondu() {
+  menuFondu = -1; $("menuFondu").style.display = "none";
+  document.querySelectorAll(".jonction").forEach(el => el.classList.remove("ouverte"));
+}
+// Change le passage du plan i vers le suivant (coupe = fondu retire) ; annulable comme le reste.
+function reglerFondu(i, champs) {
+  const m = copie(); Object.assign(m[i], champs);
+  appliquer(m).then(() => { if (menuFondu === i) { const t = document.querySelectorAll(".jonction")[i]; menuFondu = -1; if (t) ouvrirMenuFondu(i, t); } });
+}
+$("menuFondu").querySelectorAll("button").forEach(b => b.onclick = () => {
+  if (menuFondu < 0) return;
+  const i = menuFondu, P = lecteur.plans[i];
+  reglerFondu(i, { transition: b.dataset.fondu, duree: Number(P.duree_transition) || 0.5 });
+});
+$("menuDuree").onchange = () => {
+  if (menuFondu < 0) return;
+  reglerFondu(menuFondu, { duree: Math.max(0.1, Math.min(5, Number($("menuDuree").value) || 0.5)) });
+};
+// Un clic ailleurs (plan, bord, regle...) ferme le menu ; en capture, car ces gestes arretent la propagation.
+addEventListener("pointerdown", e => {
+  if (menuFondu >= 0 && !$("menuFondu").contains(e.target) && !e.target.classList.contains("jonction")) fermerMenuFondu();
+}, true);
+
+// ----- Piste des voix (synchro labiale) -----
+// Le lecteur recoit les voix avec les courbes de leur analyse (quand elle est prete) : il joue le son et fait parler
+// l'acteur du role vise dans chaque plan ou il joue.
+function majVoixLecteur() {
+  if (!lecteur) return;
+  lecteur.definirVoix(voix.map(c => ({ ...c, courbes: (analyses[cleAnalyse(c)] || {}).courbes || null })));
+}
+// Analyse de chaque voix par son moteur : demandee une fois (le serveur la garde), l'une apres l'autre.
+function lancerAnalyses() {
+  for (const c of voix) {
+    const k = cleAnalyse(c);
+    if (analyses[k]) continue;
+    analyses[k] = { etat: "attente" };
+    fileAnalyses = fileAnalyses.then(async () => {
+      try {
+        const r = await (await fetch("/voix/analyse?f=" + encodeURIComponent(c.fichier) + "&moteur=" + c.moteur)).json();
+        analyses[k] = r.ok ? { etat: "ok", courbes: r.courbes, texte: r.texte || "" } : { etat: "erreur", erreur: r.erreur || trad("montage.erreur") };
+      } catch (e) { analyses[k] = { etat: "erreur", erreur: String(e) }; }
+      majVoixLecteur(); dessinerVoix(); majReglagesVoix();
+    });
+  }
+}
+// Deux seconds roles portent le meme nom dans le jeu : le numero du role du film les distingue.
+function nomRole(k) { const r = (film.roles_film || [])[k]; return (k + 1) + ". " + (r ? r.nom : trad("commun.role_n", { n: k + 1 })); }
+function remplirVoixActeurs() {
+  const sel = $("vActeur"); sel.innerHTML = "";
+  (film.roles_film || []).forEach((r, k) => {
+    const o = document.createElement("option"); o.value = k; o.textContent = nomRole(k) + (r.acteur ? "" : trad("montage.sans_acteur")); sel.appendChild(o);
+  });
+  for (const o of $("vMoteur").options) {
+    const ok = !film.moteurs || film.moteurs[o.value] !== false;
+    o.disabled = !ok; o.textContent = trad(o.dataset.t) + (ok ? "" : trad("montage.non_installe"));
+  }
+}
+function etatVoix(c) {
+  const a = analyses[cleAnalyse(c)] || { etat: "attente" };
+  return a.etat === "attente" ? trad("montage.analyse_cours") : a.etat === "erreur" ? trad("montage.analyse_impossible") : MOTEURS[c.moteur];
+}
+function dessinerVoix() {
+  const pv = $("pisteVoix"); if (!pv || !lecteur) return;
+  pv.innerHTML = "";
+  if (!voix.length) {
+    const v = document.createElement("div"); v.className = "vide";
+    v.textContent = trad("montage.pistes_vides");
+    pv.appendChild(v); return;
+  }
+  voix.forEach((c, i) => {
+    const a = analyses[cleAnalyse(c)] || { etat: "attente" };
+    const d = document.createElement("div");
+    d.className = "voix" + (i === choisiVoix ? " choisi" : "") + (c.muet ? " muet" : "") + (a.etat === "attente" ? " attente" : a.etat === "erreur" ? " erreur" : "");
+    d.dataset.i = i;
+    d.style.left = (MARGE + c.debut * pps) + "px"; d.style.width = Math.max(6, c.duree * pps - 1) + "px";
+    d.style.top = (2 + (c.piste || 0) * PISTE_H) + "px";
+    const n = document.createElement("div"); n.textContent = "🎙 " + c.nom;
+    const r = document.createElement("div"); r.className = "info"; r.textContent = nomRole(c.acteur) + " · " + etatVoix(c);
+    const t = document.createElement("div"); t.className = "info"; t.textContent = a.texte ? trad("montage.citation", { texte: a.texte }) : v1(c.duree) + " s";
+    d.append(n, r, t);
+    d.title = trad("montage.voix_aide", { nom: c.nom, d: v1(c.duree), debut: fmt(c.debut), role: nomRole(c.acteur), etat: etatVoix(c) }) +
+              (a.erreur ? "\n" + a.erreur : "") + "\n" + trad("montage.voix_gestes");
+    d.addEventListener("pointerdown", e => surVoix(e, i));
+    pv.appendChild(d);
+  });
+}
+function choisirVoix(i) {
+  if (choisi >= 0) { choisi = -1; document.querySelectorAll(".plan").forEach(el => el.classList.remove("choisi")); majReglages(); }
+  choisiVoix = i;
+  document.querySelectorAll(".voix").forEach(el => el.classList.toggle("choisi", Number(el.dataset.i) === i));
+  majReglagesVoix();
+}
+// Clic sur une voix : elle est choisie, la tete de lecture va au clic. Glisser : la voix se deplace dans le film (son
+// debut se colle a la tete de lecture a moins de 8 px, sa fin aussi) ; enregistre au lacher.
+function surVoix(e, i) {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const zone = $("defile"), el = e.currentTarget, x0 = e.clientX, y0 = e.clientY, c = voix[i], d0 = c.debut, p0 = c.piste || 0, tete = lecteur.position;
+  choisirVoix(i); lecteur.pause(); glisse = true;
+  zone.setPointerCapture(e.pointerId);
+  let debut = d0, piste = p0, deplace = false;
+  const bouger = ev => {
+    if (!deplace && Math.abs(ev.clientX - x0) < 6 && Math.abs(ev.clientY - y0) < 6) return;
+    piste = pisteSouris(ev, p0); el.style.top = (2 + piste * PISTE_H) + "px";
+    deplace = true; el.style.cursor = "grabbing";
+    debut = Math.max(0, d0 + (ev.clientX - x0) / pps);
+    if (Math.abs(debut - tete) * pps < 8) debut = tete;
+    else if (Math.abs(debut + c.duree - tete) * pps < 8) debut = Math.max(0, tete - c.duree);
+    debut = Math.round(debut * 30) / 30;
+    el.style.left = (MARGE + debut * pps) + "px";
+  };
+  const lacher = ev => {
+    zone.removeEventListener("pointermove", bouger); zone.removeEventListener("pointerup", lacher); zone.removeEventListener("pointercancel", lacher);
+    try { zone.releasePointerCapture(e.pointerId); } catch (err) {}
+    glisse = false;
+    if (!deplace) { lecteur.aller(tempsSouris(ev)); return; }
+    if (debut !== d0 || piste !== p0) reglerVoix(i, { debut, piste });
+  };
+  zone.addEventListener("pointermove", bouger);
+  zone.addEventListener("pointerup", lacher);
+  zone.addEventListener("pointercancel", lacher);
+}
+function reglerVoix(i, champs) {
+  const v = voix.map(c => ({ ...c })); Object.assign(v[i], champs);
+  appliquer(montage, { nouvellesVoix: v });
+}
+function retirerVoix() {
+  if (choisiVoix < 0) return;
+  const v = voix.filter((c, k) => k !== choisiVoix); choisiVoix = -1;
+  appliquer(montage, { nouvellesVoix: v });
+}
+// Ajoute des fichiers son a l'instant T du film (bout a bout s'il y en a plusieurs). Le serveur les garde (voix.py).
+// Piste sous la souris (hors des pistes : la piste par defaut).
+function pisteSouris(e, defaut) {
+  const r = $("pisteVoix").getBoundingClientRect(), y = e.clientY - r.top;
+  if (y < 0 || y > r.height) return defaut;
+  return Math.max(0, Math.min(NB_PISTES - 1, Math.floor(y / PISTE_H)));
+}
+// Premiere piste sans voix entre a et b (la premiere si toutes sont prises).
+function pisteLibre(v, a, b) {
+  for (let p = 0; p < NB_PISTES; p++)
+    if (!v.some(c => (c.piste || 0) === p && c.debut < b - 1e-3 && c.debut + c.duree > a + 1e-3)) return p;
+  return 0;
+}
+async function ajouterVoix(fichiers, T, piste) {
+  if (!lecteur || !fichiers.length) return;
+  sonPret();
+  let debut = Math.max(0, T), v = voix.map(c => ({ ...c })), dernier = -1;
+  const moteur = film.moteurs && film.moteurs.rhubarb ? "rhubarb" : "jeu";
+  for (const f of fichiers) {
+    $("vEtat").textContent = trad("montage.ajout_de", { nom: f.name });
+    let r;
+    try { r = await (await fetch("/voix/ajouter?nom=" + encodeURIComponent(f.name), { method: "POST", body: await f.arrayBuffer() })).json(); }
+    catch (e) { r = { ok: false, erreur: String(e) }; }
+    if (!r.ok) { alert(trad("montage.ajout_impossible", { nom: f.name, erreur: r.erreur })); continue; }
+    const d = Math.round(debut * 30) / 30, p = piste === undefined ? pisteLibre(v, d, d + r.duree) : piste;
+    v.push({ id: Math.random().toString(16).slice(2, 14), fichier: r.fichier, nom: r.nom, debut: d, duree: r.duree, piste: p, acteur: 0, moteur, volume: 1, muet: false });
+    dernier = v.length - 1; debut += r.duree;
+  }
+  if (dernier < 0) return;
+  choisi = -1; choisiVoix = dernier;
+  await appliquer(montage, { nouvellesVoix: v });
+}
+function majReglagesVoix() {
+  const c = choisiVoix >= 0 ? voix[choisiVoix] : null;
+  $("reglagesVoix").style.display = c ? "flex" : "none";
+  $("reglages").style.display = c ? "none" : "flex";
+  if (!c) return;
+  const a = analyses[cleAnalyse(c)] || { etat: "attente" };
+  $("vNom").textContent = c.nom + " (" + v1(c.duree) + " s)";
+  $("vActeur").value = c.acteur; $("vMoteur").value = c.moteur; $("vPiste").value = c.piste || 0;
+  $("vVolume").value = Math.round(c.volume * 100); $("vVolumeVal").textContent = Math.round(c.volume * 100) + " %";
+  $("vMuet").checked = c.muet; $("vVolume").disabled = c.muet;
+  $("vDebut").value = (Math.round(c.debut * 10) / 10).toFixed(1);
+  $("vEtat").textContent = a.etat === "attente" ? trad("montage.analyse_cours_maj") + (c.moteur === "whisperx" ? trad("montage.whisperx_duree") : "")
+                         : a.etat === "erreur" ? trad("montage.analyse_impossible_maj", { erreur: a.erreur }) : a.texte ? trad("montage.citation", { texte: a.texte }) : "";
+  $("vEtat").title = $("vEtat").textContent;
+}
+$("ajouterVoix").onclick = () => $("fichierVoix").click();
+$("fichierVoix").onchange = () => { const f = [...$("fichierVoix").files]; $("fichierVoix").value = ""; ajouterVoix(f, lecteur ? lecteur.position : 0); };
+$("vPiste").onchange = () => { if (choisiVoix >= 0) reglerVoix(choisiVoix, { piste: Number($("vPiste").value) }); };
+$("vActeur").onchange = () => { if (choisiVoix >= 0) reglerVoix(choisiVoix, { acteur: Number($("vActeur").value) }); };
+$("vMoteur").onchange = () => { if (choisiVoix >= 0) reglerVoix(choisiVoix, { moteur: $("vMoteur").value }); };
+$("vVolume").oninput = () => { $("vVolumeVal").textContent = $("vVolume").value + " %"; };
+$("vVolume").onchange = () => { if (choisiVoix >= 0) reglerVoix(choisiVoix, { volume: Number($("vVolume").value) / 100, muet: false }); };
+$("vMuet").onchange = () => { if (choisiVoix >= 0) reglerVoix(choisiVoix, { muet: $("vMuet").checked }); };
+$("vDebut").onchange = () => { if (choisiVoix >= 0) reglerVoix(choisiVoix, { debut: Math.max(0, Number($("vDebut").value) || 0) }); };
+$("vRetirer").onclick = () => retirerVoix();
+// Deposer des fichiers son sur la frise : ajoutes la ou on les lache.
+$("defile").addEventListener("dragover", e => { if ([...e.dataTransfer.items].some(x => x.kind === "file")) { e.preventDefault(); $("pisteVoix").classList.add("depot"); } });
+$("defile").addEventListener("dragleave", () => $("pisteVoix").classList.remove("depot"));
+$("defile").addEventListener("drop", e => {
+  e.preventDefault(); $("pisteVoix").classList.remove("depot");
+  const f = [...e.dataTransfer.files].filter(x => /^audio\//.test(x.type) || /\.(wav|mp3|ogg|flac|m4a|aac|wma|opus)$/i.test(x.name));
+  if (f.length) ajouterVoix(f, tempsSouris(e), pisteSouris(e, undefined));
+});
+// Un fichier lache ailleurs dans le banc ne doit pas remplacer la page par le fichier.
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => e.preventDefault());
+// Clic sur le fond de la piste des voix : rien n'est choisi, la tete de lecture suit la souris.
+$("pisteVoix").addEventListener("pointerdown", e => { if (e.target === $("pisteVoix") || e.target.classList.contains("vide")) { choisir(-1); glisser(e); } });
+
+// ----- Passerelles avec l'atelier -----
+// Double-clic sur un plan : sa scene est choisie dans l'atelier (fenetre qui a ouvert le banc), qui passe au premier plan.
+function ouvrirDansAtelier(i) {
+  // Machinimax : le banc est un ecran de la fenetre de l'atelier (cadre) ; avant, une fenetre a part (window.opener).
+  const a = window.parent !== window ? window.parent : window.opener;
+  if (a && !a.closed && typeof a.change === "function") {
+    a.change({ action: "choisir", indice: i });
+    if (a === window.parent) a.postMessage({ machinima: "quitter" }, "*"); else a.focus();
+  }
+  else alert(trad("montage.atelier_ferme"));
+}
+if (window.parent !== window) document.documentElement.classList.add("integre");
+// Quitter : retour a l'atelier ; pas pendant un export (cache, il ne serait plus rendu).
+$("quitterOutil").onclick = () => {
+  if (document.body.classList.contains("exporte")) return alert(trad("montage.export_en_cours"));
+  window.parent.postMessage({ machinima: "quitter" }, "*");
+};
+// Le film a change dans l'atelier (reglage, acteur, scene...) : on propose de recharger.
+setInterval(async () => {
+  if (!film || $("preparation").style.display !== "none") return;
+  try {
+    const v = (await (await fetch("/montage/plans")).json()).version;
+    if (v !== version) $("avis").style.display = "flex";
+  } catch (e) {}
+}, 3000);
+
+// ----- Commandes -----
+function clavier(e) {
+  if (!lecteur) return;
+  if (e.target && e.target.tagName === "INPUT" && e.target.type === "number") return;
+  if (e.target && e.target.tagName === "SELECT") return;
+  if (document.body.classList.contains("exporte")) return;
+  const lettre = lettreTouche(e);  // La lettre et non la place : Ctrl+Z marche en AZERTY comme en QWERTY.
+  // Menu d'un fondu ouvert : Suppr retire le fondu (coupe franche), Echap ferme le menu.
+  if (menuFondu >= 0 && (e.code === "Delete" || e.code === "Backspace")) { e.preventDefault(); reglerFondu(menuFondu, { transition: "coupe" }); return; }
+  if (e.code === "Escape") { fermerMenuFondu(); return; }
+  if (e.code === "Space") { e.preventDefault(); lecteur.joue ? lecteur.pause() : lecteur.lire(); }
+  else if (e.code === "Home") lecteur.aller(0);
+  else if (e.code === "End") lecteur.aller(lecteur.total);
+  else if (e.code === "ArrowRight") { e.preventDefault(); lecteur.pause(); lecteur.aller(lecteur.position + 1 / 30); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); lecteur.pause(); lecteur.aller(lecteur.position - 1 / 30); }
+  else if (lettre === "s" && !e.ctrlKey) { e.preventDefault(); couper(); }
+  else if (lettre === "i" && !e.ctrlKey) { e.preventDefault(); rognerTete("entree"); }
+  else if (lettre === "o" && !e.ctrlKey) { e.preventDefault(); rognerTete("sortie"); }
+  else if ((e.code === "Delete" || e.code === "Backspace") && choisiVoix >= 0) { e.preventDefault(); retirerVoix(); }
+  else if (e.code === "Delete" || e.code === "Backspace") { e.preventDefault(); retirer(); }
+  else if (e.ctrlKey && lettre === "z" && !e.shiftKey) { e.preventDefault(); annuler(); }
+  else if (e.ctrlKey && (lettre === "y" || (lettre === "z" && e.shiftKey))) { e.preventDefault(); retablir(); }
+}
+addEventListener("keydown", clavier);
+$("lecture").onclick = () => { if (!lecteur) return; lecteur.joue ? lecteur.pause() : lecteur.lire(); };
+$("debut").onclick = () => { if (lecteur) lecteur.aller(0); };
+$("couper").onclick = () => couper();
+$("debutIci").onclick = () => rognerTete("entree");
+$("finIci").onclick = () => rognerTete("sortie");
+$("supprimer").onclick = () => retirer();
+$("annuler").onclick = () => annuler();
+$("retablir").onclick = () => retablir();
+$("ajouter").onclick = () => ajouter();
+$("recharger").onclick = () => charger();
+$("exporter").onclick = () => exporter();
+$("rechargerAvis").onclick = () => charger();
+charger();
+</script>
+<script src="/aide.js"></script>
+</body>
+</html>

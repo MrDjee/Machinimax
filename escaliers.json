@@ -1,0 +1,473 @@
+{
+ "set_alleyway": [
+  {
+   "bas": [
+    -3.414,
+    -1.199
+   ],
+   "cap": 1.5837,
+   "marches": 5,
+   "z_bas": -0.001,
+   "z_haut": 1.0,
+   "largeur": 1.0,
+   "haut_descente": 1.635,
+   "giron": 0.252
+  }
+ ],
+ "set_bar": [
+  {
+   "bas": [
+    4.864,
+    15.029
+   ],
+   "cap": 3.1416,
+   "marches": 3,
+   "z_bas": 0.0,
+   "z_haut": 0.6,
+   "largeur": 2.5,
+   "haut_descente": 1.125,
+   "giron": 0.25
+  },
+  {
+   "bas": [
+    -8.328,
+    15.032
+   ],
+   "cap": -0.0035,
+   "marches": 3,
+   "z_bas": 0.0,
+   "z_haut": 0.6,
+   "largeur": 2.5,
+   "haut_descente": 1.125,
+   "giron": 0.25
+  }
+ ],
+ "set_bombedstreet": [
+  {
+   "bas": [
+    -9.505,
+    -18.135
+   ],
+   "cap": 0.0004,
+   "marches": 8,
+   "z_bas": 2.003,
+   "z_haut": 3.6,
+   "largeur": 1.2,
+   "haut_descente": 2.425,
+   "giron": 0.257
+  },
+  {
+   "bas": [
+    2.513,
+    9.785
+   ],
+   "cap": -0.004,
+   "marches": 8,
+   "z_bas": 0.784,
+   "z_haut": 2.4,
+   "largeur": 0.9,
+   "haut_descente": 2.385,
+   "giron": 0.251
+  },
+  {
+   "bas": [
+    -6.268,
+    4.989
+   ],
+   "cap": 3.1416,
+   "marches": 3,
+   "z_bas": 0.2,
+   "z_haut": 0.8,
+   "largeur": 1.3,
+   "haut_descente": 1.125,
+   "giron": 0.25
+  }
+ ],
+ "set_bridge_variation": [
+  {
+   "bas": [
+    2.488,
+    5.427
+   ],
+   "cap": 3.1459,
+   "marches": 4,
+   "z_bas": 0.362,
+   "z_haut": 1.162,
+   "largeur": 3.2,
+   "haut_descente": 1.375,
+   "giron": 0.25
+  },
+  {
+   "bas": [
+    -2.489,
+    5.47
+   ],
+   "cap": -0.0038,
+   "marches": 4,
+   "z_bas": 0.362,
+   "z_haut": 1.162,
+   "largeur": 3.1,
+   "haut_descente": 1.375,
+   "giron": 0.25
+  }
+ ],
+ "set_cellarinterior": [
+  {
+   "bas": [
+    -1.583,
+    -3.038
+   ],
+   "cap": -0.2618,
+   "marches": 16,
+   "z_bas": 0.2,
+   "z_haut": 3.4,
+   "largeur": 1.2,
+   "haut_descente": 4.385,
+   "giron": 0.251
+  },
+  {
+   "bas": [
+    2.523,
+    -8.397
+   ],
+   "cap": 1.2207,
+   "marches": 9,
+   "z_bas": 1.6,
+   "z_haut": 3.4,
+   "largeur": 1.6,
+   "haut_descente": 2.615,
+   "giron": 0.249
+  },
+  {
+   "bas": [
+    -0.876,
+    -7.384
+   ],
+   "cap": -0.2539,
+   "marches": 8,
+   "z_bas": 0.0,
+   "z_haut": 1.6,
+   "largeur": 1.3,
+   "haut_descente": 2.365,
+   "giron": 0.249
+  }
+ ],
+ "set_citystreet": [
+  {
+   "bas": [
+    -16.341,
+    3.961
+   ],
+   "cap": 1.5708,
+   "marches": 10,
+   "z_bas": 0.2,
+   "z_haut": 2.2,
+   "largeur": 3.2,
+   "haut_descente": 2.845,
+   "giron": 0.247
+  },
+  {
+   "bas": [
+    -8.34,
+    3.961
+   ],
+   "cap": 1.5708,
+   "marches": 10,
+   "z_bas": 0.2,
+   "z_haut": 2.2,
+   "largeur": 3.2,
+   "haut_descente": 2.845,
+   "giron": 0.247
+  },
+  {
+   "bas": [
+    -9.782,
+    -11.838
+   ],
+   "cap": 3.1416,
+   "marches": 10,
+   "z_bas": -1.845,
+   "z_haut": 0.2,
+   "largeur": 2.3,
+   "haut_descente": 2.865,
+   "giron": 0.249
+  },
+  {
+   "bas": [
+    -6.437,
+    -8.301
+   ],
+   "cap": -1.5708,
+   "marches": 6,
+   "z_bas": 0.2,
+   "z_haut": 1.41,
+   "largeur": 1.4,
+   "haut_descente": 1.865,
+   "giron": 0.248
+  }
+ ],
+ "set_citystreet_commercial": [
+  {
+   "bas": [
+    -16.341,
+    3.961
+   ],
+   "cap": 1.5708,
+   "marches": 10,
+   "z_bas": 0.2,
+   "z_haut": 2.2,
+   "largeur": 3.2,
+   "haut_descente": 2.845,
+   "giron": 0.247
+  },
+  {
+   "bas": [
+    -8.34,
+    3.961
+   ],
+   "cap": 1.5708,
+   "marches": 10,
+   "z_bas": 0.2,
+   "z_haut": 2.2,
+   "largeur": 3.2,
+   "haut_descente": 2.845,
+   "giron": 0.247
+  },
+  {
+   "bas": [
+    -9.782,
+    -11.838
+   ],
+   "cap": 3.1416,
+   "marches": 10,
+   "z_bas": -1.845,
+   "z_haut": 0.2,
+   "largeur": 2.3,
+   "haut_descente": 2.865,
+   "giron": 0.249
+  },
+  {
+   "bas": [
+    -6.437,
+    -8.301
+   ],
+   "cap": -1.5708,
+   "marches": 6,
+   "z_bas": 0.2,
+   "z_haut": 1.41,
+   "largeur": 1.4,
+   "haut_descente": 1.865,
+   "giron": 0.248
+  }
+ ],
+ "set_mincity": [
+  {
+   "bas": [
+    13.199,
+    9.421
+   ],
+   "cap": 4.7124,
+   "marches": 7,
+   "z_bas": 0.0,
+   "z_haut": 1.398,
+   "largeur": 2.9,
+   "haut_descente": 2.115,
+   "giron": 0.248
+  },
+  {
+   "bas": [
+    -7.275,
+    -8.918
+   ],
+   "cap": 0.0,
+   "marches": 4,
+   "z_bas": 0.0,
+   "z_haut": 0.8,
+   "largeur": 3.7,
+   "haut_descente": 1.375,
+   "giron": 0.25
+  },
+  {
+   "bas": [
+    5.534,
+    -8.336
+   ],
+   "cap": 0.0,
+   "marches": 3,
+   "z_bas": 0.8,
+   "z_haut": 1.4,
+   "largeur": 2.5,
+   "haut_descente": 1.125,
+   "giron": 0.25
+  }
+ ],
+ "set_mincity_destroyed": [
+  {
+   "bas": [
+    13.199,
+    9.421
+   ],
+   "cap": 4.7124,
+   "marches": 7,
+   "z_bas": 0.0,
+   "z_haut": 1.398,
+   "largeur": 2.9,
+   "haut_descente": 2.115,
+   "giron": 0.248
+  },
+  {
+   "bas": [
+    -7.275,
+    -8.918
+   ],
+   "cap": 0.0,
+   "marches": 4,
+   "z_bas": 0.0,
+   "z_haut": 0.8,
+   "largeur": 3.7,
+   "haut_descente": 1.375,
+   "giron": 0.25
+  },
+  {
+   "bas": [
+    5.534,
+    -8.336
+   ],
+   "cap": 0.0,
+   "marches": 3,
+   "z_bas": 0.8,
+   "z_haut": 1.4,
+   "largeur": 2.5,
+   "haut_descente": 1.125,
+   "giron": 0.25
+  }
+ ],
+ "set_municipal_reception": [
+  {
+   "bas": [
+    10.77,
+    11.695
+   ],
+   "cap": 3.1416,
+   "marches": 19,
+   "z_bas": 0.0,
+   "z_haut": 4.0,
+   "largeur": 2.5,
+   "haut_descente": 5.125,
+   "giron": 0.25
+  },
+  {
+   "bas": [
+    8.661,
+    1.622
+   ],
+   "cap": 1.5708,
+   "marches": 10,
+   "z_bas": 0.0,
+   "z_haut": 2.0,
+   "largeur": 3.0,
+   "haut_descente": 2.875,
+   "giron": 0.25
+  },
+  {
+   "bas": [
+    7.723,
+    8.096
+   ],
+   "cap": 3.1416,
+   "marches": 10,
+   "z_bas": 2.0,
+   "z_haut": 4.0,
+   "largeur": 3.0,
+   "haut_descente": 2.865,
+   "giron": 0.249
+  }
+ ],
+ "set_saloon": [
+  {
+   "bas": [
+    4.663,
+    1.529
+   ],
+   "cap": 2.187,
+   "marches": 9,
+   "z_bas": 0.2,
+   "z_haut": 2.0,
+   "largeur": 1.4,
+   "haut_descente": 2.6247,
+   "giron": 0.25,
+   "jeu": "032_x_u_stairs_1"
+  },
+  {
+   "bas": [
+    6.047,
+    8.193
+   ],
+   "cap": 2.2642,
+   "marches": 8,
+   "z_bas": 0.2,
+   "z_haut": 1.8,
+   "largeur": 1.8,
+   "haut_descente": 2.375,
+   "giron": 0.25
+  }
+ ],
+ "set_schoolcorridor": [
+  {
+   "bas": [
+    6.31,
+    -0.343
+   ],
+   "cap": -1.5706,
+   "marches": 9,
+   "z_bas": 1.2,
+   "z_haut": 3.0,
+   "largeur": 2.6,
+   "haut_descente": 2.625,
+   "giron": 0.25
+  },
+  {
+   "bas": [
+    3.521,
+    1.574
+   ],
+   "cap": -0.0008,
+   "marches": 4,
+   "z_bas": 0.402,
+   "z_haut": 1.2,
+   "largeur": 2.2,
+   "haut_descente": 1.375,
+   "giron": 0.25
+  }
+ ],
+ "set_subwaycarriage": [
+  {
+   "bas": [
+    -3.014,
+    10.1
+   ],
+   "cap": 0.0,
+   "marches": 3,
+   "z_bas": 0.0,
+   "z_haut": 0.6,
+   "largeur": 1.3,
+   "haut_descente": 1.125,
+   "giron": 0.25
+  }
+ ],
+ "set_subwaystation": [
+  {
+   "bas": [
+    3.151,
+    5.758
+   ],
+   "cap": 1.5708,
+   "marches": 8,
+   "z_bas": 0.0,
+   "z_haut": 1.6,
+   "largeur": 4.0,
+   "haut_descente": 2.375,
+   "giron": 0.25
+  }
+ ]
+}

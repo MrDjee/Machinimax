@@ -1,0 +1,2241 @@
+{
+ "set_alleyway.msh": {
+  "axe_door_right.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "burst_through_door_outside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "chase_enter_burst_door.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  },
+  "door_break_backdraft_alt.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_burst_leave_open.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 2
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 2
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "door_open_only_rside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_pull_rightside.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "gunmen_enter_kick_left.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "hero_returns_open_door.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 3
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 32,
+   "releves": {
+    "0x14": 1,
+    "0x20": 8
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 4,
+    "0x20": 2
+   }
+  },
+  "only_door_opening_l.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 2
+   }
+  }
+ },
+ "set_bank.msh": {
+  "door_burst_leave_open.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 4,
+   "releves": {
+    "0x10": 1,
+    "0x4": 1
+   }
+  },
+  "vault_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  }
+ },
+ "set_bar.msh": {
+  "bar_open_hatch.anm": {
+   "masque": 67108864,
+   "releves": {
+    "0x4000000": 1
+   }
+  },
+  "chase_enter_burst_door.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  },
+  "door_burst_leave_open.anm": {
+   "masque": 2097152,
+   "releves": {
+    "0x200000": 1
+   }
+  },
+  "door_burst_leave_open_r.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 2
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 3
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 4194304,
+   "releves": {
+    "0x400000": 8
+   }
+  },
+  "door_open_pull_r.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  },
+  "door_open_pull_rightside.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 13
+   }
+  },
+  "door_pull_rght_point_slam.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  },
+  "gunmen_enter_kick_left.anm": {
+   "masque": 2097152,
+   "releves": {
+    "0x200000": 1
+   }
+  },
+  "hero_returns_open_door.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 2
+   }
+  },
+  "mur_open_door_flat.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  },
+  "mur_scared_idl_look_dwn.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 3
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 2097152,
+   "releves": {
+    "0x200000": 1
+   }
+  },
+  "only_door_closing_l_slow.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 4194304,
+   "releves": {
+    "0x400000": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 22
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 4194304,
+   "releves": {
+    "0x400000": 1
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 4194304,
+   "releves": {
+    "0x400000": 1
+   }
+  },
+  "slam_door_rside.anm": {
+   "masque": 134217728,
+   "releves": {
+    "0x8000000": 1
+   }
+  }
+ },
+ "set_citycorridor.msh": {
+  "axe_door_with_axe.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  },
+  "chase_enter_burst_door.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "close_door_rside_only.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "door_break_backdraft.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  },
+  "door_burst_leave_open_r.anm": {
+   "masque": 4096,
+   "releves": {
+    "0x1000": 1
+   }
+  },
+  "door_do_not_disturb.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 2048,
+   "releves": {
+    "0x800": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 2048,
+   "releves": {
+    "0x800": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 4096,
+   "releves": {
+    "0x100": 1,
+    "0x1000": 4,
+    "0x80": 1,
+    "0x800": 2
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 4096,
+   "releves": {
+    "0x1000": 20,
+    "0x2000": 1,
+    "0x80": 5,
+    "0x800": 3
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "fem_sneak_open_door.anm": {
+   "masque": 4096,
+   "releves": {
+    "0x1000": 1
+   }
+  },
+  "gunmen_enter_kick_right.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  },
+  "man_crash_through_door.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1,
+    "0x1000": 1
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 2
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 2048,
+   "releves": {
+    "0x100": 1,
+    "0x80": 1,
+    "0x800": 16
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "only_sliding_doors_close.anm": {
+   "masque": 72,
+   "releves": {
+    "0x48": 4
+   }
+  },
+  "only_sliding_doors_open.anm": {
+   "masque": 72,
+   "releves": {
+    "0x48": 7
+   }
+  },
+  "only_sliding_doors_opened.anm": {
+   "masque": 72,
+   "releves": {
+    "0x48": 9
+   }
+  },
+  "open_door_single3.anm": {
+   "masque": 128,
+   "releves": {
+    "0x1000": 1,
+    "0x80": 1
+   }
+  },
+  "scandal_supriced.anm": {
+   "masque": 72,
+   "releves": {
+    "0x48": 1
+   }
+  },
+  "scandal_surprise_close.anm": {
+   "masque": 72,
+   "releves": {
+    "0x48": 1
+   }
+  }
+ },
+ "set_citystreet.msh": {
+  "chase_enter_burst_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 32,
+   "releves": {
+    "0x10": 1,
+    "0x20": 29,
+    "0x8": 22
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_pull_r.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  },
+  "door_open_pull_rightside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "only_door_closing_l.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 13
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  }
+ },
+ "set_citystreet_commercial.msh": {
+  "chase_enter_burst_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 32,
+   "releves": {
+    "0x10": 1,
+    "0x20": 29,
+    "0x8": 22
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_pull_r.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  },
+  "door_open_pull_rightside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "only_door_closing_l.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 13
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  }
+ },
+ "set_diner.msh": {
+  "door_burst_leave_open_r.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 2
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 2
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  },
+  "door_open_pull_rightside.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  },
+  "door_pull_rght_point_slam.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 12
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 11,
+    "0x200": 2
+   }
+  },
+  "only_door_opening_l_slow.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 512,
+   "releves": {
+    "0x200": 1
+   }
+  }
+ },
+ "set_hotelbedroom.msh": {
+  "axe_door_right.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "chase_enter_burst_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "close_door_rside_only.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_burst_leave_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 14
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_pull_left_point_slam.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "fem_sneak_open_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "gunmen_enter_kick_left.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 4
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x4": 1,
+    "0x8": 18
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_opening_r_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "open_door_single3.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 5
+   }
+  }
+ },
+ "set_hotelbedroom_v01.msh": {
+  "axe_door_right.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "chase_enter_burst_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "close_door_rside_only.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_burst_leave_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 14
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_pull_left_point_slam.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "fem_sneak_open_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "gunmen_enter_kick_left.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 4
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x4": 1,
+    "0x8": 18
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_opening_r_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "open_door_single3.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 5
+   }
+  }
+ },
+ "set_jail.msh": {
+  "chase_enter_burst_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "deputy_open_jail_door.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "deputy_slam_jail_door.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_burst_leave_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x10": 1,
+    "0x8": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x10": 1,
+    "0x8": 2
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_pull_left_point_slam.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "gunmen_enter_kick_left.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "jail_door_lean_open.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "jail_sneak_out.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "mur_open_door_flat.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "mur_scared_idl_look_dwn.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 3
+   }
+  },
+  "only_door_closing_l.anm": {
+   "masque": 20,
+   "releves": {
+    "0x14": 385
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 20,
+   "releves": {
+    "0x14": 385
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 20
+   }
+  },
+  "only_door_opening_l.anm": {
+   "masque": 20,
+   "releves": {
+    "0x14": 385
+   }
+  }
+ },
+ "set_jail_1980s.msh": {
+  "chase_enter_burst_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "deputy_open_jail_door.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "deputy_slam_jail_door.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_burst_leave_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x10": 1,
+    "0x8": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x10": 1,
+    "0x8": 2
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_pull_left_point_slam.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "gunmen_enter_kick_left.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "jail_door_lean_open.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "jail_sneak_out.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "mur_open_door_flat.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "mur_scared_idl_look_dwn.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 3
+   }
+  },
+  "only_door_closing_l.anm": {
+   "masque": 20,
+   "releves": {
+    "0x14": 385
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 20,
+   "releves": {
+    "0x14": 385
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 20
+   }
+  },
+  "only_door_opening_l.anm": {
+   "masque": 20,
+   "releves": {
+    "0x14": 385
+   }
+  }
+ },
+ "set_livingroom.msh": {
+  "axe_door_right.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "close_door_rside_only.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "cls_door_behind.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_burst_leave_open_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_pull_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_pull_rght_point_slam.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "gunmen_enter_kick_right.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "hero_returns_open_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x10": 1,
+    "0x8": 2
+   }
+  },
+  "mur_open_door_flat.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "mur_scared_idl_look_dwn.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 3
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_l.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_l_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 21
+   }
+  },
+  "only_door_opening_l_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  }
+ },
+ "set_livingroom_1930s.msh": {
+  "axe_door_right.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "close_door_rside_only.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "cls_door_behind.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_burst_leave_open_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_pull_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_pull_rght_point_slam.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "gunmen_enter_kick_right.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "hero_returns_open_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x10": 1,
+    "0x8": 2
+   }
+  },
+  "mur_open_door_flat.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "mur_scared_idl_look_dwn.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 3
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_l.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_l_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 21
+   }
+  },
+  "only_door_opening_l_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  }
+ },
+ "set_municipal.msh": {
+  "close_door_rside_only.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "door_break_backdraft.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x4": 1,
+    "0x8": 11
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 2
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  }
+ },
+ "set_municipal_reception.msh": {
+  "only_sliding_doors_close.anm": {
+   "masque": 72,
+   "releves": {
+    "0x30": 1,
+    "0x48": 2
+   }
+  },
+  "only_sliding_doors_open.anm": {
+   "masque": 72,
+   "releves": {
+    "0x30": 1,
+    "0x48": 4
+   }
+  },
+  "only_sliding_doors_opened.anm": {
+   "masque": 72,
+   "releves": {
+    "0x30": 1,
+    "0x48": 4
+   }
+  }
+ },
+ "set_office.msh": {
+  "chase_enter_burst_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "close_door_rside_only.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_break_backdraft.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_burst_leave_open_r.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 4
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_lft.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 14,
+    "0x8": 4
+   }
+  },
+  "door_open_pull_r.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 2
+   }
+  },
+  "door_open_pull_rightside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x10": 2,
+    "0x8": 27
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "door_pull_rght_point_slam.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "gunmen_enter_kick_right.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "hero_returns_open_door.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 4
+   }
+  },
+  "man_crash_through_door.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "mur_open_door_flat.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "mur_scared_idl_look_dwn.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 3
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 19
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 3,
+    "0x8": 2
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 2
+   }
+  },
+  "sit_to_stnd_rot_90_r.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "slam_door_rside.anm": {
+   "masque": 16,
+   "releves": {
+    "0x10": 1
+   }
+  }
+ },
+ "set_schoolcorridor.msh": {
+  "chase_enter_burst_door.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 2
+   }
+  },
+  "door_break_backdraft.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_burst_leave_open_r.anm": {
+   "masque": 64,
+   "releves": {
+    "0x40": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 64,
+   "releves": {
+    "0x40": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 64,
+   "releves": {
+    "0x40": 1
+   }
+  },
+  "door_open_only_rside.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 11
+   }
+  },
+  "door_open_pull_rightside.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 79,
+    "0x4": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_pull_rght_point_slam.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "hero_returns_open_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 64,
+   "releves": {
+    "0x20": 3,
+    "0x4": 1,
+    "0x40": 8,
+    "0x60": 2
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 10,
+    "0x4": 1,
+    "0x40": 1
+   }
+  },
+  "only_door_opening_l.anm": {
+   "masque": 32,
+   "releves": {
+    "0x20": 1
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "shack_door_scramble.anm": {
+   "masque": 64,
+   "releves": {
+    "0x40": 1
+   }
+  }
+ },
+ "set_schoollibrary.msh": {
+  "chase_enter_burst_door.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 2
+   }
+  },
+  "close_door_rside_only.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "door_burst_leave_open.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "door_open_pull_r.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "lib_grab_book_rot_shelf.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 1
+   }
+  },
+  "lib_press_bttn_exit_shelf.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 1
+   }
+  },
+  "lib_turn_shelf_close.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 2
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 384,
+   "releves": {
+    "0x100": 5,
+    "0x180": 9,
+    "0x80": 3
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 384,
+   "releves": {
+    "0x100": 2,
+    "0x180": 8,
+    "0x80": 1
+   }
+  },
+  "only_door_opening_l_slow.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 1
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 2
+   }
+  },
+  "only_lib_pass_opened.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 1
+   }
+  },
+  "only_lib_pass_opening.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 1
+   }
+  },
+  "slam_door_rside.anm": {
+   "masque": 256,
+   "releves": {
+    "0x100": 1
+   }
+  }
+ },
+ "set_shackinterior.msh": {
+  "axe_door_right.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "chase_enter_burst_door.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 2
+   }
+  },
+  "door_burst_leave_open.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 2
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 10
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 2
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "door_pull_left_point_slam.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "gunmen_enter_kick_left.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "mur_open_door_flat.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "mur_scared_idl_look_dwn.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 3
+   }
+  },
+  "only_door_banging.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 2
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 3
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 19
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "only_door_opening_r_slow.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "open_door_single3.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  }
+ },
+ "set_suburbanstreet.msh": {
+  "burst_through_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_burst_leave_open_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_open_pull_leftside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_open_push_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 135
+   }
+  },
+  "door_open_rightside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "door_open_rightside_slow.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "door_pull_rght_point_slam.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "hero_returns_open_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_closing_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 2
+   }
+  },
+  "only_door_opening_r.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "open_door_single3.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 4
+   }
+  },
+  "rom_wed_carry_door.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  },
+  "shack_door_scramble.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  }
+ },
+ "set_subwaycarriage.msh": {
+  "door_burst_leave_open_r.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 1
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 6
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 2,
+   "releves": {
+    "0x2": 1
+   }
+  }
+ },
+ "set_wwbank.msh": {
+  "door_burst_leave_open.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "only_door_open_rside.anm": {
+   "masque": 4,
+   "releves": {
+    "0x10": 1,
+    "0x4": 1
+   }
+  },
+  "vault_open.anm": {
+   "masque": 8,
+   "releves": {
+    "0x8": 1
+   }
+  }
+ },
+ "set_wwstreet.msh": {
+  "axe_door_with_axe.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "burst_through_door_outside.anm": {
+   "masque": 2199023255552,
+   "releves": {
+    "0x20000000000": 1
+   }
+  },
+  "chase_enter_burst_door.anm": {
+   "masque": 2199023255552,
+   "releves": {
+    "0x20000000000": 1
+   }
+  },
+  "door_break_backdraft.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "door_open_for_lady_close.anm": {
+   "masque": 4398046511104,
+   "releves": {
+    "0x40000000000": 1
+   }
+  },
+  "door_open_for_lady_open.anm": {
+   "masque": 4398046511104,
+   "releves": {
+    "0x40000000000": 1
+   }
+  },
+  "door_open_leftside.anm": {
+   "masque": 2199023255552,
+   "releves": {
+    "0x20000000000": 1
+   }
+  },
+  "door_open_leftside_slow.anm": {
+   "masque": 2199023255552,
+   "releves": {
+    "0x20000000000": 1
+   }
+  },
+  "door_open_perm_lft_alt.anm": {
+   "masque": 2199023255552,
+   "releves": {
+    "0x20000000000": 1
+   }
+  },
+  "door_pull_left_point_slam.anm": {
+   "masque": 2199023255552,
+   "releves": {
+    "0x20000000000": 1
+   }
+  },
+  "door_rattle_2_burst_thru.anm": {
+   "masque": 4398046511104,
+   "releves": {
+    "0x40000000000": 2
+   }
+  },
+  "man_crash_through_door.anm": {
+   "masque": 4398046511104,
+   "releves": {
+    "0x40000000000": 2
+   }
+  },
+  "only_door_open_lft.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 2,
+    "0xc": 1
+   }
+  },
+  "open_door_single3.anm": {
+   "masque": 128,
+   "releves": {
+    "0x80": 1
+   }
+  },
+  "shack_door_scramble.anm": {
+   "masque": 4,
+   "releves": {
+    "0x4": 1
+   }
+  },
+  "wwdoor_open_push_rside.anm": {
+   "masque": 2199023255552,
+   "releves": {
+    "0x20000000000": 1
+   }
+  }
+ }
+}

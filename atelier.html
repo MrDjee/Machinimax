@@ -1,0 +1,2301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machinimax</title>
+<script src="/langue.js"></script>
+<style>
+  :root { --fond: #1d2026; --panneau: #262a32; --bord: #3a404b; --texte: #e6e8ec; --doux: #9aa3b2; --accent: #5b9cff; --champ: #15181d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 13px "Segoe UI", system-ui, sans-serif; }
+  /* Atelier recentre (2026-11-11) : bandeau a menus, catalogue a gauche, vue 3D au centre avec sa barre de lecture,
+     panneau a onglets a droite (Distribution ici ; Objets, Ambiance, Camera dans la vue), bande du film en bas. */
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; gap: 8px; align-items: center; padding: 7px 10px; background: var(--panneau); border-bottom: 1px solid var(--bord); }
+  header h1 { font-size: 14px; margin: 0 8px 0 0; color: var(--accent); white-space: nowrap; }
+  header input[type=text] { width: 240px; }
+  header .espace { flex: 1; }
+  details.menu { position: relative; }
+  details.menu > summary { list-style: none; cursor: pointer; padding: 5px 10px; border: 1px solid var(--bord); border-radius: 4px; background: #323844; user-select: none; white-space: nowrap; }
+  details.menu > summary::-webkit-details-marker { display: none; }
+  details.menu > summary::after { content: " ▾"; color: var(--doux); }
+  details.menu > summary:hover, details.menu[open] > summary { border-color: var(--accent); }
+  details.menu > summary.principal { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
+  details.menu > summary.principal::after { color: #0b1220; }
+  details.menu .liste { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 250px; padding: 6px; display: grid; gap: 4px;
+                        background: var(--panneau); border: 1px solid var(--bord); border-radius: 6px; box-shadow: 0 8px 24px #0009; }
+  details.menu.droite .liste { left: auto; right: 0; }
+  details.menu .liste button { text-align: left; }
+  details.menu .liste label { display: flex; gap: 6px; align-items: center; color: var(--doux); }
+  details.menu .liste hr { border: 0; border-top: 1px solid var(--bord); margin: 2px 0; width: 100%; }
+  main { flex: 1; display: grid; grid-template-columns: 270px 1fr; min-height: 0; }
+  aside.gauche { overflow-x: hidden; }
+  aside.gauche .ligne > * { min-width: 0; }
+  #scene { position: relative; min-width: 0; min-height: 0; }
+  #scene iframe { position: absolute; inset: 0; }
+  /* Panneau a onglets : par-dessus la colonne du panneau de la vue (meme largeur, 340 px). L'onglet Distribution le couvre
+     entierement ; les autres ne gardent que la barre d'onglets et laissent voir la section de la vue. */
+  #inspecteur { position: absolute; right: 0; top: 0; width: 340px; display: flex; flex-direction: column; background: #22252c; border-left: 1px solid var(--bord); }
+  body[data-onglet=distribution] #inspecteur { bottom: 0; }
+  body:not([data-onglet=distribution]) #pageDistribution { display: none; }
+  #ongletsInspecteur { flex: 0 0 38px; box-sizing: border-box; display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--bord); background: #1d2026; }
+  #ongletsInspecteur button { flex: 1; border-radius: 4px 4px 0 0; border-bottom: 0; background: transparent; color: var(--doux); padding: 4px 4px; }
+  #ongletsInspecteur button.actif { background: #22252c; color: var(--texte); border-color: var(--bord); box-shadow: inset 0 2px 0 var(--accent); }
+  #pageDistribution { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  /* Bande du film : les scenes dans l'ordre, a glisser pour les ranger. */
+  footer#bande { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panneau); border-top: 1px solid var(--bord); min-width: 0; }
+  footer#bande .titreBande { color: var(--doux); text-transform: uppercase; font-size: 12px; letter-spacing: .04em; }
+  #film { flex: 1; display: flex; gap: 6px; overflow-x: auto; min-width: 0; padding: 2px 0; }
+  .carte { flex: 0 0 180px; height: 48px; box-sizing: border-box; display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 6px; align-content: center;
+           padding: 4px 8px; background: var(--champ); border: 1px solid var(--bord); border-radius: 6px; cursor: pointer; user-select: none; }
+  .carte:hover { border-color: var(--accent); }
+  .carte .num { grid-row: span 2; align-self: center; font-size: 16px; color: var(--doux); text-align: center; }
+  .carte .nom, .carte .lieu { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .carte .lieu { font-size: 11px; color: var(--doux); }
+  .carte.choisie { background: #29426b; border-color: var(--accent); }
+  .carte.choisie .num { color: var(--texte); }
+  .carte.cible { border-color: #8fd18f; border-style: dashed; }
+  /* Plein cadre (touche F ou bouton de la barre de lecture, Echap pour revenir) : la vue seule. */
+  body.plein header, body.plein aside.gauche, body.plein footer#bande, body.plein #inspecteur { display: none; }
+  body.plein main { grid-template-columns: 1fr; }
+  aside { background: var(--panneau); border-right: 1px solid var(--bord); padding: 10px; overflow: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); margin: 8px 0 2px; }
+  button, select, input { font: inherit; color: var(--texte); background: var(--champ); border: 1px solid var(--bord); border-radius: 4px; padding: 5px 8px; }
+  button { background: #323844; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.principal { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
+  .ligne { display: flex; gap: 4px; }
+  .ligne > * { flex: 1; }
+  ul { list-style: none; margin: 0; padding: 0; overflow: auto; border: 1px solid var(--bord); border-radius: 4px; background: var(--champ); }
+  li { padding: 5px 8px; cursor: pointer; border-bottom: 1px solid #23272e; }
+  li:hover { background: #2a303a; }
+  li.choisi { background: #29426b; }
+  #scenes { flex: 1; min-height: 120px; }
+  iframe { width: 100%; height: 100%; border: 0; background: #000; }
+  .role { border: 1px solid var(--bord); border-radius: 6px; padding: 8px; display: grid; gap: 4px; background: #22262d; }
+  .role .tete { display: flex; justify-content: space-between; align-items: center; }
+  .role.pantin { border-style: dashed; background: #1f2228; }
+  /* Survol (2026-12-18) : carte du personnage survole dans la vue 3D (et inversement), meme halo blanc que la vue. */
+  .role { transition: box-shadow .12s, border-color .12s; }
+  .role.survole { border-color: #fff; box-shadow: 0 0 0 1px #fff, 0 0 16px 3px #ffffff99; }
+  .role[draggable=true] { cursor: grab; }
+  .champ { display: grid; grid-template-columns: 70px 1fr; gap: 4px; align-items: center; }
+  .champ select { width: 100%; min-width: 0; }
+  dialog { background: var(--panneau); color: var(--texte); border: 1px solid var(--bord); border-radius: 8px; max-width: 760px; }
+  dialog::backdrop { background: #0008; }
+  .onglets { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+  .onglets button.actif { border-color: var(--accent); }
+  .styles { display: grid; grid-template-columns: repeat(6, 62px); gap: 4px; }
+  .styles img { width: 62px; height: 62px; object-fit: cover; border: 3px solid transparent; border-radius: 4px; cursor: pointer; background: #111; }
+  .styles img.choisi { border-color: var(--accent); }
+  #message { color: #8fd18f; min-height: 1em; }
+  /* Machinimax (2026-12-16) : une seule fenetre, des ecrans qui se remplacent (body data-ecran) : accueil (projets), nom du
+     film, principal (l'atelier), outil (StarMaker, banc de montage dans des cadres de cette page). */
+  header { position: relative; }
+  header img.logo { height: 16px; margin: 0 14px 0 4px; }
+  header #titre { position: absolute; left: 50%; transform: translateX(-50%); font-size: 17px; max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+  /* Fenetre moins large : le titre prend la place libre entre les deux groupes de boutons, au lieu de passer dessous. */
+  header button { white-space: nowrap; }
+  /* Fenetre etroite (portable, zoom de Windows) : le bandeau passe sur deux lignes plutot que de perdre ses derniers boutons. */
+  @media (max-width: 1420px) { body > header { flex-wrap: wrap; } body > header #titre { position: static; transform: none; } }
+  @media (max-width: 1750px) { header #titre { position: static; transform: none; flex: 1 1 0; min-width: 0; max-width: none; text-align: center; } header .espace { display: none; } }
+  header #message { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button:disabled { opacity: .45; cursor: default; border-color: var(--bord); }
+  .ecran { position: fixed; inset: 0; z-index: 30; background: #252932; display: none; }
+  body[data-ecran=accueil] #ecranAccueil, body[data-ecran=nom] #ecranNom, body[data-ecran=outil] #ecranOutil { display: flex; }
+  body:not([data-ecran=principal]) > header, body:not([data-ecran=principal]) > main, body:not([data-ecran=principal]) > footer { display: none; }
+  #ecranAccueil { flex-direction: column; }
+  #ecranAccueil .haut { flex: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 26px 3vw 22px; gap: 20px; }
+  #ecranAccueil .haut img { height: clamp(36px, 4.6vw, 70px); }
+  #rechercheProjets { width: min(300px, 100%); font-size: 17px; padding: 9px 12px; }
+  #ecranAccueil .haut .droite { justify-self: end; display: flex; gap: 8px; align-items: center; }
+  #grilleProjets { flex: 1; overflow: auto; margin: 0 1vw 1vw; background: #171a1f; padding: 34px 4vw; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 4vw; align-content: start; }
+  .projet { display: grid; gap: 12px; justify-items: center; cursor: pointer; user-select: none; }
+  .projet .image { position: relative; width: 100%; aspect-ratio: 5 / 3; border: 2px solid #e8eaee; background: #15181d center / cover no-repeat; transition: box-shadow .12s, border-color .12s; }
+  .projet:hover .image { box-shadow: 0 0 0 3px #5b9cff88, 0 0 18px #5b9cff66; border-color: #fff; }
+  .projet .image.defaut { background: #15181d url("/interface?nom=logo_gris.png") center / 70% auto no-repeat; }
+  .projet .image.defaut::after { content: ""; position: absolute; inset: 0; background: #15181dd9; }
+  .projet .nom { font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: .02em; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .projet .croix { position: absolute; top: 7px; right: 7px; width: 34px; height: 34px; padding: 0; border: 0; background: url("/interface?nom=delete.png") center / contain no-repeat; z-index: 1; }
+  .projet .croix:hover { filter: brightness(1.2); transform: scale(1.08); }
+  #ecranNom { flex-direction: column; align-items: center; justify-content: center; gap: 56px; }
+  #ecranNom h2 { font-size: clamp(20px, 2.3vw, 34px); color: var(--texte); text-transform: uppercase; letter-spacing: .03em; margin: 0; }
+  #nomFilm { width: min(1020px, 80vw); font-size: clamp(30px, 4vw, 60px); font-weight: 700; text-align: center; text-transform: uppercase; padding: 14px 20px; background: #16191e; border: 0; border-radius: 0; }
+  #nomFilm:focus { outline: 2px solid var(--accent); }
+  #ecranNom .boutons { display: flex; gap: 24px; }
+  button.grand { font-size: 22px; font-weight: 700; padding: 16px 0; width: 288px; border-radius: 10px; text-transform: uppercase; }
+  button.danger { background: #d93a3a; border-color: #d93a3a; color: #fff; }
+  #ecranOutil iframe { position: absolute; inset: 0; display: none; }
+  #ecranOutil iframe.actif { display: block; }
+  dialog#boite { max-width: 820px; width: 60vw; min-height: 300px; padding: 50px 40px 40px; background: #16191e; border: 1px solid #9aa3b2; border-radius: 0; text-align: center; }
+  #boite h3 { font-size: clamp(20px, 2vw, 30px); text-transform: uppercase; margin: 0 0 14px; white-space: pre-line; }
+  #boite p { color: var(--doux); font-size: 15px; margin: 0 0 40px; }
+  #boite .boutons { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+  #boite .boutons button.grand { width: 250px; }
+  /* Machinimax phase 2 (2026-12-16) : module Decor / Scene a gauche (vignettes du jeu), ecrans de choix des decors et des
+     scenes (fiche de la scene au survol), film vide (logo au centre, bande vide plus sombre, banc et export grises). */
+  main { grid-template-columns: 190px 1fr; }
+  aside.gauche { align-items: center; gap: 8px; padding: 22px 12px; }
+  aside.gauche h2.module { font-size: 20px; font-weight: 700; color: #b8bfca; margin: 10px 0 2px; letter-spacing: .03em; }
+  .case { width: 150px; height: 150px; padding: 8px; border: 2px dashed #8d95a3; border-radius: 0; background: transparent; display: flex; align-items: center; justify-content: center; transition: box-shadow .12s, background .12s, border-color .12s; }
+  .case:hover:not(:disabled) { background: #1b1e24; border-color: #d5dbe5; box-shadow: 0 0 0 2px #5b9cff55, 0 0 22px #5b9cff66; }
+  .case:disabled { opacity: 1; }
+  .case img { max-width: 100%; max-height: 100%; display: block; }
+  .case.vide img { width: 74%; }
+  aside.gauche .legende { font-size: 12px; color: var(--doux); text-align: center; max-width: 166px; min-height: 2.8em; overflow-wrap: anywhere; }
+  #vide { position: absolute; left: 0; top: 0; bottom: 0; right: 340px; display: none; align-items: center; justify-content: center; background: #252932; }
+  #vide img { width: min(62%, 560px); }
+  /* Indications des ecrans vides (aide, etape 2). */
+  #vide { flex-direction: column; gap: 26px; }
+  .indicationVide { max-width: 460px; margin: 0; padding: 0 20px; text-align: center; font-size: 16px; line-height: 1.5; color: #b8bfca; }
+  .indication { margin: 0 auto; max-width: 560px; padding: 22px 26px; text-align: center; background: #20242b; border: 1px solid var(--bord); border-radius: 8px; }
+  #ecranAccueil .droite button { white-space: nowrap; }
+  #bienvenue { position: absolute; left: 0; right: 0; bottom: 12vh; }
+  .indication h2 { margin: 0 0 8px; font-size: 20px; color: var(--texte); }
+  .indication p { margin: 0 0 16px; font-size: 15px; line-height: 1.5; color: #b8bfca; }
+  .indication button { font-size: 15px; padding: 8px 18px; margin: 0 5px; }
+  #film:empty::after { content: attr(data-vide); color: #b8bfca; }
+  .grilleChoix[data-vide]:empty::after { content: attr(data-vide); grid-column: 1 / -1; padding: 40px 20px; text-align: center; font-size: 17px; color: #b8bfca; }
+  body.filmVide #vide { display: flex; }
+  body.filmVide #vue { visibility: hidden; }
+  body.filmVide footer#bande { background: #16191e; }
+  #ongletsInspecteur button:disabled { opacity: .35; }
+  footer#bande #ajouterScene, footer#bande #supprimerScene { padding: 7px 26px; font-weight: 600; }
+  body[data-ecran=decors] #ecranDecors, body[data-ecran=scenes] #ecranScenes { display: flex; }
+  .ecranChoix { flex-direction: column; }
+  .ecranChoix .haut { flex: 0 0 auto; display: flex; align-items: center; gap: 14px; padding: 24px 4vw 20px 8vw; }
+  .ecranChoix .haut input { width: min(220px, 20vw); font-size: 17px; padding: 9px 12px; }
+  .ecranChoix .haut select { font-size: 16px; padding: 8px; max-width: 220px; }
+  .ecranChoix .haut button.danger { font-size: 17px; padding: 9px 44px; border-radius: 4px; }
+  .ecranChoix .haut .titre { margin-left: auto; text-align: right; }
+  .ecranChoix .haut h2 { margin: 0; font-size: clamp(18px, 1.7vw, 26px); color: var(--texte); text-transform: uppercase; letter-spacing: .02em; }
+  .ecranChoix .haut .sous { color: var(--doux); font-size: 14px; margin-top: 4px; }
+  .grilleChoix { flex: 1; overflow: auto; background: #171a1f; padding: 34px 3vw; display: grid; gap: 28px 3vw; align-content: start; }
+  #grilleDecors { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  #grilleScenes { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  .choix { display: grid; gap: 9px; justify-items: center; cursor: pointer; user-select: none; }
+  .choix img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #111; transition: box-shadow .12s, filter .12s; }
+  #grilleScenes .choix img { aspect-ratio: 2 / 1; object-fit: cover; background: #111; border-radius: 14px; }
+  #fiche img { border-radius: 14px; }
+  .choix.mienne img { box-shadow: 0 0 0 3px #3b6fd4; }
+  .choix.mienne:hover img { box-shadow: 0 0 0 3px #5e94ff, 0 0 18px 5px #ffffff4d; }
+  .grilleChoix .rayon { grid-column: 1 / -1; margin: 0; color: var(--doux); font-size: 15px; text-transform: uppercase; }
+  .grilleChoix .rien { grid-column: 1 / -1; color: var(--doux); }
+  #actionsCreee:not([hidden]) { display: grid; gap: 6px; margin-top: 10px; }
+  .choix:hover img { box-shadow: 0 0 18px 5px #ffffff4d; filter: brightness(1.08); }
+  .choix .nom { font-size: 15px; font-weight: 600; text-transform: uppercase; text-align: center; color: #c9ced8; max-width: 100%; overflow: hidden;
+                display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .choix.actuel .nom { color: var(--accent); }
+  .choix.actuel img { outline: 2px solid var(--accent); outline-offset: 4px; }
+  #fiche { position: fixed; z-index: 40; width: 380px; padding: 22px; background: #252932; border: 2px solid #c9ced8; display: none; pointer-events: none; box-shadow: 0 10px 40px #000a; }
+  #fiche img { width: 100%; display: block; }
+  #fiche h3 { margin: 16px 0 12px; text-align: center; text-transform: uppercase; color: #b8bfca; font-size: 19px; }
+  #fiche .chiffres { display: flex; justify-content: space-around; align-items: center; font-size: 28px; font-weight: 700; color: #b8bfca; }
+  #fiche .chiffres span { display: flex; align-items: center; gap: 12px; }
+  #fiche svg { width: 40px; height: 40px; }
+  #fiche .desc { margin-top: 16px; padding: 8px 10px; border: 2px solid #9aa3b2; font-size: 15px; font-weight: 600; text-transform: uppercase; color: #b8bfca; }
+  /* Mods (mods.py, phase 1 du modding, 2026-12-20) : liste des mods dans leur ordre (glisser), case pour activer, fichiers
+     de chaque mod ; a droite, prendre un fichier du jeu pour le retoucher dans un mod. */
+  body[data-ecran=mods] #ecranMods { display: flex; }
+  #ecranMods { flex-direction: column; }
+  #ecranMods .haut { position: relative; flex: 0 0 auto; padding: 26px 3vw 6px; text-align: center; }
+  #ecranMods h1 { margin: 0; font-size: clamp(30px, 3.4vw, 52px); }
+  #ecranMods .sous { color: var(--doux); font-size: 14px; margin-top: 8px; overflow-wrap: anywhere; }
+  #quitterMods { position: absolute; right: 8px; top: 8px; padding: 6px 50px; }
+  #outilsMods { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  #modsMessage { min-height: 1.3em; margin-top: 8px; color: #8fd18f; font-size: 14px; }
+  #modsMessage.erreur { color: #ff8a8a; }
+  #corpsMods { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; padding: 10px 3vw 24px; }
+  #listeMods { overflow: auto; display: grid; gap: 12px; align-content: start; padding-right: 6px; }
+  #ecranMods.depot #listeMods { outline: 2px dashed var(--accent); outline-offset: 4px; }
+  /* Mods ranges par type (2026-12-21) : une section repliable par type, une ligne par mod. */
+  .sectionMods { display: grid; gap: 4px; }
+  .titreSection { display: flex; align-items: center; gap: 8px; width: 100%; padding: 2px 4px; background: none; border: 0; color: var(--doux);
+                  font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; text-align: left; cursor: pointer; }
+  .titreSection:hover { color: var(--texte); background: none; }
+  .titreSection .fleche { display: inline-block; width: 10px; transition: transform .12s; }
+  .sectionMods.fermee .titreSection .fleche { transform: rotate(-90deg); }
+  .titreSection .nb { font-weight: 400; }
+  .sectionMods.fermee .corpsSection { display: none; }
+  .corpsSection { display: grid; gap: 4px; }
+  .mod { display: grid; grid-template-columns: 16px 18px minmax(150px, 250px) minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 5px 10px;
+         background: var(--panneau); border: 1px solid var(--bord); border-radius: 6px; }
+  .mod.eteint { opacity: .55; }
+  .mod.dessus { border-color: var(--accent); box-shadow: 0 -3px 0 var(--accent); }
+  .mod.dessous { border-color: var(--accent); box-shadow: 0 3px 0 var(--accent); }
+  .mod .prise { cursor: grab; color: var(--doux); font-size: 17px; text-align: center; user-select: none; }
+  .mod .nom { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mod .nom small { color: var(--doux); font-weight: 400; margin-left: 6px; font-size: 12px; }
+  .mod .bilan { font-size: 12px; color: var(--doux); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mod .notesMod { grid-column: 3 / -1; display: grid; gap: 2px; }
+  .mod .desc { color: var(--doux); font-size: 12px; }
+  .mod .alerte { color: #ffb36b; font-size: 12px; }
+  .mod .boutons { display: flex; gap: 4px; }
+  .mod .boutons .icone { width: 30px; height: 30px; padding: 6px; display: flex; align-items: center; justify-content: center; }
+  .mod .boutons .icone svg { width: 100%; height: 100%; display: block; }
+  .mod .boutons .icone.actif { border-color: var(--accent); color: var(--accent); }
+  .mod .boutons .icone.supprimer:hover { color: #ff8a8a; border-color: #d93a3a; }
+  /* Contenu du mod en petites vignettes : barre verte (Nouveau) ou orange (Remplacement), cadre orange si un mod plus haut l'emporte. */
+  .mod .elementsMod { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+  .elementMod { position: relative; flex: 0 0 44px; width: 44px; height: 44px; background: #5c616c center / cover no-repeat; border-radius: 3px; display: flex;
+                align-items: center; justify-content: center; text-align: center; font-size: 9px; line-height: 1.1; color: #d5dbe5; overflow: hidden;
+                overflow-wrap: anywhere; padding: 2px; box-sizing: border-box; }
+  .elementMod::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+  .elementMod.nouveau::after { background: #8fd18f; }
+  .elementMod.remplacement::after { background: #ffb36b; }
+  .elementMod.battu { box-shadow: 0 0 0 2px #ffb36b; }
+  .elementsMod .reste { align-self: center; color: var(--doux); font-size: 12px; white-space: nowrap; }
+  #copieMods.cible { box-shadow: 0 0 0 2px var(--accent); }
+  .mod .fichiersMod { grid-column: 3 / -1; font-size: 13px; display: grid; gap: 3px; max-height: 300px; overflow: auto; }
+  .fichierMod { display: grid; grid-template-columns: minmax(0, 1.2fr) 110px minmax(0, 1fr); gap: 8px; padding: 3px 6px; background: #1f232a; border-radius: 3px; }
+  .fichierMod code { overflow-wrap: anywhere; }
+  .fichierMod .sorte { color: var(--doux); }
+  .fichierMod .note { color: var(--doux); overflow-wrap: anywhere; }
+  .fichierMod .note.alerte { color: #ffb36b; }
+  #modsVide { color: var(--doux); font-size: 15px; line-height: 1.5; max-width: 760px; }
+  #modsVide code { color: var(--texte); }
+  #copieMods { background: var(--panneau); border: 1px solid var(--bord); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #copieMods h2 { margin: 0; font-size: 17px; }
+  #copieMods .aide { color: var(--doux); font-size: 13px; margin: 0; }
+  #copieMods label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  #copieMods.sansMod #modRecherche, #copieMods.sansMod #modResultats, #copieMods.sansMod label { display: none; }
+  /* Creation d'un mod (2026-12-21) : type, Nouveau ou Remplacement, puis modele du jeu dans une grille de vignettes. */
+  #copieMods { overflow: auto; }
+  #typesMods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .typeMod { display: grid; gap: 5px; padding: 8px; background: #1f232a; border: 1px solid var(--bord); border-radius: 5px; }
+  .typeMod > button { font-weight: 700; font-size: 15px; padding: 7px 4px; }
+  #copieMods .typeMod label { font-size: 13px; gap: 6px; cursor: pointer; }
+  .typeMod label input { margin: 0; }
+  #avanceMods { margin-top: 6px; }
+  #avanceMods summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+  #avanceMods > * + * { margin-top: 8px; }
+  #avanceMods label { display: flex; }
+  #avanceMods input[type=text] { width: 100%; box-sizing: border-box; }
+  body[data-ecran=modeles] #ecranModeles { display: flex; }
+  #grilleModeles { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 18px 1.2vw; }
+  #grilleModeles .objet { cursor: pointer; }
+  #grilleModeles .objet.choisi .image { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
+  #grilleModeles .remplace { position: absolute; left: 4px; top: 4px; max-width: calc(100% - 8px); box-sizing: border-box; padding: 1px 6px; border-radius: 3px;
+                             background: #15181dE6; color: #ffb36b; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #basModeles { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 12px 4vw 18px; border-top: 1px solid var(--bord); }
+  #basModeles span { color: var(--doux); font-size: 14px; }
+  #basModeles button { font-size: 17px; padding: 9px 44px; }
+  dialog#ficheMod { width: min(620px, 86vw); padding: 24px 28px; background: #16191e; border: 1px solid #9aa3b2; border-radius: 0; }
+  #ficheMod .tete { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+  #ficheModImage { flex: 0 0 96px; height: 96px; background: #5c616c center / cover no-repeat; border-radius: 3px; }
+  #ficheMod h3 { margin: 0 0 4px; font-size: 22px; text-transform: uppercase; }
+  #ficheModBase { color: var(--doux); font-size: 14px; }
+  #ficheMod .ligne { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+  #ficheMod .ligne input, #ficheMod .ligne select { font-size: 15px; padding: 6px 8px; min-width: 0; }
+  #ficheMod .coche { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; cursor: pointer; }
+  #ficheMod .aide { color: var(--doux); font-size: 13px; margin: 2px 0 6px 200px; overflow-wrap: anywhere; }
+  #ficheModRappel { color: #ffb36b; font-size: 13px; margin: 14px 0 0; }
+  #ficheModErreur { color: #ff8a8a; font-size: 14px; margin: 8px 0 0; min-height: 1.2em; }
+  #ficheMod .boutons { display: flex; gap: 14px; justify-content: flex-end; margin-top: 14px; }
+  #ficheMod .boutons button { font-size: 16px; padding: 8px 30px; }
+  #modResultats { overflow: auto; display: grid; gap: 4px; align-content: start; flex: 1; }
+  .trouve { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px; background: #1f232a; border-radius: 3px; font-size: 13px; }
+  .trouve img { width: 40px; height: 40px; object-fit: cover; background: #15181d; }
+  .trouve code { overflow-wrap: anywhere; }
+  .trouve button { padding: 1px 8px; font-size: 12px; }
+  .trouve .textures { grid-column: 2 / -1; display: grid; gap: 3px; }
+  .trouve .textures .trouve { grid-template-columns: 32px minmax(0, 1fr) auto; background: #262a32; }
+  .trouve .textures img { width: 32px; height: 32px; }
+  /* Modifier (phase 2 du modding, 2026-12-20) : bouton pose sur les vignettes d'objets, de decors et de costumes. */
+  .objet, #grilleDecors .choix, .costume { position: relative; }
+  .modifierJeu { position: absolute; top: 4px; right: 4px; z-index: 2; display: none; padding: 1px 8px; font-size: 12px; background: #15181dE6; border-color: #15181d; }
+  .objet:hover .modifierJeu, #grilleDecors .choix:hover .modifierJeu, .costume:hover .modifierJeu { display: block; }
+  .modifierJeu:hover { border-color: var(--accent); }
+  /* Machinimax phase 3 (2026-12-16) : Star Manager (stars du StarMaker ; « Creer » toujours en premier), choix de l'acteur
+     d'un role du film, carte d'acteur de la distribution (portrait, changer, relookage, retirer, age et poids). */
+  body[data-ecran=stars] #ecranStars { display: flex; }
+  #ecranStars { flex-direction: column; }
+  #ecranStars .haut { position: relative; flex: 0 0 auto; padding: 26px 3vw 6px; text-align: center; }
+  #ecranStars h1 { margin: 0; font-size: clamp(30px, 3.4vw, 52px); }
+  #ecranStars .sous { color: var(--doux); font-size: 16px; margin-top: 8px; min-height: 1.3em; }
+  #quitterStars { position: absolute; right: 8px; top: 8px; padding: 6px 50px; }
+  #grilleStars { flex: 1; overflow: auto; padding: 50px 2.5vw; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 40px 1.6vw; align-content: start; }
+  .star { display: grid; gap: 8px; justify-items: center; align-content: start; user-select: none; }
+  .star .image { width: 100%; max-width: 200px; aspect-ratio: 1; border: 2px dashed #8d95a3; background: #262a33 center / 92% auto no-repeat; transition: box-shadow .12s, background-color .12s, border-color .12s; }
+  .star.nouvelle { cursor: pointer; }
+  .star.nouvelle .image { background-image: url("/interface?nom=plus.png"); background-size: 50% auto; }
+  .star.nouvelle:hover .image { background-color: #1b1e24; border-color: #d5dbe5; }
+  .star.nouvelle .nom { color: var(--doux); }
+  #ecranStars.choisir .star:not(.nouvelle) .image { cursor: pointer; }
+  #ecranStars.choisir .star:not(.nouvelle):hover .image { border-color: #fff; box-shadow: 0 0 0 2px #5b9cff55, 0 0 22px #5b9cff88; }
+  .star.actuel .image { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .star .nom { font-size: 19px; font-weight: 700; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+  .star .infos { color: var(--doux); font-size: 13px; margin-top: -4px; }
+  .star .boutons { display: grid; gap: 4px; width: 96px; }
+  .star .boutons button { background: #15181d; border-color: #15181d; padding: 2px 8px; font-size: 13px; }
+  .star .boutons button:hover { border-color: var(--accent); }
+  .acteurFilm { display: grid; grid-template-columns: 62px 1fr; gap: 4px 10px; align-items: center; }
+  .acteurFilm .portrait { grid-row: span 2; width: 62px; height: 62px; border: 1px dashed #8d95a3; background: #1b1e24 center / cover no-repeat; }
+  .acteurFilm .portrait.vide { background: #1b1e24 url("/interface?nom=head.png") center / 72% auto no-repeat; }
+  .acteurFilm button { padding: 8px 6px; }
+  .acteurFilm .chiffres { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; }
+  .role .tete .acteur { font-weight: 600; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Machinimax phase 5 (2026-12-16) : salle de relookage en plein ecran (vetements, mannequin 3D, cosmetique), lignes a
+     fleches et tiroir de vignettes, ecran de choix du costume, costumes sauvegardes. */
+  body[data-ecran=relookage] #ecranRelookage, body[data-ecran=costumes] #ecranCostumes { display: flex; }
+  #ecranRelookage { flex-direction: column; background: #262a33; }
+  .hautRelook { flex: 0 0 40px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 0 12px; background: #1f2329; border-bottom: 1px solid var(--bord); }
+  #titreRelook { color: var(--accent); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hautRelook .centre { display: flex; gap: 6px; }
+  .hautRelook .centre button { padding: 5px 28px; }
+  #messageRelook { justify-self: end; color: #8fd18f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .corpsRelook { flex: 1; display: grid; grid-template-columns: 312px minmax(0, 1fr) 312px; min-height: 0; }
+  .colRelook { background: #23272e; border-right: 1px solid var(--bord); padding: 8px 0 14px; overflow: auto; display: block; }
+  .colRelook:last-child { border-right: 0; border-left: 1px solid var(--bord); }
+  .colRelook h2 { text-align: center; font-size: 13px; margin: 4px 0 12px; color: #b8bfca; }
+  .lignesRelook { display: grid; gap: 9px; }
+  .rangee { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; height: 34px; }
+  .rangee button { border-radius: 0; padding: 0; min-width: 0; }
+  .rangee .fleche { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 12px; }
+  .rangee .fleche:hover:not(:disabled) { filter: brightness(1.15); }
+  .rangee .milieu { background: #353b47; border-color: #4a5160; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; cursor: default; }
+  .rangee .milieu b { font-size: 15px; font-weight: 400; max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rangee .milieu small { font-size: 10px; color: var(--doux); max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rangee.vignettes .milieu { background: #16191e; border-color: var(--accent); color: var(--accent); cursor: pointer; }
+  .rangee.vignettes .milieu:hover, .rangee.ouverte .milieu { background: #1a2333; }
+  .rangee.bloquee > * { opacity: .4; pointer-events: none; }
+  #centreRelook { position: relative; min-width: 0; background: #303540; }
+  #cadreMannequin { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 84px); background: #303540; }
+  #actionsRelook { position: absolute; top: 18px; right: 18px; width: 194px; display: grid; gap: 12px; }
+  #actionsRelook button { padding: 6px 4px; font-weight: 600; background: #262a33; border-color: #8d95a3; }
+  #actionsRelook button.principal { background: var(--accent); border-color: var(--accent); color: #0b1220; }
+  #actionsRelook button:hover:not(:disabled) { border-color: #fff; }
+  #curseursRelook { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: 270px; display: grid; gap: 4px; padding: 6px 10px; background: #262a33d9; border-radius: 4px; }
+  .curseurRelook { display: grid; grid-template-columns: 54px 1fr 62px; align-items: center; gap: 8px; font-size: 12px; }
+  .curseurRelook input { padding: 0; }
+  .curseurRelook span:last-child { color: var(--doux); text-align: right; white-space: nowrap; }
+  .aideRelook { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; color: var(--doux); font-size: 12px; pointer-events: none; }
+  #tiroirRelook { position: fixed; z-index: 35; display: none; padding: 6px; background: #1d2026; border: 1px solid #c9ced8; box-shadow: 0 10px 30px #000a; max-height: calc(100vh - 56px); overflow: auto; }
+  #tiroirRelook.ouvert { display: block; }
+  #grilleTiroirRelook { display: grid; grid-template-columns: repeat(3, 74px); gap: 5px; }
+  #grilleTiroirRelook .vign { width: 74px; height: 74px; border: 2px solid transparent; background: #111 center / cover no-repeat; cursor: pointer; display: flex; align-items: center; justify-content: center;
+                              font-size: 11px; text-align: center; color: var(--doux); overflow: hidden; padding: 3px; }
+  #grilleTiroirRelook .vign:hover { border-color: #fff; box-shadow: 0 0 10px #ffffff55; }
+  #grilleTiroirRelook .vign.choisie { border-color: var(--accent); }
+  #grilleTiroirRelook .vign.attente { animation: attenteVignette .8s ease-in-out infinite alternate; }
+  @keyframes attenteVignette { from { opacity: .35; } to { opacity: .9; } }
+  #grilleCostumes { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 14px 1.2vw; }
+  .rangee.couleurMod { display: flex; align-items: center; gap: 8px; padding: 0 6px; }
+  .rangee.couleurMod b { flex: 1; text-align: center; font-weight: normal; color: #9cc3ff; }
+  .rangee.couleurMod input[type=color] { width: 56px; height: 26px; border: 1px solid #3a4250; background: none; padding: 0; cursor: pointer; }
+  /* Ecran des objets (onglet Props, 2026-12-18) : vignettes, clic = devant la camera, glisser = dans la vue. */
+  body[data-ecran=objets] #ecranObjets { display: flex; }
+  #grilleObjets { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 18px 1.2vw; }
+  .objet { display: grid; gap: 4px; justify-items: center; align-content: start; cursor: grab; user-select: none; touch-action: none; }
+  .objet .image { width: 100%; aspect-ratio: 1; background: #5c616c center / cover no-repeat; border: 2px solid transparent; border-radius: 3px; transition: box-shadow .12s, border-color .12s; }
+  .objet .image.sans { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; padding: 6px; box-sizing: border-box; color: #d5dbe5; overflow-wrap: anywhere; }
+  .objet:hover .image { border-color: #fff; box-shadow: 0 0 0 2px #5b9cff55, 0 0 22px #5b9cff88; }
+  .objet .nom { font-size: 13px; font-weight: 600; text-align: center; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .objet .code { font-size: 11px; color: var(--doux); margin-top: -3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #voileObjet { position: fixed; inset: 0; z-index: 50; cursor: grabbing; }
+  #voileObjet img { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 4px; box-shadow: 0 4px 18px #000a; pointer-events: none; transition: opacity .1s; }
+  /* Figurants (2026-12-18) : meme carte que les roles du film ; leur tete se choisit sur un ecran de portraits. */
+  body[data-ecran=tetes] #ecranTetes { display: flex; }
+  #grilleTetes { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 30px 1.6vw; }
+  #ecranTetes .star .image { cursor: pointer; background-size: cover; max-width: 170px; }
+  #ecranTetes .star .image.vide { background: #262a33 url("/interface?nom=head.png") center / 60% auto no-repeat; }
+  #ecranTetes .star:hover .image { border-color: #fff; box-shadow: 0 0 0 2px #5b9cff55, 0 0 22px #5b9cff88; }
+  #ecranTetes .star .nom { font-size: 16px; }
+  .portrait.jeu, #ecranTetes .star .image.jeu { background-size: 200% 100%; background-position: 100% 50%; }
+  .acteurFilm .portrait.cliquable { cursor: pointer; }
+  .acteurFilm .portrait.cliquable:hover { border-color: #fff; }
+  .costume { cursor: pointer; }
+  .costume img, .costume .sans { width: 100%; aspect-ratio: 1 / 2; display: block; object-fit: cover; background: #5c616c; outline: 2px solid transparent; transition: box-shadow .12s, outline-color .12s; }
+  .costume .sans { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; padding: 6px; overflow-wrap: anywhere; }
+  .costume:hover img, .costume:hover .sans { outline-color: #fff; box-shadow: 0 0 16px 5px #ffffff59; }
+  .costume.actuel img, .costume.actuel .sans { outline-color: var(--accent); }
+  dialog#choixTenues { width: min(940px, 80vw); padding: 26px; background: #16191e; border: 1px solid #9aa3b2; border-radius: 0; }
+  #choixTenues h3 { margin: 0 0 6px; text-transform: uppercase; font-size: 20px; }
+  #choixTenues p { color: var(--doux); }
+  #grilleTenues { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 16px; max-height: 62vh; overflow: auto; margin: 14px 0; padding: 4px; }
+  .tenue { cursor: pointer; display: grid; gap: 6px; justify-items: center; align-content: start; }
+  .tenue img { width: 100%; aspect-ratio: 1 / 2; object-fit: cover; background: #303540; outline: 2px solid transparent; }
+  .tenue:hover img { outline-color: #fff; box-shadow: 0 0 16px 5px #ffffff59; }
+  .tenue .nom { font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+  #choixTenues .boutons { display: flex; justify-content: flex-end; }
+  #boiteSaisie { display: none; width: 80%; font-size: 20px; padding: 10px; margin: 0 auto 34px; text-align: center; }
+  #boite.saisie #boiteSaisie { display: block; }
+</style>
+</head>
+<body data-onglet="distribution" data-ecran="accueil">
+<div id="ecranAccueil" class="ecran">
+  <div class="haut">
+    <div><input type="text" id="rechercheProjets" data-t-ph="projet.rechercher"></div>
+    <img src="/interface?nom=logo_3d.png" alt="Machinimax">
+    <div class="droite"><button id="accueilCreateur" data-t-title="creat.bouton_aide">Scene Creator</button><button id="importerProjet" data-t="projet.importer" data-t-title="projet.importer_aide"></button></div>
+  </div>
+  <div id="grilleProjets"></div>
+</div>
+<div id="ecranNom" class="ecran">
+  <h2 data-t="projet.choisir_nom"></h2>
+  <input type="text" id="nomFilm" maxlength="60" spellcheck="false">
+  <div class="boutons"><button id="validerNom" class="grand principal" data-t="projet.valider"></button><button id="annulerNom" class="grand" data-t="projet.annuler"></button></div>
+</div>
+<div id="ecranOutil" class="ecran"><iframe id="cadreStarmaker" title="StarMaker"></iframe><iframe id="cadreBanc" title="Banc de montage"></iframe><iframe id="cadreCreateur" title="Scene Creator"></iframe></div>
+<dialog id="boite"><h3 id="boiteTitre"></h3><p id="boiteTexte"></p><input type="text" id="boiteSaisie" maxlength="60" spellcheck="false"><div class="boutons" id="boiteBoutons"></div></dialog>
+<div id="ecranDecors" class="ecran ecranChoix">
+  <div class="haut"><input type="text" id="rechercheDecors" data-t-ph="projet.rechercher"><button id="quitterDecors" class="danger" data-t="projet.quitter"></button>
+    <div class="titre"><h2 data-t="choix.decor_titre"></h2></div></div>
+  <div id="grilleDecors" class="grilleChoix"></div>
+</div>
+<div id="ecranScenes" class="ecran ecranChoix">
+  <div class="haut"><input type="text" id="rechercheScenes" data-t-ph="projet.rechercher"><select id="categorieScenes"></select><button id="quitterScenes" class="danger" data-t="projet.quitter"></button>
+    <div class="titre"><h2 data-t="choix.scene_titre"></h2><div class="sous" id="decorScenes"></div></div></div>
+  <div id="grilleScenes" class="grilleChoix"></div>
+</div>
+<div id="ecranStars" class="ecran">
+  <div class="haut"><h1>Star Manager</h1><div class="sous" id="sousStars"></div><button id="quitterStars" class="principal" data-t="projet.quitter"></button></div>
+  <div id="grilleStars"></div>
+</div>
+<div id="ecranMods" class="ecran">
+  <div class="haut"><h1 data-t="mods.titre"></h1><div class="sous" id="sousMods"></div><button id="quitterMods" class="principal" data-t="projet.quitter"></button>
+    <div id="outilsMods">
+      <button id="modNouveau" data-t="mods.nouveau" data-t-title="mods.nouveau_aide"></button>
+      <button id="modInstaller" data-t="mods.installer" data-t-title="mods.installer_aide"></button>
+      <input type="file" id="modZip" accept=".zip" multiple hidden>
+      <button id="modDossier" data-t="mods.dossier" data-t-title="mods.dossier_aide"></button>
+      <button id="modRecharger" class="principal" data-t="mods.recharger" data-t-title="mods.recharger_aide"></button>
+    </div>
+    <div id="modsMessage"></div></div>
+  <div id="corpsMods">
+    <div id="listeMods"></div>
+    <aside id="copieMods"><h2 data-t="mods.creer_titre"></h2><p class="aide" data-t="mods.creer_aide"></p>
+      <div id="typesMods"></div>
+      <details id="avanceMods"><summary data-t="mods.copier_titre"></summary><p class="aide" id="aideCopie" data-t="mods.copier_aide"></p>
+        <label><span data-t="mods.copier_vers"></span><select id="modCible" style="flex:1"></select></label>
+        <input type="text" id="modRecherche" data-t-ph="mods.recherche">
+        <div id="modResultats"></div></details></aside>
+  </div>
+</div>
+<div id="fiche"><img id="ficheImage" alt=""><h3 id="ficheNom"></h3>
+  <div class="chiffres">
+    <span data-t-title="choix.acteurs"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="4.6" r="3.4"/><path d="M7.6 9.2h8.8c1.3 0 2.2 1 2.2 2.2v5.2h-2.4v-4.2l-.9.2v10.8h-2.9v-6.4h-.8v6.4H8.7V12.6l-.9-.2v4.2H5.4v-5.2c0-1.2.9-2.2 2.2-2.2z"/></svg><b id="ficheActeurs"></b></span>
+    <span data-t-title="choix.duree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.6 2.4"/></svg><b id="ficheDuree"></b></span>
+  </div>
+  <div class="desc" id="ficheDesc"></div>
+</div>
+<header>
+  <img class="logo" src="/interface?nom=logo_blanc.png" alt="Machinimax">
+  <button id="projetNouveau" data-t="projet.nouveau"></button>
+  <button id="projetOuvrir" data-t="projet.ouvrir"></button>
+  <button id="projetEnregistrer" data-t="projet.enregistrer"></button>
+  <button id="projetRenommer" data-t="projet.renommer"></button>
+  <input type="file" id="fichier" accept=".json" hidden>
+  <span id="message"></span>
+  <span id="titre"></span>
+  <span class="espace"></span>
+  <details class="menu droite" id="menuLangue"><summary data-t="atelier.langue" data-t-title="atelier.langue_aide"></summary><div class="liste" id="listeLangues"></div></details>
+  <details class="menu droite" id="menuExport"><summary data-t="atelier.exporter"></summary><div class="liste">
+    <label data-t-title="atelier.reglage_aide"><span data-t="atelier.reglage"></span> <select id="reglageExportAtelier" style="flex:1"></select></label>
+    <label data-t-title="atelier.lissage_aide"><input type="checkbox" id="lissageExportAtelier"> <span data-t="atelier.lissage"></span></label>
+    <hr>
+    <button id="exporterScene" data-t="atelier.exporter_scene" data-t-title="atelier.exporter_scene_aide"></button>
+    <button id="exporterFilm" data-t="atelier.exporter_film" data-t-title="atelier.exporter_film_aide"></button>
+  </div></details>
+  <button id="ouvrirStarmaker" data-t-title="atelier.starmaker_aide">StarMaker</button>
+  <button id="ouvrirCreateur" data-t-title="creat.bouton_aide">Scene Creator</button>
+  <button id="starManager" data-t-title="stars.aide">Star Manager</button>
+  <button id="ouvrirMods" data-t="mods.titre" data-t-title="mods.aide"></button>
+  <button id="banc" class="principal" data-t="atelier.banc" data-t-title="atelier.banc_aide"></button>
+</header>
+<main>
+  <aside class="gauche">
+    <h2 class="module" data-t="atelier.decor"></h2>
+    <button id="choixDecor" class="case"><img id="imageDecor" alt=""></button>
+    <div class="legende" id="legendeDecor"></div>
+    <h2 class="module" data-t="choix.scene"></h2>
+    <button id="choixScene" class="case"><img id="imageScene" alt=""></button>
+    <div class="legende" id="legendeScene"></div>
+    <div id="actionsCreee" hidden><button id="modifierCreee" data-t="creat.modifier" data-t-title="creat.modifier_aide"></button>
+      <button id="majCreee" class="principal" data-t="creat.mettre_a_jour" data-t-title="creat.mettre_a_jour_aide"></button></div>
+  </aside>
+  <section id="scene">
+    <iframe id="vue" title="Vue 3D"></iframe>
+    <div id="vide"><img src="/interface?nom=logo_gris.png" alt="Machinimax"><p class="indicationVide" data-t="visite.film_vide"></p></div>
+    <div id="inspecteur">
+      <nav id="ongletsInspecteur">
+        <button data-onglet="distribution" data-t="atelier.onglet_distribution"></button><button data-onglet="objets" data-t="atelier.onglet_objets"></button><button data-onglet="ambiance" data-t="atelier.onglet_ambiance"></button><button data-onglet="camera" data-t="atelier.onglet_camera"></button>
+      </nav>
+      <div id="pageDistribution">
+        <h2 style="margin-top:0" data-t="atelier.distribution_film"></h2>
+        <div id="distribution" style="display:grid;gap:6px"></div>
+        <div class="ligne" style="align-items:center"><h2 id="titreFigurants" style="flex:2;margin:8px 0 0" data-t="atelier.figurants_scene"></h2><button id="moins" style="flex:0">−</button><button id="plus" style="flex:0">+</button></div>
+        <div id="roles" style="display:grid;gap:8px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer id="bande">
+  <span class="titreBande" data-t="atelier.film"></span>
+  <div id="film" data-t-title="atelier.film_aide"></div>
+  <button id="ajouterScene" class="principal" data-t="choix.ajouter" data-t-title="atelier.ajouter_scene_aide"></button>
+  <button id="supprimerScene" class="danger" data-t="atelier.supprimer" data-t-title="atelier.supprimer_scene_aide"></button>
+</footer>
+<!-- Salle de relookage (Machinimax phase 5) : vetements, mannequin 3D et ses boutons, cosmetique ; choix du costume. -->
+<div id="ecranRelookage" class="ecran">
+  <div class="hautRelook"><span id="titreRelook"></span>
+    <div class="centre"><button id="validerRelook" class="principal" data-t="projet.valider"></button><button id="quitterRelook" class="danger" data-t="projet.quitter"></button></div>
+    <span id="messageRelook"></span></div>
+  <div class="corpsRelook">
+    <aside class="colRelook"><h2 data-t="atelier.vetements"></h2><div id="lignesVetements" class="lignesRelook"></div></aside>
+    <section id="centreRelook">
+      <iframe id="cadreMannequin" title="Mannequin"></iframe>
+      <div id="actionsRelook">
+        <button id="changerCostume" class="principal" data-t="relook.changer_costume"></button>
+        <button id="sauverCostume" data-t="relook.sauver_costume" data-t-title="relook.sauver_costume_aide"></button>
+        <button id="chargerCostume" data-t="relook.charger_costume"></button>
+        <button id="relookScene" data-t="relook.pour_scene"></button>
+        <button id="relookFilm" data-t="relook.pour_film"></button>
+        <button id="relookDefaut" data-t="relook.reinitialiser" data-t-title="relook.reinitialiser_aide"></button>
+      </div>
+      <div id="curseursRelook"></div>
+      <div class="aideRelook" data-t="relook.aide_vue"></div>
+    </section>
+    <aside class="colRelook"><h2 data-t="atelier.cosmetique"></h2><div id="lignesCosmetique" class="lignesRelook"></div></aside>
+  </div>
+  <div id="tiroirRelook"><div id="grilleTiroirRelook"></div></div>
+</div>
+<div id="ecranTetes" class="ecran ecranChoix">
+  <div class="haut"><input type="text" id="rechercheTetes" data-t-ph="projet.rechercher"><select id="categorieTetes"></select><button id="quitterTetes" class="danger" data-t="projet.quitter"></button>
+    <div class="titre"><h2 id="titreTetes"></h2><div class="sous" id="sousTetes"></div></div></div>
+  <div id="grilleTetes" class="grilleChoix"></div>
+</div>
+<div id="ecranObjets" class="ecran ecranChoix">
+  <div class="haut"><input type="text" id="rechercheObjets" data-t-ph="projet.rechercher"><select id="categorieObjets"></select><button id="quitterObjets" class="danger" data-t="projet.quitter"></button>
+    <div class="titre"><h2 data-t="objets.titre"></h2><div class="sous" id="sousObjets"></div></div></div>
+  <div id="grilleObjets" class="grilleChoix"></div>
+</div>
+<dialog id="ficheMod">
+  <div class="tete"><div id="ficheModImage"></div><div><h3 id="ficheModTitre"></h3><div id="ficheModBase"></div></div></div>
+  <label class="ligne"><span data-t="mods.fiche_destination"></span><select id="ficheModMod"></select></label>
+  <label class="ligne" id="ligneNouveauMod"><span data-t="mods.fiche_nom_mod"></span><input type="text" id="ficheModNomMod" maxlength="60" spellcheck="false"></label>
+  <div id="ficheNouveau">
+    <label class="ligne"><span data-t="mods.fiche_nom_fr"></span><input type="text" id="ficheModNomFr" maxlength="60"></label>
+    <label class="ligne"><span data-t="mods.fiche_nom_en"></span><input type="text" id="ficheModNomEn" maxlength="60"></label>
+    <label class="ligne"><span data-t="mods.fiche_code"></span><input type="text" id="ficheModCode" maxlength="24" spellcheck="false"></label>
+    <div class="aide" id="ficheModFichiers"></div>
+    <label class="coche" id="lignePng"><input type="checkbox" id="ficheModPng" checked><span data-t="mods.fiche_png"></span></label>
+  </div>
+  <div id="ficheRemplacement">
+    <label class="coche"><input type="radio" name="ficheContenu" value="modele" checked><span data-t="mods.fiche_modele"></span></label>
+    <label class="coche"><input type="radio" name="ficheContenu" value="textures"><span data-t="mods.fiche_textures"></span></label>
+  </div>
+  <p id="ficheModRappel"></p>
+  <p id="ficheModErreur"></p>
+  <div class="boutons"><button id="ficheModAnnuler" data-t="atelier.annuler"></button><button id="ficheModCreer" class="principal" data-t="mods.fiche_creer"></button></div>
+</dialog>
+<div id="ecranModeles" class="ecran ecranChoix">
+  <div class="haut"><input type="text" id="rechercheModeles" data-t-ph="projet.rechercher"><select id="categorieModeles"></select><button id="quitterModeles" class="danger" data-t="projet.quitter"></button>
+    <div class="titre"><h2 id="titreModeles"></h2><div class="sous" id="sousModeles"></div></div></div>
+  <div id="grilleModeles" class="grilleChoix"></div>
+  <div id="basModeles"><span id="choixModele"></span><button id="suivantModele" class="principal" data-t="mods.suivant" disabled></button></div>
+</div>
+<div id="ecranCostumes" class="ecran ecranChoix">
+  <div class="haut"><input type="text" id="rechercheCostumes" data-t-ph="projet.rechercher"><select id="categorieCostumes"></select><button id="quitterCostumes" class="danger" data-t="projet.quitter"></button>
+    <div class="titre"><h2 data-t="relook.choisir_costume"></h2><div class="sous" id="sousCostumes"></div></div></div>
+  <div id="grilleCostumes" class="grilleChoix"></div>
+</div>
+<dialog id="choixTenues"><h3 data-t="relook.costumes_sauves"></h3><p id="aucuneTenue" data-t="relook.aucun_costume"></p><div id="grilleTenues"></div>
+  <div class="boutons"><button id="fermerTenues" data-t="relook.fermer"></button></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+traduirePage();
+let cat = null, film = null, shownScenes = [];
+const post = (path, data) => fetch(path, { method: "POST", body: JSON.stringify(data) }).then(r => r.json());
+const say = text => { $("message").textContent = text || ""; if (text) setTimeout(() => { if ($("message").textContent === text) $("message").textContent = ""; }, 6000); };
+const current = () => film.scenes[film.courante];
+// Camera de placement de la vue 3D (2026-12-21) : retenue par projet et par scene.
+window.clePlacementAtelier = () => film ? (film.titre || "") + "|" + film.courante : "";
+const info = s => s.creee ? { titre: s.scene, accessoires: [], categories: [] } : (cat.scenes[cat.decors.find(d => d.cle === s.decor).setid] || []).find(x => x.cle === s.scene) || {};
+const vide = () => !film || !film.scenes.length;
+
+// La vue 3D se recharge sur la scene choisie ; plusieurs changements rapides n'en font qu'un.
+let reload = null;
+function refreshView(now) {
+  clearTimeout(reload);
+  // Film vide : pas de vue 3D (logo Machinimax a la place).
+  if (!film || !film.scenes.length) { $("vue").src = "about:blank"; return; }
+  reload = setTimeout(() => { $("vue").src = "/?atelier=1&t=" + Date.now(); }, now ? 0 : 700);
+}
+async function change(data, view = true) {
+  film = await post("/app/modifier", data);
+  // Scene creee entree dans le film : sa fiche a pu recevoir son identifiant (vignette de la case Scene).
+  if (data.creee || data.action === "creee") await lireCreees();
+  draw();
+  if (view) refreshView(["choisir", "scene", "decor", "creee", "nouvelle_scene", "supprimer"].includes(data.action));
+}
+function option(select, value, text) { const o = document.createElement("option"); o.value = value; o.textContent = text; select.appendChild(o); return o; }
+
+function draw() {
+  $("titre").textContent = film.titre;
+  drawStrip();
+  dessinerModule();
+  if (vide()) {
+    // Film vide : les roles du film attendent leur acteur ; ni figurants ni accessoires.
+    tourRoles++; roles = []; drawDistribution();
+    $("roles").innerHTML = ""; dessinerAccessoires();
+    $("titreFigurants").parentNode.style.display = "none";
+    return;
+  }
+  drawRoles();
+}
+// Bande du film : une carte par scene (numero, scene, decor). Clic : ouvrir la scene ; glisser une carte sur une autre :
+// la ranger a cette place (action "ranger", sans recharger la vue : la scene ouverte reste la meme).
+function drawStrip() {
+  const strip = $("film"); strip.innerHTML = "";
+  film.scenes.forEach((s, i) => {
+    const card = document.createElement("div"); card.className = "carte" + (i === film.courante ? " choisie" : "");
+    const decor = decorDe(s);
+    const num = Object.assign(document.createElement("span"), { className: "num", textContent: i + 1 });
+    const name = Object.assign(document.createElement("span"), { className: "nom", textContent: info(s).titre || s.scene });
+    const place = Object.assign(document.createElement("span"), { className: "lieu", textContent: decor ? decor.nom : s.decor });
+    card.title = name.textContent + " — " + place.textContent;
+    card.append(num, name, place);
+    card.onclick = () => { if (i !== film.courante) change({ action: "choisir", indice: i }); };
+    card.draggable = true;
+    card.ondragstart = e => { e.dataTransfer.setData("text/x-scene", String(i)); e.dataTransfer.effectAllowed = "move"; };
+    card.ondragover = e => { if (e.dataTransfer.types.includes("text/x-scene")) { e.preventDefault(); card.classList.add("cible"); } };
+    card.ondragleave = () => card.classList.remove("cible");
+    card.ondrop = e => {
+      e.preventDefault(); card.classList.remove("cible");
+      const from = e.dataTransfer.getData("text/x-scene");
+      if (from !== "" && Number(from) !== i) change({ action: "ranger", de: Number(from), vers: i }, false);
+    };
+    strip.appendChild(card);
+    if (i === film.courante) setTimeout(() => card.scrollIntoView({ block: "nearest", inline: "nearest" }), 0);
+  });
+}
+const pastille = couleur => {
+  const chip = document.createElement("span");
+  chip.style.cssText = "display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;background:rgb(" + (couleur || [0.8, 0.8, 0.8]).map(v => Math.round(v * 255)).join(",") + ")";
+  return chip;
+};
+const headName = tete => (cat.tetes.find(t => t.valeur === tete) || {}).nom || tete || "";
+// Distribution du film, comme la creation de film avancee du jeu : les trois roles principaux du film (principal et deux
+// seconds roles) gardent leur acteur dans toutes les scenes ; chaque carte dit quel role de la scene ouverte il joue.
+// On glisse un role du film sur un figurant (ici ou dans la vue 3D) pour le lui confier.
+function drawDistribution() {
+  const box = $("distribution"); box.innerHTML = "";
+  const s = vide() ? null : current();
+  film.roles_film.forEach((fr, k) => {
+    const here = roles.find(r => r.film === k), index = here ? here.acteur : null;
+    const inScene = index === null || index === undefined ? null : s.acteurs[index];
+    const card = document.createElement("div"); card.className = "role" + (fr.acteur ? "" : " pantin");
+    if (here) lierSurvol(card, here.numero);
+    card.draggable = true;
+    card.ondragstart = e => { e.dataTransfer.setData("text/plain", "film:" + k); e.dataTransfer.effectAllowed = "link"; };
+    card.ondragover = e => e.preventDefault();
+    card.ondrop = e => {
+      // Un figurant depose sur un role du film : ce role du film joue desormais son role de la scene.
+      e.preventDefault();
+      const data = e.dataTransfer.getData("text/plain"); if (data === "" || !s) return;
+      const from = Number(data), a = s.acteurs[from];
+      if (a && a.film === undefined) change({ action: "lier", role: a.role, film: k });
+    };
+    const top = document.createElement("div"); top.className = "tete";
+    const name = document.createElement("strong"); name.textContent = fr.nom; name.prepend(pastille(fr.couleur));
+    top.appendChild(name);
+    if (fr.acteur) top.appendChild(Object.assign(document.createElement("span"), { className: "acteur", textContent: fr.nom_star || nomActeur(fr.acteur.tete) }));
+    if (k >= 3) {
+      // Roles en plus d'un ancien projet : le jeu n'en a que trois.
+      const del = document.createElement("button"); del.textContent = "✕"; del.title = trad("atelier.supprimer_role_aide"); del.style.flex = "0";
+      del.onclick = () => { if (confirm(trad("atelier.supprimer_role_confirmer", { nom: fr.nom }))) change({ action: "film_supprimer", film: k }); };
+      top.appendChild(del);
+    }
+    card.appendChild(top);
+    // Role joue dans la scene ouverte (un role du film ne joue qu'un role par scene).
+    // Portrait de l'acteur et bouton Ajouter / Changer : le Star Manager (choix d'une star), ou le StarMaker s'il n'y a pas
+    // encore de star.
+    const who = document.createElement("div"); who.className = "acteurFilm";
+    const face = document.createElement("div"); face.className = "portrait" + (fr.acteur ? "" : " vide");
+    if (fr.acteur) portrait(face, fr.acteur.tete);
+    const pick = document.createElement("button");
+    pick.textContent = trad(fr.acteur ? "stars.changer_acteur" : "stars.ajouter_acteur");
+    pick.onclick = () => choisirActeur(k);
+    who.append(face, pick);
+    if (fr.acteur) who.appendChild(chiffresActeur("film=" + k, fr.acteur));
+    card.appendChild(who);
+    if (fr.acteur) {
+      // La tete est l'acteur : elle vaut pour tout le film. La tenue se change dans la salle de relookage.
+      const row = document.createElement("div"); row.className = "ligne";
+      const mk = document.createElement("button"); mk.textContent = trad("atelier.relookage");
+      // Apercu en direct sur l'acteur de ce role dans la scene ouverte, s'il y joue.
+      mk.onclick = () => relook(fr.nom, inScene || fr.acteur, inScene ? index : null, k);
+      const out = document.createElement("button"); out.textContent = trad("atelier.retirer_acteur"); out.onclick = () => change({ action: "film_acteur", film: k, valeur: false });
+      row.append(mk, out); card.appendChild(row);
+      if (inScene) {
+        // Tenue propre a cette scene : on peut reprendre celle du role du film.
+        const back = document.createElement("button"); back.textContent = trad("atelier.reprendre_tenue");
+        back.title = trad("atelier.reprendre_tenue_aide"); back.onclick = () => change({ action: "tenue_film", acteur: index });
+        card.appendChild(back);
+      }
+    }
+    const values = [{ nom: trad("atelier.absent"), valeur: null }].concat(roles.map(r => ({ nom: r.obligatoire ? trad("atelier.obligatoire", { nom: r.nom }) : r.nom, valeur: r.numero })));
+    if (s) chooser(card, trad("atelier.dans_scene"), values, here ? here.numero : null, v => {
+      if (v !== null) change({ action: "lier", role: v, film: k });
+      else if (here) change({ action: "lier", role: here.numero, film: null });
+    });
+    box.appendChild(card);
+  });
+}
+// Age et poids de la fiche (/app/silhouette?film= ou ?acteur=), vieillis et grossis par la salle de relookage (meme regle
+// que ses curseurs) : ligne des cartes des roles du film et des figurants.
+function chiffresActeur(requete, acteur) {
+  const nums = document.createElement("div"); nums.className = "chiffres";
+  const age = document.createElement("span"), weight = document.createElement("span");
+  nums.append(age, weight);
+  fetch("/app/silhouette?" + requete).then(r => r.json()).then(b => {
+    const show = (span, label, from, f, top, unit) => {
+      if (from === undefined || from === null) return;
+      span.textContent = trad("stars.valeur", { nom: label, valeur: trad(unit, { n: Math.round(Math.min(top, from + (top - from) * (f || 0))) }) });
+    };
+    show(age, trad("atelier.age"), b.age, acteur.vieillir, 70, "atelier.unite_ans");
+    show(weight, trad("atelier.poids"), b.poids, acteur.grossir, 100, "atelier.unite_kg");
+  }).catch(() => {});
+  return nums;
+}
+// Survol (2026-12-18) : la vue 3D dit quel role est sous la souris (message "survol") -> sa carte s'allume ; survoler une
+// carte allume son personnage dans la vue ("surligner"). Carte = role joue dans la scene ouverte (data-role).
+let roleSurvole = null;
+function lierSurvol(card, numero) {
+  card.dataset.role = numero;
+  if (numero === roleSurvole) card.classList.add("survole");
+  const dire = role => { try { $("vue").contentWindow.postMessage({ machinima: "surligner", role }, "*"); } catch (e) {} };
+  card.addEventListener("mouseenter", () => { card.classList.add("survole"); dire(numero); });
+  card.addEventListener("mouseleave", () => { if (roleSurvole !== numero) card.classList.remove("survole"); dire(null); });
+}
+// Le panneau ne defile vers la carte que si la souris reste sur le personnage (0,35 s) : en allant de la vue vers les
+// cartes, la souris passe sur d'autres personnages, le panneau ne doit pas sauter a chacun.
+let tempsDefilement = null;
+window.addEventListener("message", e => {
+  if (!e.data || e.data.machinima !== "survol") return;
+  roleSurvole = e.data.role === undefined ? null : e.data.role;
+  document.querySelectorAll(".role.survole").forEach(c => c.classList.remove("survole"));
+  if (roleSurvole === null) return;
+  const cartes = document.querySelectorAll('.role[data-role="' + roleSurvole + '"]');
+  cartes.forEach(c => c.classList.add("survole"));
+  clearTimeout(tempsDefilement);
+  const role = roleSurvole;
+  tempsDefilement = setTimeout(() => { const c = document.querySelector('.role[data-role="' + role + '"]'); if (c && roleSurvole === role) c.scrollIntoView({ block: "nearest" }); }, 350);
+});
+function chooser(parent, label, values, current, onChange) {
+  const row = document.createElement("label"); row.className = "champ";
+  const span = document.createElement("span"); span.textContent = label;
+  const sel = document.createElement("select");
+  values.forEach((v, i) => option(sel, i, v.nom));
+  const index = values.findIndex(v => v.valeur === (current === undefined ? null : current));
+  sel.value = index >= 0 ? index : 0;
+  sel.onchange = () => onChange(values[sel.value].valeur);
+  row.append(span, sel); parent.appendChild(row);
+  return sel;
+}
+// Figurants de la scene, comme les pantins du jeu : les roles que ne joue aucun role du film. On glisse un acteur sur un
+// pantin (ici ou dans la vue 3D) pour lui donner ce role, ou un role du film pour le lui confier.
+let roles = [], tourRoles = 0;
+async function drawRoles() {
+  const s = current(), meta = info(s), box = $("roles"), tour = ++tourRoles;
+  const lus = await (await fetch("/app/roles")).json();
+  // Une reponse en retard (plusieurs changements de suite, film devenu vide) ne redessine rien : seul le dernier appel compte.
+  if (tour !== tourRoles || vide()) return;
+  roles = lus;
+  drawDistribution();
+  box.innerHTML = "";
+  const extras = roles.filter(r => r.film === null || r.film === undefined);
+  $("titreFigurants").parentNode.style.display = extras.length ? "" : "none";
+  for (const r of extras) {
+    const index = r.acteur, a = index === null || index === undefined ? null : s.acteurs[index];
+    const card = document.createElement("div"); card.className = "role" + (a ? "" : " pantin");
+    lierSurvol(card, r.numero);
+    card.ondragover = e => e.preventDefault();
+    card.ondrop = e => {
+      e.preventDefault();
+      const data = e.dataTransfer.getData("text/plain"); if (data === "") return;
+      if (data.startsWith("film:")) return change({ action: "lier", role: r.numero, film: Number(data.slice(5)) });
+      const from = Number(data); if (!Number.isNaN(from)) change({ action: "placer", acteur: from, role: r.numero });
+    };
+    const top = document.createElement("div"); top.className = "tete";
+    const name = document.createElement("strong"); name.textContent = r.obligatoire ? trad("atelier.obligatoire", { nom: r.nom }) : r.nom;
+    // Pastille de la couleur du pantin du role, comme dans le jeu.
+    const chip = pastille(r.couleur); chip.title = trad("atelier.pantin_rang", { rang: r.rang });
+    name.prepend(chip);
+    top.appendChild(name);
+    if (!a) {
+      const add = document.createElement("button"); add.textContent = trad("atelier.placer_figurant"); add.onclick = () => change({ action: "nouveau", role: r.numero });
+      card.append(top, Object.assign(document.createElement("span"), { textContent: trad("atelier.pantin_aide", { rang: r.rang }), style: "color:var(--doux)" }));
+      card.appendChild(add);
+      box.appendChild(card);
+      continue;
+    }
+    card.draggable = true;
+    card.ondragstart = e => { e.dataTransfer.setData("text/plain", String(index)); e.dataTransfer.effectAllowed = "move"; };
+    if (a.tete) top.appendChild(Object.assign(document.createElement("span"), { className: "acteur", textContent: nomTete(a.tete) }));
+    card.appendChild(top);
+    // Meme carte que les roles du film (2026-12-18) : portrait de la tete et bouton Changer (ecran des tetes en portraits :
+    // stars du StarMaker et tetes du jeu), age et poids de la fiche.
+    const who = document.createElement("div"); who.className = "acteurFilm";
+    const face = document.createElement("div"); face.className = "portrait cliquable" + (a.tete ? "" : " vide");
+    if (a.tete) portrait(face, a.tete);
+    const pick = document.createElement("button"); pick.textContent = trad("stars.changer_acteur");
+    face.onclick = pick.onclick = () => ouvrirTetes(index, r.nom);
+    who.append(face, pick, chiffresActeur("acteur=" + index, a));
+    card.appendChild(who);
+    const row = document.createElement("div"); row.className = "ligne";
+    const b = document.createElement("button"); b.textContent = trad("atelier.relookage");
+    b.onclick = () => relook(r.nom, a, index, null);
+    const out = document.createElement("button"); out.textContent = trad("atelier.retirer"); out.onclick = () => change({ action: "retirer", acteur: index });
+    row.append(b, out); card.appendChild(row);
+    box.appendChild(card);
+  }
+  $("moins").style.display = $("plus").style.display = "none";
+  dessinerAccessoires();
+}
+// Accessoires de la scene (2026-12-18, demande de l'utilisateur) : dans l'onglet Props, en tete de la section Objets du
+// panneau de la vue (meme origine : l'atelier remplit sa page), redessines a chaque chargement de la vue.
+function dessinerAccessoires() {
+  let doc = null; try { doc = $("vue").contentDocument; } catch (e) {}
+  const bloc = doc && doc.getElementById("blocAccessoires"); if (!bloc) return;
+  const s = vide() ? null : current(), liste = s ? info(s).accessoires || [] : [];
+  bloc.hidden = !liste.length;
+  doc.getElementById("titreAccessoiresScene").textContent = trad("atelier.accessoires_scene");
+  const box = doc.getElementById("accessoiresScene"); box.innerHTML = "";
+  // Chaque accessoire (2026-12-18) : fleches + vignette du choix (rendus de l'ecran des objets, /app/objet/vignette ;
+  // blank.msh = « aucun », sans image) ; clic sur la vignette : tiroir de tous les choix sous la ligne (un seul ouvert).
+  const image = (el, c) => {
+    const stem = c.valeur.toLowerCase().replace(/\.msh$/, "");
+    if (stem === "blank") return;
+    const url = "/app/objet/vignette?nom=" + encodeURIComponent(stem) + ".jpg";
+    el.style.backgroundImage = "url('" + url + "')";
+    // Pas encore de vignette : le nom dans la case du tiroir, puis la photo (vignettes.js).
+    const t = new Image();
+    t.onerror = () => { if (el.classList.contains("vign")) { el.classList.add("sans"); el.textContent = c.nom; } Vignettes.demander({ photo: "jeu.objets." + stem }, { mesh: stem + ".msh" }, el); };
+    t.src = url;
+  };
+  liste.forEach((p, i) => {
+    const cur = (s.accessoires || {})[i] || (p.choix.find(c => c.valeur !== "blank.msh") || p.choix[0]).valeur;
+    const k = Math.max(0, p.choix.findIndex(c => c.valeur === cur)), n = p.choix.length, c = p.choix[k];
+    const choisir = j => change({ action: "accessoire", indice: i, valeur: p.choix[(j + n) % n].valeur });
+    const bloc = doc.createElement("div"); bloc.className = "accessoire";
+    const nom = doc.createElement("div"); nom.className = "nomAcc"; nom.textContent = p.nom;
+    const row = doc.createElement("div"); row.className = "rangee" + (n > 1 ? "" : " seul");
+    const mid = doc.createElement("button"); mid.className = "milieu";
+    const im = doc.createElement("span"); im.className = "im"; image(im, c);
+    const txt = doc.createElement("span"); txt.className = "txt";
+    txt.append(Object.assign(doc.createElement("b"), { textContent: c.nom }),
+               Object.assign(doc.createElement("small"), { textContent: n > 1 ? trad("atelier.choix_sur", { i: k + 1, n }) : "" }));
+    mid.append(im, txt);
+    if (n > 1) {
+      mid.title = trad("atelier.voir_choix");
+      const avant = Object.assign(doc.createElement("button"), { className: "fleche", textContent: "◀", onclick: () => choisir(k - 1) });
+      const apres = Object.assign(doc.createElement("button"), { className: "fleche", textContent: "▶", onclick: () => choisir(k + 1) });
+      mid.onclick = () => {
+        const ouvert = bloc.querySelector(".tiroirAcc");
+        box.querySelectorAll(".tiroirAcc").forEach(t => t.remove());
+        accessoireOuvert = null;
+        if (ouvert) return;
+        accessoireOuvert = i;
+        const tiroir = doc.createElement("div"); tiroir.className = "tiroirAcc";
+        p.choix.forEach((ch, j) => {
+          const v = doc.createElement("div"); v.className = "vign" + (j === k ? " choisie" : ""); v.title = ch.nom;
+          if (ch.valeur.toLowerCase() === "blank.msh") { v.classList.add("sans"); v.textContent = ch.nom; } else image(v, ch);
+          v.onclick = () => { accessoireOuvert = null; choisir(j); };
+          tiroir.appendChild(v);
+        });
+        bloc.appendChild(tiroir);
+      };
+      row.append(avant, mid, apres);
+    } else row.append(mid);
+    bloc.append(nom, row); box.appendChild(bloc);
+    if (accessoireOuvert === i && n > 1) mid.onclick();
+  });
+}
+let accessoireOuvert = null;
+$("vue").addEventListener("load", dessinerAccessoires);
+// Salle de relookage en plein ecran (Machinimax phase 5, 2026-12-16), regles du jeu comme la salle d'avant : vetements a
+// gauche (pieces du costume, masque latex, maquillage du corps), mannequin 3D au centre (vue3d.html?mannequin=1 : l'acteur
+// seul, rhabille a chaque choix ; la scene n'est touchee qu'a l'enregistrement), cosmetique a droite. Chaque ligne fait
+// defiler ses choix avec ses fleches ; les lignes bleues ouvrent en plus leurs vignettes. Enregistrer pour la scene (acteur
+// de la scene ouverte) ou pour tout le film (role du film et toutes ses scenes) ; Valider propose d'enregistrer ce qui ne
+// l'est pas, Quitter de l'abandonner.
+let R = null, relookCat = null;
+// Empreinte d'une tenue (cles triees, pieces comprises) : tenue modifiee depuis le dernier enregistrement ?
+const empreinte = d => JSON.stringify(Object.keys(d).sort().map(k => [k, d[k] && typeof d[k] === "object" ? Object.keys(d[k]).sort().map(j => [j, d[k][j]]) : d[k]]));
+const direRelook = text => { $("messageRelook").textContent = text || ""; if (text) setTimeout(() => { if ($("messageRelook").textContent === text) $("messageRelook").textContent = ""; }, 5000); };
+async function relook(title, actor, sceneIndex, filmIndex) {
+  if (!relookCat) relookCat = await (await fetch("/app/relookage")).json();
+  const strip = a => { const o = { ...a }; delete o.tete; delete o.role; delete o.film; return o; };
+  // Comme le jeu, seulement les costumes et coiffures du sexe de l'acteur (les g_ vont aux deux) ; genre donne par le
+  // serveur (stars du StarMaker : info.sm), sinon d'apres le nom de la tete du jeu.
+  const fiche = cat.tetes.find(t => t.valeur === actor.tete) || {};
+  const g = fiche.genre || (String(actor.tete || "").includes("_f_") ? "f" : "m");
+  R = { title, tete: actor.tete, sceneIndex, filmIndex, live: sceneIndex !== null, g, draft: strip(actor), pieces: [], base: null, direct: true };
+  R.saved = empreinte(R.draft);
+  const r = R;
+  $("titreRelook").textContent = trad("relook.titre", { nom: title });
+  $("messageRelook").textContent = "";
+  $("relookScene").disabled = !R.live; $("relookScene").title = R.live ? "" : trad("relook.pas_dans_scene");
+  $("relookFilm").disabled = filmIndex === null; $("relookFilm").title = filmIndex === null ? trad("relook.pas_role_film") : "";
+  const f = $("cadreMannequin"); if (!f.getAttribute("src")) f.src = "/?mannequin=1&etal=0";
+  afficherEcran("relookage");
+  // Age et poids de depart (fiche de l'acteur) : les curseurs partent de la (le jeu ne fait que vieillir et grossir).
+  fetch("/app/silhouette?" + (R.live ? "acteur=" + sceneIndex : "film=" + filmIndex)).then(x => x.json()).then(b => { if (r === R) { R.base = b; dessinerCurseurs(); } });
+  dessinerCurseurs();
+  await lirePieces();
+  if (r !== R) return;
+  dessinerRelook(); habiller();
+}
+// Pieces du costume, comme la salle du jeu (Veste, Gilet, Cravate...) ; la coupe de cheveux decide du chapeau.
+async function lirePieces() {
+  const d = R.draft;
+  R.pieces = d.costume ? await (await fetch("/app/pieces?costume=" + encodeURIComponent(d.costume) + "&tete=" + encodeURIComponent(R.tete || "") + "&coiffure=" + encodeURIComponent(d.coiffure || ""))).json() : [];
+}
+// Libelle d'une option de piece (le serveur donne « Aucun » ou « Variante n »).
+const nomOption = o => o.nom === "Aucun" ? trad("relook.aucun") : trad("relook.variante", { n: (String(o.nom).match(/\d+/) || [o.valeur + 1])[0] });
+function dessinerRelook() {
+  fermerTiroirRelook();
+  const d = R.draft, left = $("lignesVetements"), right = $("lignesCosmetique");
+  left.innerHTML = ""; right.innerHTML = "";
+  const pieces = { ...(d.pieces || {}) };
+  const changed = () => { dessinerRelook(); habiller(); };
+  const setPieces = p => { if (Object.keys(p).length) R.draft.pieces = p; else delete R.draft.pieces; };
+  // Masque latex (piece ajoutee par le jeu a chaque costume) : il cache la tete et la coiffure ; comme le jeu, la salle
+  // grise alors chapeau, lunettes et cosmetique, sauf tatouages et ongles quand le masque laisse la peau (hockey).
+  const latex = R.pieces.find(p => p.latex);
+  const k = latex ? (pieces[latex.cle] || 0) : 0, mask = k ? latex.masques.find(x => x.numero === k) : null;
+  const sousLatex = k ? trad("atelier.pas_avec_latex") : null;
+  if (latex) {
+    const vals = [{ valeur: [0, 0], nom: trad("atelier.sans_masque"), vignette: "/app/vignette?nom=" + encodeURIComponent(latex.vignette_aucun) }];
+    for (const mk of latex.masques) for (const c of mk.couleurs) vals.push({ valeur: [mk.numero, c.couleur], nom: trad("atelier.masque_couleur", { n: mk.numero, c: c.couleur + 1 }), vignette: "/app/vignette?nom=" + encodeURIComponent(c.vignette) });
+    const index = Math.max(0, vals.findIndex(v => v.valeur[0] === k && (k === 0 || v.valeur[1] === (pieces[latex.cle + "c"] || 0))));
+    rangee(left, { nom: latex.nom, valeurs: vals, index, vignettes: true, choisir: v => {
+      const p = { ...(R.draft.pieces || {}) }; delete p[latex.cle]; delete p[latex.cle + "c"];
+      if (v[0]) { p[latex.cle] = v[0]; if (v[1]) p[latex.cle + "c"] = v[1]; }
+      setPieces(p); changed();
+    } });
+  }
+  // Pieces a une seule option : rien a choisir, pas de ligne. Chapeau et lunettes d'abord, comme la maquette.
+  const others = R.pieces.filter(p => !p.latex && p.options.length > 1);
+  const first = others.filter(p => p.sorte === 1 || p.sorte === 5), rest = others.filter(p => !first.includes(p));
+  const piece = p => {
+    const vals = p.options.map(o => ({ valeur: o.valeur, nom: nomOption(o) }));
+    const cur = pieces[p.cle] ?? p.defaut;
+    // Comme le jeu : avec une coupe marquee [no hat], la ligne du chapeau est grisee (et le chapeau n'est pas porte) ;
+    // sous un masque latex, chapeau et lunettes aussi.
+    const bloque = p.bloque ? trad("atelier.coupe_chapeau") : k && (p.sorte === 1 || p.sorte === 5) ? sousLatex : null;
+    // Vignettes : photos du mannequin (chargerPhotos), le jeu n'a pas d'images pour ces pieces.
+    rangee(left, { nom: p.nom, valeurs: vals, index: Math.max(0, vals.findIndex(v => v.valeur === cur)), bloque, vignettes: true, photos: { cle: p.cle, defaut: p.defaut }, choisir: v => {
+      const q = { ...(R.draft.pieces || {}) }; if (v === p.defaut) delete q[p.cle]; else q[p.cle] = v; setPieces(q); changed();
+    } });
+  };
+  const famille = key => cat.maquillage.find(f => f.cle === key && (!f.genre || f.genre === R.g));
+  const maquillage = (parent, f) => {
+    if (!f) return;
+    const vals = f.styles.map((st, i) => ({ valeur: st.valeur, vignette: "/app/vignette?nom=" + encodeURIComponent(st.vignette),
+      nom: st.valeur === null ? trad(i === 0 ? "relook.aucun" : "relook.par_defaut") : st.valeur === "aucun" ? trad("relook.aucun") : trad("relook.style", { n: i }) }));
+    const cur = R.draft[f.cle] ?? null;
+    const bloque = k && !(mask && !mask.peau && (f.cle === "tatouage" || f.cle === "ongles")) ? sousLatex : null;
+    rangee(parent, { nom: f.nom, valeurs: vals, index: Math.max(0, vals.findIndex(v => v.valeur === cur)), vignettes: true, bloque, choisir: v => {
+      if (v === null) delete R.draft[f.cle]; else R.draft[f.cle] = v; changed();
+    } });
+  };
+  first.forEach(piece);
+  maquillage(left, famille("masque"));
+  rest.forEach(piece);
+  // Accessoires des mods (phase 4 du modding) : portes ou non, en plus des pieces du costume ; vignettes prises sur le
+  // mannequin comme celles des pieces. Sous un masque latex, chapeaux et lunettes grises, comme ceux du costume.
+  for (const acc of relookCat.accessoires || []) {
+    const portes = R.draft.accessoires_mods || [], porte = portes.includes(acc.valeur);
+    const avec = (d, oui) => { const l = (d.accessoires_mods || []).filter(x => x !== acc.valeur); if (oui) l.push(acc.valeur); if (l.length) d.accessoires_mods = l; else delete d.accessoires_mods; return d; };
+    rangee(left, { nom: acc.nom, valeurs: [{ valeur: false, nom: trad("relook.aucun") }, { valeur: true, nom: trad("mods.porte") }], index: porte ? 1 : 0,
+      bloque: k && (acc.sorte === 1 || acc.sorte === 5) ? sousLatex : null, vignettes: true,
+      photos: { cle: "mod:" + acc.valeur, defaut: false, tenue: oui => avec(JSON.parse(JSON.stringify(R.draft)), oui), reste: avec({ ...R.draft }, false) },
+      choisir: v => { avec(R.draft, v); changed(); } });
+  }
+  // Zones de couleur des modeles des mods portes (materiaux teinte_1, teinte_2... ; vue d'acteur "zones") : une couleur
+  // chacune, celle du materiau au depart ; le bouton rond y revient.
+  const hex = c => "#" + c.map(x => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, "0")).join("");
+  for (const [n, depart] of Object.entries(R.zones || {}).sort((a, b) => a[0] - b[0])) {
+    const row = document.createElement("div"); row.className = "rangee couleurMod";
+    const nom = Object.assign(document.createElement("b"), { textContent: trad("mods.zone_couleur", { n }) });
+    const choix = Object.assign(document.createElement("input"), { type: "color", value: (R.draft.teintes || {})[n] || hex(depart), title: trad("mods.zone_couleur_aide") });
+    const defaut = Object.assign(document.createElement("button"), { className: "fleche", textContent: "↺", title: trad("relook.par_defaut") });
+    choix.oninput = () => { R.draft.teintes = { ...(R.draft.teintes || {}), [n]: choix.value }; habiller(); };
+    defaut.onclick = () => { const t = { ...(R.draft.teintes || {}) }; delete t[n]; if (Object.keys(t).length) R.draft.teintes = t; else delete R.draft.teintes; choix.value = hex(depart); habiller(); };
+    row.append(nom, choix, defaut); left.appendChild(row);
+  }
+  // Cosmetique : coupe, couleur des cheveux, sourcils, maquillage, iris, levres, pilosite, tatouages, ongles.
+  const simple = (key, nom, vals) => {
+    const cur = R.draft[key] ?? null;
+    rangee(right, { nom, valeurs: vals, index: Math.max(0, vals.findIndex(v => v.valeur === cur)), vignettes: true, bloque: sousLatex, choisir: async v => {
+      if (v === null) delete R.draft[key]; else R.draft[key] = v;
+      if (key === "coiffure") await lirePieces();
+      changed();
+    } });
+  };
+  const nomDefaut = v => v.valeur === null ? trad("relook.par_defaut") : v.nom;
+  simple("coiffure", trad("atelier.coupe_cheveux"), relookCat.coiffures.filter(h => h.valeur === null || !h.genre || h.genre === R.g).map(h => ({ valeur: h.valeur, nom: nomDefaut(h), vignette: h.vignette })));
+  simple("couleur_cheveux", trad("atelier.couleur_cheveux"), relookCat.cheveux.map(h => ({ valeur: h.valeur, nom: nomDefaut(h), couleur: h.couleur })));
+  maquillage(right, famille("sourcils"));
+  maquillage(right, famille("maquillage_yeux"));
+  maquillage(right, famille("couleur_maquillage"));
+  simple("couleur_yeux", trad("atelier.couleur_iris"), relookCat.yeux.map(y => ({ valeur: y.valeur, nom: y.valeur === null ? trad("relook.par_defaut") : trad("relook.couleur", { n: y.valeur + 1 }), vignette: y.vignette ? "/app/vignette?nom=" + encodeURIComponent(y.vignette) : null })));
+  maquillage(right, famille("levres"));
+  maquillage(right, famille("barbe"));
+  maquillage(right, famille("tatouage"));
+  maquillage(right, famille("ongles"));
+}
+// Ligne a fleches : ◀ choix precedent, ▶ suivant (en boucle) ; au milieu le nom et le choix ; les lignes a vignettes
+// (bleues) ouvrent leur tiroir de vignettes au clic sur le milieu.
+function rangee(parent, o) {
+  const row = document.createElement("div"); row.className = "rangee" + (o.vignettes ? " vignettes" : "") + (o.bloque ? " bloquee" : "");
+  if (o.bloque) row.title = o.bloque;
+  const n = o.valeurs.length, now = o.valeurs[o.index] || {};
+  const prev = Object.assign(document.createElement("button"), { className: "fleche", textContent: "◀" });
+  const next = Object.assign(document.createElement("button"), { className: "fleche", textContent: "▶" });
+  const mid = document.createElement("button"); mid.className = "milieu";
+  mid.append(Object.assign(document.createElement("b"), { textContent: o.nom }), Object.assign(document.createElement("small"), { textContent: (now.nom || "") + (n > 1 ? "  ·  " + (o.index + 1) + "/" + n : "") }));
+  if (!o.bloque) mid.title = now.nom || "";
+  const go = step => o.choisir(o.valeurs[(o.index + step + n) % n].valeur);
+  prev.onclick = () => go(-1); next.onclick = () => go(1);
+  if (o.vignettes) mid.onclick = () => ouvrirTiroirRelook(row, o); else mid.tabIndex = -1;
+  if (n < 2) prev.disabled = next.disabled = true;
+  row.append(prev, mid, next); parent.appendChild(row);
+}
+// Tiroir de vignettes, contre la colonne de la ligne ; un choix le ferme, comme un clic ailleurs ou Echap.
+function ouvrirTiroirRelook(row, o) {
+  const t = $("tiroirRelook"), grid = $("grilleTiroirRelook");
+  if (t.classList.contains("ouvert") && row.classList.contains("ouverte")) return fermerTiroirRelook();
+  fermerTiroirRelook();
+  grid.innerHTML = "";
+  o.valeurs.forEach((v, i) => {
+    const c = document.createElement("div"); c.className = "vign" + (i === o.index ? " choisie" : ""); c.title = v.nom;
+    if (v.vignette) c.style.backgroundImage = "url(\"" + v.vignette + "\")";
+    else if (v.couleur) c.style.backgroundColor = v.couleur;
+    else c.textContent = v.nom;
+    c.onclick = () => { fermerTiroirRelook(); o.choisir(v.valeur); };
+    grid.appendChild(c);
+  });
+  t.classList.add("ouvert"); row.classList.add("ouverte");
+  const r = row.getBoundingClientRect(), gauche = !!row.closest("#lignesVetements");
+  t.style.top = Math.max(46, Math.min(r.top, innerHeight - t.offsetHeight - 8)) + "px";
+  if (gauche) { t.style.left = (r.right + 4) + "px"; t.style.right = ""; } else { t.style.left = ""; t.style.right = (innerWidth - r.left + 4) + "px"; }
+  const sel = grid.querySelector(".choisie"); if (sel) sel.scrollIntoView({ block: "nearest" });
+  if (o.photos) chargerPhotos(o, [...grid.children]);
+}
+// Vignettes des pieces du costume (2026-12-18) : le jeu n'en a pas ; chaque option est photographiee sur le mannequin, avec
+// la tete et le reste de la tenue de l'acteur (vue3d.html photosPieces), puis gardee par le serveur (dossier
+// cache_calculs/vignettes_pieces). La cle contient tout ce qui change l'image : tete, fiche (age, poids), tenue sans cette piece, option.
+async function chargerPhotos(o, tiles) {
+  const r = R, p = o.photos;
+  // p.tenue / p.reste : tenue avec l'option k et tenue sans la ligne (accessoires des mods) ; sinon une piece du costume.
+  const tenue = p.tenue || (k => {
+    const d = JSON.parse(JSON.stringify(r.draft)), q = { ...(d.pieces || {}) };
+    if (k === p.defaut) delete q[p.cle]; else q[p.cle] = k;
+    if (Object.keys(q).length) d.pieces = q; else delete d.pieces;
+    return d;
+  });
+  const reste = p.reste || { ...r.draft, pieces: { ...(r.draft.pieces || {}) } }; if (!p.reste) delete reste.pieces[p.cle];
+  const cle = k => "v4|" + JSON.stringify([r.tete, r.live ? "a" + r.sceneIndex : "f" + r.filmIndex, empreinte(reste), p.cle, k]);
+  const montrer = (k, src) => { const t = tiles[k]; if (t) { t.textContent = ""; t.classList.remove("attente"); t.style.backgroundImage = "url(\"" + src + "\")"; } };
+  // Star du StarMaker (tete ud_, modifiable) : jamais sur le disque, seulement en memoire pendant la seance.
+  const disque = !/^ud_/.test(r.tete || "");
+  const lire = k => photosVues.has(cle(k)) ? Promise.resolve(photosVues.get(cle(k))) : !disque ? Promise.resolve(null) :
+    fetch("/app/vignette_piece?cle=" + encodeURIComponent(cle(k))).then(x => x.ok ? x.blob() : null).then(b => b && b.size ? URL.createObjectURL(b) : null).catch(() => null);
+  const lues = await Promise.all(o.valeurs.map(v => lire(v.valeur)));
+  if (r !== R) return;
+  if (lues.every(Boolean)) { lues.forEach((src, k) => { photosVues.set(cle(o.valeurs[k].valeur), src); montrer(k, src); }); return; }
+  // Le cadrage compare toutes les options entre elles : elles sont toutes photographiees ensemble.
+  tiles.forEach(t => t.classList.add("attente"));
+  const vues = await Promise.all(o.valeurs.map(v => post("/app/mannequin", { tete: r.tete, tenue: tenue(v.valeur), acteur: r.live ? r.sceneIndex : null, film: r.filmIndex }).then(x => x.vue).catch(() => null)));
+  const w = $("cadreMannequin").contentWindow;
+  if (r !== R || vues.some(v => !v) || !w || !w.photosPieces) { tiles.forEach(t => t.classList.remove("attente")); return; }
+  await w.photosPieces(vues, (k, image) => {
+    const c = cle(o.valeurs[k].valeur); photosVues.set(c, image); montrer(k, image);
+    if (disque) post("/app/vignette_piece/sauver", { cle: c, image });
+  });
+}
+const photosVues = new Map();
+function fermerTiroirRelook() {
+  $("tiroirRelook").classList.remove("ouvert");
+  document.querySelectorAll(".rangee.ouverte").forEach(x => x.classList.remove("ouverte"));
+}
+addEventListener("mousedown", e => { if ($("tiroirRelook").classList.contains("ouvert") && !e.target.closest("#tiroirRelook, .rangee.ouverte")) fermerTiroirRelook(); });
+// Curseurs Age et Poids sous le mannequin, comme la salle du jeu (extension) : ils partent de l'age et du poids de l'acteur
+// et ne font que vieillir (jusqu'a 70 ans) et grossir (jusqu'a 100 kg) ; corps et pieces suivent (acteurs.relook_age).
+function dessinerCurseurs() {
+  const box = $("curseursRelook"); box.innerHTML = "";
+  for (const [key, label, top, unit, help] of [["vieillir", trad("atelier.age"), 70, "atelier.unite_ans", trad("atelier.age_aide")], ["grossir", trad("atelier.poids"), 100, "atelier.unite_kg", trad("atelier.poids_aide")]]) {
+    const row = document.createElement("label"); row.className = "curseurRelook"; row.title = help;
+    const input = Object.assign(document.createElement("input"), { type: "range", min: 0, max: 100, step: 1, value: Math.round((R.draft[key] || 0) * 100) });
+    const out = document.createElement("span");
+    const show = () => {
+      const f = Number(input.value) / 100, from = R.base ? (key === "vieillir" ? R.base.age : R.base.poids) : null;
+      out.textContent = from === null || from === undefined ? (f ? "+" + input.value + " %" : trad("atelier.d_origine")) : trad(unit, { n: Math.round(Math.min(top, from + (top - from) * f)) });
+    };
+    input.oninput = () => { show(); if (Number(input.value)) R.draft[key] = Number(input.value) / 100; else delete R.draft[key]; habiller(); };
+    show(); row.append(Object.assign(document.createElement("span"), { textContent: label }), input, out); box.appendChild(row);
+  }
+}
+// Mannequin : la tenue d'essai part au serveur (/app/mannequin : modeles de l'acteur), la vue du mannequin l'habille.
+let habillage = null, tourHabillage = 0;
+function habiller() {
+  clearTimeout(habillage);
+  habillage = setTimeout(async () => {
+    const r = R, n = ++tourHabillage; if (!r) return;
+    const res = await post("/app/mannequin", { tete: r.tete, tenue: r.draft, acteur: r.live ? r.sceneIndex : null, film: r.filmIndex });
+    if (r !== R || n !== tourHabillage || !res.vue) return;
+    // Zones de couleur des mods portes : les lignes suivent la tenue.
+    if (JSON.stringify(res.vue.zones || {}) !== JSON.stringify(r.zones || {})) { r.zones = res.vue.zones || {}; dessinerRelook(); }
+    const direct = r.direct; r.direct = false;
+    const poser = () => {
+      if (r !== R || n !== tourHabillage) return;
+      const w = $("cadreMannequin").contentWindow;
+      if (w && w.mannequinPret) w.habillerMannequin(res.vue, direct); else setTimeout(poser, 100);
+    };
+    poser();
+  }, 60);
+}
+async function enregistrerRelook(how) {
+  if (how === "scene") await change({ action: "acteur_tenue", acteur: R.sceneIndex, tenue: R.draft });
+  else await change({ action: "film_tenue", film: R.filmIndex, tenue: R.draft });
+  R.saved = empreinte(R.draft);
+  direRelook(trad(how === "scene" ? "relook.enregistre_scene" : "relook.enregistre_film"));
+}
+function fermerRelook() { fermerTiroirRelook(); R = null; afficherEcran("principal"); }
+$("relookScene").onclick = () => enregistrerRelook("scene");
+$("relookFilm").onclick = () => enregistrerRelook("film");
+$("validerRelook").onclick = async () => {
+  if (empreinte(R.draft) !== R.saved) {
+    const boutons = [];
+    if (R.filmIndex !== null) boutons.push({ cle: "film", texte: trad("relook.pour_film"), classe: "principal" });
+    if (R.live) boutons.push({ cle: "scene", texte: trad("relook.pour_scene"), classe: R.filmIndex === null ? "principal" : "" });
+    boutons.push({ cle: "annuler", texte: trad("projet.annuler") });
+    const r = await demander(trad("relook.valider_question"), "", boutons);
+    if (r === "annuler") return;
+    await enregistrerRelook(r);
+  }
+  fermerRelook();
+};
+$("quitterRelook").onclick = async () => {
+  if (empreinte(R.draft) !== R.saved) {
+    const r = await demander(trad("relook.quitter_question"), "", [{ cle: "continuer", texte: trad("relook.continuer"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]);
+    if (r !== "continuer") return;
+  }
+  fermerRelook();
+};
+// Reinitialiser : le costume reste, ses pieces, la cosmetique, l'age et le poids reviennent a ceux par defaut.
+$("relookDefaut").onclick = async () => {
+  R.draft = R.draft.costume ? { costume: R.draft.costume } : {};
+  await lirePieces(); dessinerRelook(); dessinerCurseurs(); habiller();
+};
+// Ecran de choix du costume : vignettes en pied (vignettes_costumes), recherche et categorie du jeu.
+$("changerCostume").onclick = () => {
+  fermerTiroirRelook();
+  const sel = $("categorieCostumes");
+  if (!sel.options.length) { option(sel, "", trad("atelier.toutes_categories")); relookCat.categories.forEach(c => option(sel, c.cle, c.nom)); }
+  $("rechercheCostumes").value = "";
+  afficherEcran("costumes"); dessinerCostumes();
+  const cur = $("grilleCostumes").querySelector(".actuel"); if (cur) cur.scrollIntoView({ block: "center" });
+  setTimeout(() => $("rechercheCostumes").focus(), 0);
+};
+function dessinerCostumes() {
+  const grid = $("grilleCostumes"), word = $("rechercheCostumes").value.trim().toLowerCase(), c = $("categorieCostumes").value, other = R.g === "f" ? "m" : "f";
+  grid.innerHTML = ""; grid.scrollTop = 0;
+  let n = 0;
+  for (const co of relookCat.costumes) {
+    if (co.genre === other || (c && co.categorie !== c) || (word && !co.nom.toLowerCase().includes(word))) continue;
+    const t = document.createElement("div"); t.className = "costume" + (co.valeur === R.draft.costume ? " actuel" : ""); t.title = co.nom;
+    if (co.vignette) t.appendChild(Object.assign(new Image(), { src: co.vignette, alt: "", loading: "lazy" }));
+    else {
+      t.appendChild(Object.assign(document.createElement("div"), { className: "sans", textContent: co.nom }));
+      Vignettes.demander(co, { genre: co.genre, tenue: { costume: co.valeur }, cadre: "pied" }, t, url => t.firstChild.replaceWith(Object.assign(new Image(), { src: url, alt: "" })));
+    }
+    t.onclick = () => choisirCostume(co.valeur);
+    if (!co.mod) boutonModifier(t, co.valeur, co.nom);
+    grid.appendChild(t); n++;
+  }
+  $("sousCostumes").textContent = trad("relook.nb_costumes", { n });
+}
+async function choisirCostume(v) {
+  afficherEcran("relookage");
+  if (v !== R.draft.costume) { R.draft.costume = v; delete R.draft.pieces; await lirePieces(); }
+  dessinerRelook(); habiller();
+}
+$("rechercheCostumes").oninput = dessinerCostumes;
+$("categorieCostumes").onchange = dessinerCostumes;
+$("quitterCostumes").onclick = () => afficherEcran("relookage");
+// Costumes sauvegardes (Documents\Machinimax\Costumes) : toute la tenue sauf l'age et le poids, avec la photo du mannequin.
+$("sauverCostume").onclick = async () => {
+  const co = relookCat.costumes.find(x => x.valeur === R.draft.costume);
+  const r = await demander(trad("relook.nom_costume"), "", [{ cle: "ok", texte: trad("relook.sauver"), classe: "principal" }, { cle: "annuler", texte: trad("projet.annuler") }], co ? co.nom.replace(/\s*\([^)]*\)\s*$/, "") : "");
+  const nom = $("boiteSaisie").value.trim();
+  if (r !== "ok" || !nom) return;
+  const list = await (await fetch("/app/tenues")).json();
+  const same = list.find(t => t.nom.toLowerCase() === nom.toLowerCase() && t.genre === R.g);
+  if (same && await demander(trad("relook.ecraser_question", { nom }), "", [{ cle: "oui", texte: trad("relook.remplacer"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]) !== "oui") return;
+  const w = $("cadreMannequin").contentWindow;
+  let image = null; try { image = w && w.photoMannequin ? w.photoMannequin() : null; } catch (e) {}
+  const res = await post("/app/tenue/sauver", { nom, genre: R.g, tenue: R.draft, image, remplacer: same ? same.cle : null });
+  if (res.ok) direRelook(trad("relook.costume_sauve", { nom }));
+};
+$("chargerCostume").onclick = async () => {
+  fermerTiroirRelook();
+  const list = (await (await fetch("/app/tenues")).json()).filter(t => !t.genre || t.genre === R.g);
+  const grid = $("grilleTenues"); grid.innerHTML = "";
+  for (const t of list) {
+    const tile = document.createElement("div"); tile.className = "tenue"; tile.title = t.nom;
+    tile.append(Object.assign(new Image(), { src: t.image || "", alt: "" }), Object.assign(document.createElement("div"), { className: "nom", textContent: t.nom }));
+    tile.onclick = async () => {
+      $("choixTenues").close();
+      // L'age et le poids restent ceux choisis pour l'acteur.
+      const keep = {}; for (const k of ["vieillir", "grossir"]) if (R.draft[k]) keep[k] = R.draft[k];
+      R.draft = { ...t.tenue, ...keep };
+      await lirePieces(); dessinerRelook(); habiller();
+      direRelook(trad("relook.costume_charge", { nom: t.nom }));
+    };
+    grid.appendChild(tile);
+  }
+  $("aucuneTenue").hidden = list.length > 0;
+  $("choixTenues").showModal();
+};
+$("fermerTenues").onclick = () => $("choixTenues").close();
+// Ajouter : choix d'un decor puis d'une de ses scenes (ecrans de choix), ajoutee apres la scene ouverte.
+$("ajouterScene").onclick = () => ouvrirDecors("ajouter");
+$("supprimerScene").onclick = async () => {
+  if (vide()) return;
+  const s = current();
+  const r = await demander(trad("atelier.supprimer_scene_confirmer", { n: film.courante + 1, nom: info(s).titre || s.scene }), "",
+                           [{ cle: "oui", texte: trad("atelier.supprimer"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]);
+  if (r === "oui") change({ action: "supprimer" });
+};
+// Panneau a onglets : Distribution (ici) ; Objets, Ambiance, Camera (sections du panneau de la vue, data-onglet pose sur
+// sa page). Le choix est garde dans le navigateur.
+function chooseTab(name) {
+  document.body.dataset.onglet = name;
+  document.querySelectorAll("#ongletsInspecteur button").forEach(b => b.classList.toggle("actif", b.dataset.onglet === name));
+  try { localStorage.setItem("ongletAtelier", name); } catch (e) {}
+  try { $("vue").contentDocument.documentElement.dataset.onglet = name; } catch (e) {}
+}
+document.querySelectorAll("#ongletsInspecteur button").forEach(b => b.onclick = () => chooseTab(b.dataset.onglet));
+{ let saved = null; try { saved = localStorage.getItem("ongletAtelier"); } catch (e) {}
+  chooseTab(["distribution", "objets", "ambiance", "camera"].includes(saved) ? saved : "distribution"); }
+// Plein cadre : la vue seule (touche F ici ou dans la vue, bouton de la barre de lecture ; Echap pour revenir).
+function basculerPleinCadre() {
+  const on = document.body.classList.toggle("plein");
+  try { $("vue").contentDocument.documentElement.classList.toggle("plein", on); } catch (e) {}
+}
+addEventListener("keydown", e => {
+  const typing = (e.target.tagName === "INPUT" && !/^(range|checkbox)$/.test(e.target.type)) || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA";
+  // Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z) avec l'onglet Camera ouvert : annuler / retablir de la camera (vue3d.html histAller).
+  if (!typing && (e.ctrlKey || e.metaKey) && !e.altKey && document.body.dataset.ecran === "principal") {
+    const k = (e.key || "").toLowerCase(), w = $("vue").contentWindow, d = $("vue").contentDocument;
+    if ((k === "z" || k === "y") && w && w.histAller && d && d.documentElement.dataset.onglet === "camera") {
+      e.preventDefault(); w.histAller(k === "z" && !e.shiftKey ? -1 : 1); return;
+    }
+  }
+  if (e.repeat || typing || e.ctrlKey || e.altKey || e.metaKey || document.body.dataset.ecran !== "principal") return;
+  if (lettreTouche(e) === "f" || (e.code === "Escape" && document.body.classList.contains("plein"))) basculerPleinCadre();
+});
+// Menus du bandeau : un seul ouvert, ferme par un clic ailleurs, un choix, ou un clic dans la vue (la fenetre perd le focus).
+const closeMenus = except => document.querySelectorAll("details.menu[open]").forEach(d => { if (d !== except) d.open = false; });
+document.querySelectorAll("details.menu").forEach(d => d.addEventListener("toggle", () => { if (d.open) closeMenus(d); }));
+document.addEventListener("click", e => { if (!e.target.closest("details.menu")) closeMenus(); });
+document.querySelectorAll("details.menu .liste button").forEach(b => b.addEventListener("click", () => closeMenus()));
+addEventListener("blur", () => closeMenus());
+// Menu Exporter : memes reglages que la vue et le banc (gardes dans le navigateur, liste des reglages lue dans la vue).
+function fillExportMenu() {
+  const sel = $("reglageExportAtelier");
+  let list = []; try { list = $("vue").contentWindow.listeReglagesExport() || []; } catch (e) {}
+  if (list.length) { sel.innerHTML = ""; list.forEach(r => option(sel, r.cle, r.nom)); }
+  let key = null, smooth = true;
+  try { key = localStorage.getItem("reglageExport"); smooth = localStorage.getItem("lissageExport") !== "0"; } catch (e) {}
+  sel.value = [...sel.options].some(o => o.value === key) ? key : (sel.options[0] ? sel.options[0].value : "");
+  $("lissageExportAtelier").checked = smooth;
+}
+$("menuExport").addEventListener("toggle", () => { if ($("menuExport").open) fillExportMenu(); });
+$("reglageExportAtelier").onchange = () => { try { localStorage.setItem("reglageExport", $("reglageExportAtelier").value); } catch (e) {} };
+$("lissageExportAtelier").onchange = () => { try { localStorage.setItem("lissageExport", $("lissageExportAtelier").checked ? "1" : "0"); } catch (e) {} };
+$("exporterScene").onclick = () => {
+  const w = $("vue").contentWindow;
+  if (!w || !w.vuePrete || typeof w.exporterVideo !== "function") return say(trad("atelier.vue_pas_prete"));
+  w.exporterVideo();
+};
+$("plus").onclick = () => change({ action: "acteurs", nombre: current().acteurs.length + 1 });
+$("moins").onclick = () => change({ action: "acteurs", nombre: current().acteurs.length - 1 });
+// Export video du film sans le jeu : chaque scene est chargee dans la vue, rendue (exporterVideo de la vue) comme morceau
+// du film, puis le serveur (export_video.py) les met bout a bout. Montage minimal : scenes dans l'ordre, prise entiere.
+// L'export du film se fait dans le banc de montage : il rend le film tel que son lecteur le montre (plans, fondus).
+// StarMaker et banc de montage : ecrans de cette fenetre (cadres de #ecranOutil), plus des fenetres a part. Chaque cadre
+// garde son etat ; le banc se recharge seulement pour un export (exporter=1).
+function ouvrirOutil(nom, adresse, recharger) {
+  const cadre = $({ starmaker: "cadreStarmaker", createur: "cadreCreateur" }[nom] || "cadreBanc");
+  if (recharger || !cadre.getAttribute("src")) cadre.src = adresse;
+  document.querySelectorAll("#ecranOutil iframe").forEach(f => f.classList.toggle("actif", f === cadre));
+  afficherEcran("outil");
+  setTimeout(() => { try { cadre.contentWindow.focus(); } catch (e) {} }, 0);
+}
+// Appele par le StarMaker et le banc (bouton Quitter) : retour a l'atelier, ou au Star Manager s'il a ouvert le StarMaker
+// (Creer, Modifier, ou Ajouter l'acteur sans aucune star : on y choisit alors la star creee).
+window.quitterOutil = async ajouter => {
+  if ($("cadreCreateur").classList.contains("actif")) return quitterCreateur(ajouter);
+  const back = retourStars; retourStars = null;
+  await relireTetes(); await lireStars();
+  if (film) draw();
+  if (back && stars.length) return ouvrirStars(back.film);
+  afficherEcran("principal");
+};
+$("exporterFilm").onclick = () => ouvrirOutil("banc", "/montage?integre=1&exporter=1", true);
+$("ouvrirStarmaker").onclick = () => ouvrirOutil("starmaker", "/starmaker?integre=1");
+$("starManager").onclick = () => ouvrirStars(null);
+// Scene Creator (createur.html, 2026-12-21) : module a part, ouvert de l'accueil ou du bandeau. Il ouvre ses scenes dans la vue
+// 3D du serveur : la vue du film est dechargee pendant ce temps, et rechargee sur la scene du film au retour.
+let ecranAvantCreateur = "accueil", creees = [], creeModifiee = null, perimeesAvant = [];
+async function lireCreees() { creees = (await (await fetch("/app/creees")).json()).scenes; return creees; }
+// dossier : scene a ouvrir tout de suite (bouton Modifier d'une scene creee du film).
+function ouvrirCreateur(dossier) {
+  ecranAvantCreateur = document.body.dataset.ecran === "accueil" ? "accueil" : "principal";
+  creeModifiee = dossier ? film.courante : null; perimeesAvant = (film && film.perimees) || [];
+  quitterVue();
+  ouvrirOutil("createur", "/createur" + (dossier ? "?ouvrir=" + encodeURIComponent(dossier) : ""), true);
+}
+// Le Scene Creator montre "Ajouter au film" quand un film est ouvert derriere lui (pas en modifiant une scene du film).
+window.filmDuCreateur = () => ecranAvantCreateur === "principal" && creeModifiee === null && !!film;
+// Retour du Scene Creator ; ajouter : dossier de la scene a mettre dans le film (bouton Ajouter au film).
+async function quitterCreateur(ajouter) {
+  $("cadreCreateur").src = "about:blank";
+  afficherEcran(ecranAvantCreateur);
+  await lireCreees();
+  if (ecranAvantCreateur !== "principal") return;
+  if (ajouter) return change({ action: "nouvelle_scene", creee: ajouter });
+  film = await (await fetch("/app/film")).json();
+  draw(); refreshView(true);
+  // Scenes du film changees pendant cette visite : leur copie du film se refait si l'utilisateur le veut.
+  const changees = film.perimees.filter(i => i === creeModifiee || !perimeesAvant.includes(i));
+  if (!changees.length) return;
+  const liste = changees.map(i => (i + 1) + ". " + film.scenes[i].scene).join(", ");
+  if (await demander(trad("creat.maj_question"), trad("creat.maj_detail", { liste }), [{ cle: "oui", texte: trad("creat.mettre_a_jour") }, { cle: "annuler", texte: trad("creat.garder_film") }]) === "oui")
+    change({ action: "creee", indices: changees });
+}
+$("ouvrirCreateur").onclick = $("accueilCreateur").onclick = () => ouvrirCreateur();
+$("modifierCreee").onclick = async () => {
+  const r = await post("/app/creee/source", {});
+  if (r.erreur) return alert(r.erreur);
+  ouvrirCreateur(r.dossier);
+};
+$("majCreee").onclick = () => change({ action: "creee", indices: [film.courante] });
+
+// ----- Machinimax phase 3 : Star Manager (stars du StarMaker) -----
+// Deux usages, meme ecran : gerer les stars (bouton du bandeau : creer, modifier, supprimer) ou choisir celle d'un role du
+// film (Ajouter / Changer l'acteur : clic sur un portrait, retour a l'atelier avec la star dans le role).
+let stars = [], filmStars = null, retourStars = null;
+async function lireStars() { stars = await (await fetch("/app/stars")).json(); return stars; }
+const nomActeur = tete => (stars.find(s => s.tete === tete) || cat.tetes.find(x => x.valeur === tete) || { nom: tete || "" }).nom;
+// Portrait : thumb.dds de la star, sinon la vignette du jeu de la tete (<tete>_h.dds), sinon la silhouette.
+function portrait(el, tete) {
+  const url = /^ud_/.test(tete || "") ? "/app/star/vignette?nom=" + encodeURIComponent(tete) + "&t=" + (portrait.t || 0) : "/app/vignette?nom=" + encodeURIComponent(String(tete || "").replace(/\.hd$/, "") + "_h.dds");
+  const probe = new Image();
+  // <tete>_h.dds du jeu : 256 x 128, profil a gauche, visage de face a droite (classe jeu : seule la moitie droite).
+  probe.onload = () => { el.style.backgroundImage = "url('" + url + "')"; el.classList.remove("vide"); el.classList.toggle("jeu", !/^ud_/.test(tete || "")); };
+  probe.onerror = () => el.classList.add("vide");
+  probe.src = url;
+}
+async function ouvrirStars(k) {
+  filmStars = k === undefined ? null : k;
+  await lireStars();
+  afficherEcran("stars");
+  dessinerStars();
+}
+function dessinerStars() {
+  const grid = $("grilleStars"), choosing = filmStars !== null;
+  $("ecranStars").classList.toggle("choisir", choosing);
+  $("sousStars").textContent = choosing ? trad("stars.choisir_pour", { role: (film.roles_film[filmStars] || {}).nom || "" }) : "";
+  grid.innerHTML = "";
+  const tile = (cls, nom) => {
+    const t = document.createElement("div"); t.className = "star " + cls;
+    const im = document.createElement("div"); im.className = "image";
+    t.append(im, Object.assign(document.createElement("div"), { className: "nom", textContent: nom }));
+    grid.appendChild(t);
+    return t;
+  };
+  // Toujours en premier : creer une star (StarMaker).
+  tile("nouvelle", trad("stars.creer")).onclick = () => ouvrirStarmakerPour(null);
+  const now = choosing && film.roles_film[filmStars] && film.roles_film[filmStars].acteur ? film.roles_film[filmStars].acteur.tete : null;
+  for (const s of stars) {
+    const t = tile(s.tete === now ? "actuel" : "", s.nom);
+    const im = t.querySelector(".image");
+    im.style.backgroundImage = "url('/app/star/vignette?nom=" + encodeURIComponent(s.tete) + "&t=" + (portrait.t || 0) + "')";
+    im.title = (s.genre === "f" ? "♀ " : "♂ ") + s.nom;
+    t.appendChild(Object.assign(document.createElement("div"), { className: "infos", textContent: trad("atelier.unite_ans", { n: s.age }) + " · " + trad("atelier.unite_kg", { n: s.poids }) }));
+    if (choosing) im.onclick = async () => { const k = filmStars; filmStars = null; afficherEcran("principal"); await change({ action: "film_acteur", film: k, star: s.tete }); };
+    const buttons = document.createElement("div"); buttons.className = "boutons";
+    const edit = Object.assign(document.createElement("button"), { textContent: trad("stars.modifier") });
+    edit.onclick = () => ouvrirStarmakerPour(s.tete);
+    const del = Object.assign(document.createElement("button"), { textContent: trad("projet.supprimer") });
+    del.onclick = () => supprimerStar(s);
+    buttons.append(edit, del); t.appendChild(buttons);
+  }
+  if (!stars.length) grid.appendChild(Object.assign(document.createElement("p"), { className: "indicationVide", textContent: trad("visite.stars_vide") }));
+}
+async function supprimerStar(s) {
+  const r = await demander(trad("stars.supprimer_question", { nom: s.nom }), trad(s.films ? "stars.supprimer_films" : "stars.supprimer_detail", { n: s.films }),
+                           [{ cle: "oui", texte: trad("projet.supprimer"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]);
+  if (r !== "oui") return;
+  const rep = await post("/app/star/supprimer", { tete: s.tete });
+  if (!rep.ok) return alert(rep.erreur);
+  await relireTetes(); await lireStars(); dessinerStars();
+}
+// StarMaker pour creer une star (tete null) ou en modifier une ; Quitter ramene au Star Manager (retourStars).
+function ouvrirStarmakerPour(tete) {
+  retourStars = { film: filmStars };
+  const cadre = $("cadreStarmaker");
+  if (!cadre.getAttribute("src")) return ouvrirOutil("starmaker", "/starmaker?integre=1" + (tete ? "&star=" + encodeURIComponent(tete) : ""));
+  ouvrirOutil("starmaker");
+  cadre.contentWindow.postMessage({ machinima: "starmaker", star: tete }, "*");
+}
+// Ajouter / Changer l'acteur d'un role du film : Star Manager pour choisir, ou StarMaker s'il n'y a encore aucune star.
+async function choisirActeur(k) {
+  await lireStars();
+  if (stars.length) return ouvrirStars(k);
+  filmStars = k; ouvrirStarmakerPour(null); filmStars = null;
+}
+$("quitterStars").onclick = () => { filmStars = null; afficherEcran("principal"); };
+
+// ----- Mods (mods.py, phase 1 du modding, 2026-12-20) -----
+// Mods de Documents\Machinimax\Mods dans leur ordre (le premier l'emporte quand deux mods donnent le meme fichier), case
+// pour activer, glisser pour l'ordre, fichiers de chaque mod (remplace / ajout / ecrase par un mod plus haut) et avis.
+// A droite : prendre un fichier du jeu (texture en PNG, modele, animation...) pour le retoucher dans un mod. Tout
+// changement refait la table des fichiers ; la vue 3D est rechargee en quittant l'ecran.
+let modsEtat = { mods: [], dossier: "" }, modsOuverts = new Set(), modsTouches = false, ecranAvantMods = "principal";
+const elMod = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+function modsMessage(text, erreur) {
+  const m = $("modsMessage"); m.textContent = text || ""; m.classList.toggle("erreur", !!erreur);
+  if (text && !erreur) setTimeout(() => { if (m.textContent === text) m.textContent = ""; }, 5000);
+}
+async function ouvrirMods() {
+  ecranAvantMods = document.body.dataset.ecran === "mods" ? ecranAvantMods : document.body.dataset.ecran;
+  modsMessage("");
+  modsEtat = await (await fetch("/app/mods")).json();
+  afficherEcran("mods"); dessinerMods();
+}
+function modsRecus(r, texte) {
+  if (r.erreur) { modsMessage(r.erreur, true); return false; }
+  modsEtat = r; modsTouches = true; dessinerMods(); if (texte) modsMessage(texte);
+  return true;
+}
+const reglerMods = (ordre, inactifs) => post("/app/mods/regler", { ordre, inactifs }).then(r => modsRecus(r));
+const avisMod = a => ({ taille: () => trad("mods.avis_taille", { de: a[1], a: a[2] }), image: () => trad("mods.avis_image", { erreur: a[1] }),
+                        pas_dds: () => trad("mods.avis_pas_dds"), lecture: () => trad("mods.avis_lecture", { erreur: a[1] }),
+                        double: () => trad("mods.avis_double", { nom: a[1], garde: a[2], ignore: a[3] }), star: () => trad("mods.avis_star", { nom: a[1] }),
+                        fbx: () => trad("mods.avis_fbx"), modele_peau: () => trad("mods.avis_modele_peau"), modele_vide: () => trad("mods.avis_modele_vide"),
+                        modele_lourd: () => trad("mods.avis_modele_lourd", { n: a[1] }), images_absentes: () => trad("mods.avis_images_absentes", { n: a[1] }),
+                        modele_illisible: () => trad("mods.avis_modele_illisible", { erreur: a[1] }), decor_sans_base: () => trad("mods.avis_decor_sans_base", { nom: a[1] }), decor_base_inconnue: () => trad("mods.avis_decor_base_inconnue", { base: a[1] }),
+                        modele_peau_non_declare: () => trad("mods.avis_peau_non_declare"), os_inconnus: () => trad("mods.avis_os_inconnus", { n: a[1], noms: a[2] }),
+                        repos_different: () => trad("mods.avis_repos_different", { cm: a[1] }), os_inconnu: () => trad("mods.avis_os_inconnu", { os: a[1], noms: a[2] }),
+                        costume_base_inconnue: () => trad("mods.avis_base_inconnue", { base: a[1] }), coiffure_base_inconnue: () => trad("mods.avis_base_inconnue", { base: a[1] }),
+                        accessoire_base_inconnue: () => trad("mods.avis_base_inconnue", { base: a[1] }), costume_nom_pris: () => trad("mods.avis_nom_pris", { nom: a[1] }),
+                        coiffure_nom_pris: () => trad("mods.avis_nom_pris", { nom: a[1] }), accessoire_nom_pris: () => trad("mods.avis_nom_pris", { nom: a[1] }),
+                        animal_nom_pris: () => trad("mods.avis_nom_pris", { nom: a[1] }), animal_comme_inconnu: () => trad("mods.avis_comme_inconnu", { nom: a[1] }),
+                        animal_modele_obj: () => trad("mods.avis_animal_obj"), trop_d_os: () => trad("mods.avis_trop_d_os", { n: a[1], max: a[2] }),
+                        espece: () => trad("mods.avis_espece", { n: a[1] }), gestes_inconnus: () => trad("mods.avis_gestes_inconnus", { noms: a[1] }),
+                        squelette_propre: () => trad("mods.avis_squelette_propre"), cadence_cles: () => trad("mods.avis_cadence_cles", { n: a[1] }), animations: () => trad("mods.avis_animations", { n: a[1], noms: a[2] }) }[a[0]] || (() => a.join(" ")))();
+// Creation d'un mod (2026-12-21) : un type (objet, animal, decor, costume, coiffure, accessoire), Nouveau (garde l'original,
+// le nouveau se choisit dans les listes) ou Remplacement (change le modele du jeu partout), puis le modele du jeu de depart.
+const TYPES_MODS = ["objet", "animal", "decor", "costume", "coiffure", "accessoire"];
+let choixMod = { type: null, mode: null, catalogue: null, choisi: null };
+function dessinerTypesMods() {
+  const box = $("typesMods"); if (box.childElementCount) return;
+  for (const t of TYPES_MODS) {
+    const c = elMod("div", "typeMod"), b = elMod("button", "", trad("mods.type." + t));
+    c.appendChild(b);
+    for (const mode of ["nouveau", "remplacement"]) {
+      const l = elMod("label"), r = Object.assign(document.createElement("input"), { type: "radio", name: "mode_" + t, value: mode, checked: mode === "nouveau" });
+      l.title = trad("mods.mode_" + mode + "_aide"); l.append(r, document.createTextNode(trad("mods.mode_" + mode))); c.appendChild(l);
+    }
+    b.onclick = () => ouvrirModeles(t, c.querySelector("input:checked").value);
+    box.appendChild(c);
+  }
+}
+async function ouvrirModeles(type, mode) {
+  choixMod = { type, mode, catalogue: await (await fetch("/app/mods/catalogue?type=" + type)).json(), choisi: null };
+  const sel = $("categorieModeles"); sel.innerHTML = "";
+  option(sel, "", trad("atelier.toutes_categories")); choixMod.catalogue.categories.forEach(c => option(sel, c.cle, c.nom));
+  sel.style.display = choixMod.catalogue.categories.length ? "" : "none";
+  $("rechercheModeles").value = "";
+  $("titreModeles").textContent = trad("mods.titre_" + mode + "." + type);
+  afficherEcran("modeles"); dessinerModeles();
+  setTimeout(() => $("rechercheModeles").focus(), 0);
+}
+function dessinerModeles() {
+  const grid = $("grilleModeles"), word = $("rechercheModeles").value.trim().toLowerCase(), c = $("categorieModeles").value;
+  grid.innerHTML = ""; grid.scrollTop = 0;
+  let n = 0;
+  for (const o of choixMod.catalogue.elements) {
+    if ((c && o.categorie !== c) || (word && !o.nom.toLowerCase().includes(word) && !o.code.includes(word))) continue;
+    const t = elMod("div", "objet" + (choixMod.choisi === o ? " choisi" : "")); t.title = o.nom + " (" + o.code + ")";
+    const im = elMod("div", "image" + (o.vignette ? "" : " sans"));
+    if (o.vignette) im.style.backgroundImage = "url('" + o.vignette + "')"; else im.textContent = o.nom;
+    t.append(im, elMod("div", "nom", o.nom), elMod("div", "code", o.code));
+    if (o.remplace) t.appendChild(elMod("div", "remplace", trad("mods.remplace_par", { mod: nomDuMod(o.remplace) })));
+    t.onclick = () => { choixMod.choisi = o; grid.querySelectorAll(".choisi").forEach(x => x.classList.remove("choisi")); t.classList.add("choisi"); majChoixModele(); };
+    t.ondblclick = () => $("suivantModele").click();
+    // Sans vignette : photographiee une fois par la vue cachee (comme les objets des mods), puis gardee par le serveur.
+    grid.appendChild(t); n++;
+    Vignettes.demander(o, o.sorte === "costumes" ? { genre: o.genre, tenue: { costume: o.fichier }, cadre: "pied" } : o.sorte === "coiffures" ? { genre: o.genre, tenue: { coiffure: o.fichier }, cadre: "tete" } : { mesh: o.fichier }, im);
+  }
+  $("sousModeles").textContent = trad("mods.nb_modeles", { n }) + " · " + trad("mods.sous_" + choixMod.mode);
+  majChoixModele();
+}
+const nomDuMod = d => ((modsEtat.mods || []).find(m => m.dossier === d) || {}).nom || d;
+function majChoixModele() {
+  const o = choixMod.choisi;
+  $("choixModele").textContent = o ? o.nom + " (" + o.code + ")" : "";
+  $("suivantModele").disabled = !o;
+}
+$("rechercheModeles").oninput = dessinerModeles;
+$("categorieModeles").onchange = dessinerModeles;
+$("quitterModeles").onclick = () => afficherEcran("mods");
+$("suivantModele").onclick = () => { if (choixMod.choisi) ouvrirFicheMod(); };
+// Fiche de creation : mod de destination, nom et code (Nouveau) ou contenu (Remplacement), puis Creer (/app/mods/fabriquer).
+// Le code propose suit la regle du serveur (mods.code_nouveau) ; le serveur reste celui qui decide.
+const PREFIXES_NOUVEAU = { objet: "p_", animal: "p_", decor: "set_", coiffure: "hair_", accessoire: "acc_" };
+function codeNouveau(type, base, texte) {
+  let t = String(texte || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  const pre = type === "costume" ? (/^[mfg]_/.test(base) ? base.slice(0, 2) : "g_") : type === "accessoire" && /^(hat|headdress)_/.test(base) ? "hat_" : PREFIXES_NOUVEAU[type] || "";
+  if (t.startsWith(pre)) t = t.slice(pre.length);
+  return t ? (pre + t).slice(0, 24).replace(/_+$/, "") : "";
+}
+let codeTouche = false;
+function ouvrirFicheMod() {
+  const o = choixMod.choisi, nouveau = choixMod.mode === "nouveau", f = $("ficheMod");
+  $("ficheModTitre").textContent = trad("mods.titre_" + choixMod.mode + "." + choixMod.type);
+  $("ficheModBase").textContent = trad(nouveau ? "mods.fiche_depart" : "mods.fiche_remplace", { nom: o.nom, code: o.code });
+  $("ficheModImage").style.backgroundImage = o.vignette ? "url('" + o.vignette + "')" : "";
+  const sel = $("ficheModMod"); sel.innerHTML = "";
+  option(sel, "", trad("mods.fiche_nouveau_mod"));
+  for (const m of modsEtat.mods) option(sel, m.dossier, m.nom);
+  sel.value = modsEtat.mods.some(m => m.dossier === $("modCible").value) ? $("modCible").value : "";
+  $("ficheModNomMod").value = nouveau ? o.nom : trad("mods.fiche_nom_mod_defaut", { nom: o.nom });
+  $("ficheNouveau").style.display = nouveau ? "" : "none";
+  $("ficheRemplacement").style.display = nouveau ? "none" : "";
+  $("lignePng").style.display = ["costume", "decor"].includes(choixMod.type) ? "none" : "";
+  $("ficheModNomFr").value = $("ficheModNomEn").value = nouveau ? trad("mods.fiche_nom_defaut", { nom: o.nom }) : "";
+  codeTouche = false; $("ficheModCode").value = codeNouveau(choixMod.type, o.code, $("ficheModNomFr").value);
+  f.querySelector("input[name=ficheContenu][value=modele]").checked = true;
+  $("ficheModErreur").textContent = "";
+  majFicheMod();
+  f.showModal();
+  setTimeout(() => (nouveau ? $("ficheModNomFr") : sel).focus(), 0);
+}
+function majFicheMod() {
+  const nouveau = choixMod.mode === "nouveau", code = $("ficheModCode").value.trim(), textures = !nouveau && document.querySelector("input[name=ficheContenu]:checked").value === "textures";
+  $("ligneNouveauMod").style.display = $("ficheModMod").value ? "none" : "";
+  $("ficheModFichiers").textContent = code ? trad($("ficheModPng").checked && !["costume", "decor"].includes(choixMod.type) ? "mods.fiche_fichiers_png" : "mods.fiche_fichiers", { code }) : "";
+  $("ficheModRappel").textContent = trad(nouveau ? "mods.fiche_rappel_nouveau" : textures ? "mods.fiche_rappel_textures" : "mods.fiche_rappel_remplacement", { nom: choixMod.choisi.nom });
+}
+$("ficheModNomFr").oninput = () => { if (!codeTouche) $("ficheModCode").value = codeNouveau(choixMod.type, choixMod.choisi.code, $("ficheModNomFr").value); majFicheMod(); };
+$("ficheModCode").oninput = () => { codeTouche = true; majFicheMod(); };
+$("ficheModCode").onchange = () => { $("ficheModCode").value = codeNouveau(choixMod.type, choixMod.choisi.code, $("ficheModCode").value); majFicheMod(); };
+$("ficheModMod").onchange = majFicheMod; $("ficheModPng").onchange = majFicheMod;
+document.querySelectorAll("input[name=ficheContenu]").forEach(r => r.onchange = majFicheMod);
+$("ficheModAnnuler").onclick = () => $("ficheMod").close();
+$("ficheModCreer").onclick = async () => {
+  const o = choixMod.choisi, nouveau = choixMod.mode === "nouveau", b = $("ficheModCreer");
+  const nom = {}; if ($("ficheModNomFr").value.trim()) nom.fr = $("ficheModNomFr").value.trim(); if ($("ficheModNomEn").value.trim()) nom.en = $("ficheModNomEn").value.trim();
+  b.disabled = true; $("ficheModErreur").textContent = trad("mods.fiche_en_cours");
+  let r;
+  try {
+    r = await post("/app/mods/fabriquer", { type: choixMod.type, mode: choixMod.mode, fichier: o.fichier, base: o.base, categorie: o.categorie,
+      dossier: $("ficheModMod").value, nouveau_mod: $("ficheModNomMod").value.trim(), code: $("ficheModCode").value.trim(), nom: nouveau ? nom : null,
+      contenu: nouveau ? "modele" : document.querySelector("input[name=ficheContenu]:checked").value, png: $("ficheModPng").checked });
+  } catch (err) { r = { erreur: String(err) }; }
+  b.disabled = false;
+  if (r.erreur) { $("ficheModErreur").textContent = r.erreur; return; }
+  $("ficheMod").close();
+  afficherEcran("mods");
+  const fab = r.fabrique;
+  modsRecus(r, trad("mods.fab_fait", { nom: nouveau ? (nom.fr || nom.en || fab.code) : o.nom, mod: nomDuMod(fab.dossier), fichier: fab.fichiers[0], n: fab.fichiers.length }));
+  $("modCible").value = fab.dossier; modsOuverts.add(fab.dossier); dessinerMods();
+};
+// Contenu d'un mod : une vignette par element (12 au plus, puis "+ n autres").
+// Liste des mods (2026-12-21) : rangee par type en sections repliables (reglage garde dans localStorage), une ligne par
+// mod. Type du mod = type de ses elements (les textures ne comptent que si le mod n'a qu'elles) ; plusieurs types ou aucun :
+// section Autres. L'ordre de priorite (le mod le plus haut l'emporte) se regle en glissant un mod dans sa section.
+const SECTIONS_MODS = ["decor", "objet", "animal", "costume", "coiffure", "accessoire", "texture", "autres"];
+function sectionDuMod(m) {
+  const types = new Set((m.elements || []).map(e => e.type));
+  if (types.size > 1) types.delete("texture");
+  return types.size === 1 ? [...types][0] : "autres";
+}
+const sectionsFermees = new Set(JSON.parse(localStorage.getItem("modsSectionsFermees") || "[]"));
+const ICONES_MODS = { ajouter: '<path d="M12 5v14M5 12h14"/>', fichiers: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  dossier: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/>',
+  supprimer: '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>' };
+function boutonIcone(nom, titre) {
+  const b = elMod("button", "icone " + nom); b.title = titre; b.setAttribute("aria-label", titre);
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONES_MODS[nom] + "</svg>";
+  return b;
+}
+const MAX_ELEMENTS = 10;
+function dessinerElements(m) {
+  const box = elMod("div", "elementsMod");
+  // apercu.png du mod (son image, s'il en a une) en premier.
+  if (m.apercu) { const a = elMod("div", "elementMod"); a.style.backgroundImage = "url('/app/mods/apercu?dossier=" + encodeURIComponent(m.dossier) + "&t=" + Date.now() + "')"; a.title = m.nom; box.appendChild(a); }
+  for (const e of m.elements.slice(0, MAX_ELEMENTS)) {
+    const t = elMod("div", "elementMod " + e.mode + (e.battu_par ? " battu" : ""));
+    t.title = [e.nom || e.code, trad("mods.type." + e.type) + " · " + trad("mods.mode_" + e.mode), e.fichier, e.textures && trad("mods.textures_jointes", { n: e.textures }),
+               e.remplace && trad("mods.remplace_modele", { nom: e.remplace }), e.battu_par && trad("mods.battu_par", { mod: nomDuMod(e.battu_par) })].filter(Boolean).join("\n");
+    if (e.vignette) t.style.backgroundImage = "url('" + e.vignette + "')"; else t.textContent = e.code;
+    Vignettes.demander(e, { mesh: e.dessin }, t);
+    box.appendChild(t);
+  }
+  if (m.elements.length > MAX_ELEMENTS) box.appendChild(elMod("div", "reste", trad("mods.elements_reste", { n: m.elements.length - MAX_ELEMENTS })));
+  return box;
+}
+async function supprimerMod(m) {
+  if (await demander(trad("mods.supprimer_titre", { nom: m.nom }), trad("mods.supprimer_texte"),
+                     [{ cle: "oui", texte: trad("mods.supprimer_oui"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]) !== "oui") return;
+  const r = await post("/app/mods/supprimer", { dossier: m.dossier });
+  if (modsRecus(r, trad("mods.supprime", { nom: m.nom }))) modsOuverts.delete(m.dossier);
+}
+let sectionGlissee = null;
+function dessinerMods() {
+  dessinerTypesMods();
+  const liste = $("listeMods"); liste.innerHTML = "";
+  $("sousMods").textContent = trad("mods.sous", { dossier: modsEtat.dossier });
+  const cible = $("modCible"), avant = cible.value; cible.innerHTML = "";
+  for (const m of modsEtat.mods) option(cible, m.dossier, m.nom);
+  if ([...cible.options].some(o => o.value === avant)) cible.value = avant;
+  $("copieMods").classList.toggle("sansMod", !modsEtat.mods.length);
+  $("aideCopie").textContent = trad(modsEtat.mods.length ? "mods.copier_aide" : "mods.copier_sans_mod");
+  if (!modsEtat.mods.length) {
+    const v = elMod("div"); v.id = "modsVide"; v.textContent = trad("mods.vide", { dossier: modsEtat.dossier }); v.style.whiteSpace = "pre-line";
+    liste.appendChild(v); return;
+  }
+  const inactifs = () => modsEtat.mods.filter(m => !m.actif).map(m => m.dossier);
+  const corps = {};
+  for (const s of SECTIONS_MODS) {
+    const membres = modsEtat.mods.filter(m => sectionDuMod(m) === s);
+    if (!membres.length) continue;
+    const sec = elMod("section", "sectionMods" + (sectionsFermees.has(s) ? " fermee" : "")), titre = elMod("button", "titreSection");
+    titre.append(elMod("span", "fleche", "▾"), elMod("span", "", trad("mods.section." + s)), elMod("span", "nb", "(" + membres.length + ")"));
+    titre.onclick = () => { sectionsFermees.has(s) ? sectionsFermees.delete(s) : sectionsFermees.add(s); sec.classList.toggle("fermee", sectionsFermees.has(s));
+                            localStorage.setItem("modsSectionsFermees", JSON.stringify([...sectionsFermees])); };
+    corps[s] = elMod("div", "corpsSection");
+    sec.append(titre, corps[s]); liste.appendChild(sec);
+  }
+  for (const m of modsEtat.mods) {
+    const section = sectionDuMod(m), boite = corps[section];
+    const r = elMod("div", "mod" + (m.actif ? "" : " eteint")); r.dataset.dossier = m.dossier;
+    const prise = elMod("span", "prise", "≡"); prise.title = trad("mods.glisser");
+    const caseA = Object.assign(document.createElement("input"), { type: "checkbox", checked: m.actif, title: trad("mods.activer") });
+    caseA.onchange = () => reglerMods(modsEtat.mods.map(x => x.dossier), caseA.checked ? inactifs().filter(d => d !== m.dossier) : [...inactifs(), m.dossier]);
+    const txt = elMod("div"), nom = elMod("div", "nom", m.nom);
+    nom.title = m.nom;
+    if (m.version || m.auteur) nom.appendChild(elMod("small", "", [m.version && "v" + m.version.replace(/^v/i, ""), m.auteur && trad("mods.par", { auteur: m.auteur })].filter(Boolean).join(" · ")));
+    const bilan = elMod("div", "bilan", trad("mods.bilan", { r: m.remplacements, a: m.ajouts }) + (m.battus ? " · " + trad("mods.battus", { n: m.battus }) : ""));
+    bilan.title = bilan.textContent;
+    txt.append(nom, bilan);
+    const boutons = elMod("div", "boutons");
+    // Ajouter un element : le bloc Creer s'en servira comme mod de destination.
+    const ajouter = boutonIcone("ajouter", trad("mods.ajouter_element"));
+    ajouter.onclick = () => {
+      $("modCible").value = m.dossier; modsMessage(trad("mods.ajouter_aide", { mod: m.nom }));
+      const c = $("copieMods"); c.classList.add("cible"); setTimeout(() => c.classList.remove("cible"), 1600);
+    };
+    const voir = boutonIcone("fichiers", trad(modsOuverts.has(m.dossier) ? "mods.fichiers_cacher" : "mods.fichiers", { n: m.fichiers.length }));
+    voir.classList.toggle("actif", modsOuverts.has(m.dossier));
+    voir.onclick = () => { modsOuverts.has(m.dossier) ? modsOuverts.delete(m.dossier) : modsOuverts.add(m.dossier); dessinerMods(); };
+    const dossier = boutonIcone("dossier", trad("mods.dossier_mod"));
+    dossier.onclick = () => post("/app/mods/ouvrir", { dossier: m.dossier }).then(x => x.erreur && modsMessage(x.erreur, true));
+    const sup = boutonIcone("supprimer", trad("mods.supprimer"));
+    sup.onclick = () => supprimerMod(m);
+    boutons.append(ajouter, voir, dossier, sup);
+    r.append(prise, caseA, txt, dessinerElements(m), boutons);
+    const notes = [m.description && elMod("div", "desc", m.description), m.erreur && elMod("div", "alerte", trad("mods.erreur_json", { erreur: m.erreur[1] })),
+                   ...m.avis.map(a => elMod("div", "alerte", avisMod(a)))].filter(Boolean);
+    if (notes.length) { const n = elMod("div", "notesMod"); n.append(...notes); r.appendChild(n); }
+    if (modsOuverts.has(m.dossier)) {
+      const f = elMod("div", "fichiersMod");
+      if (!m.fichiers.length) f.appendChild(elMod("div", "note", trad("mods.aucun_fichier")));
+      for (const x of m.fichiers) {
+        const l = elMod("div", "fichierMod");
+        // Modele 3D qui remplace un .msh du jeu de meme nom (phase 3) : "remplace p_chair.msh".
+        l.append(elMod("code", "", x.nom), elMod("span", "sorte", x.usage && x.sorte === "ajout" ? trad("mods.usage_" + x.usage) : x.remplace && x.remplace !== x.nom ? trad("mods.remplace_modele", { nom: x.remplace }) : trad(x.sorte === "remplace" ? "mods.remplace" : "mods.ajout")));
+        const notes = [x.fichier !== x.nom ? x.fichier : "", x.battu_par ? trad("mods.battu_par", { mod: (modsEtat.mods.find(y => y.dossier === x.battu_par) || { nom: x.battu_par }).nom }) : "", ...x.avis.map(avisMod)].filter(Boolean);
+        l.appendChild(elMod("span", "note" + (x.battu_par || x.avis.length ? " alerte" : ""), notes.join(" · ")));
+        f.appendChild(l);
+      }
+      r.appendChild(f);
+    }
+    // Ordre : on prend la poignee et on lache sur un autre mod de la meme section (au-dessus ou au-dessous de sa moitie).
+    prise.onmousedown = () => { r.draggable = true; };
+    r.ondragstart = e => { e.dataTransfer.setData("text/mod", m.dossier); e.dataTransfer.effectAllowed = "move"; sectionGlissee = section; };
+    r.ondragend = () => { r.draggable = false; sectionGlissee = null; liste.querySelectorAll(".mod").forEach(x => x.classList.remove("dessus", "dessous")); };
+    r.ondragover = e => { if (!e.dataTransfer.types.includes("text/mod") || sectionGlissee !== section) return; e.preventDefault(); const b = r.getBoundingClientRect(), haut = e.clientY < b.top + b.height / 2;
+      liste.querySelectorAll(".mod").forEach(x => x.classList.remove("dessus", "dessous")); r.classList.add(haut ? "dessus" : "dessous"); };
+    r.ondrop = e => {
+      const d = e.dataTransfer.getData("text/mod"); if (!d || sectionGlissee !== section) return; e.preventDefault(); e.stopPropagation();
+      const b = r.getBoundingClientRect(), haut = e.clientY < b.top + b.height / 2;
+      if (d === m.dossier) return r.ondragend();
+      const ordre = modsEtat.mods.map(x => x.dossier).filter(x => x !== d);
+      ordre.splice(ordre.indexOf(m.dossier) + (haut ? 0 : 1), 0, d);
+      reglerMods(ordre, inactifs());
+    };
+    boite.appendChild(r);
+  }
+}
+$("ouvrirMods").onclick = ouvrirMods;
+$("quitterMods").onclick = async () => {
+  afficherEcran(ecranAvantMods || "principal");
+  if (modsTouches) {
+    modsTouches = false; refreshView(true);
+    // Ajouts des mods (objets, decors, costumes, animaux des scenes) : listes relues.
+    objetsCat = null; relookCat = null;
+    try { cat = await (await fetch("/app/catalogue")).json(); } catch (err) { /* garde l'ancienne liste */ }
+  }
+};
+$("modRecharger").onclick = () => post("/app/mods/recharger", {}).then(r => modsRecus(r, trad("mods.recharge")));
+$("modDossier").onclick = () => post("/app/mods/ouvrir", {}).then(x => x.erreur && modsMessage(x.erreur, true));
+$("modNouveau").onclick = async () => {
+  if (await demander(trad("mods.nouveau_titre"), trad("mods.nouveau_texte"), [{ cle: "oui", texte: trad("mods.creer") }, { cle: "annuler", texte: trad("projet.annuler") }], trad("mods.nom_defaut")) !== "oui") return;
+  const r = await post("/app/mods/creer", { nom: $("boiteSaisie").value.trim() });
+  if (modsRecus(r, trad("mods.cree", { nom: r.cree }))) $("modCible").value = r.cree;
+};
+// Installer : bouton (choix de fichiers) ou zip lache sur l'ecran.
+async function installerMods(fichiers) {
+  for (const f of fichiers) {
+    if (!/\.zip$/i.test(f.name)) { modsMessage(trad("mods.pas_zip", { nom: f.name }), true); continue; }
+    modsMessage(trad("mods.installation", { nom: f.name }));
+    const donnees = await new Promise((ok, ko) => { const lr = new FileReader(); lr.onload = () => ok(lr.result); lr.onerror = ko; lr.readAsDataURL(f); });
+    const r = await post("/app/mods/installer", { nom: f.name, donnees });
+    if (!modsRecus(r, trad("mods.installe", { nom: r.cree }))) break;
+  }
+}
+$("modInstaller").onclick = () => $("modZip").click();
+$("modZip").onchange = e => { installerMods([...e.target.files]); e.target.value = ""; };
+$("ecranMods").ondragover = e => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); $("ecranMods").classList.add("depot"); };
+$("ecranMods").ondragleave = e => { if (e.target === $("ecranMods") || !$("ecranMods").contains(e.relatedTarget)) $("ecranMods").classList.remove("depot"); };
+$("ecranMods").ondrop = e => { $("ecranMods").classList.remove("depot"); if (!e.dataTransfer.files.length) return; e.preventDefault(); installerMods([...e.dataTransfer.files]); };
+// Export .glb (phase 2) : quelques secondes pour un animal et ses animations.
+async function exporterGlb(nom, bouton) {
+  const mod = $("modCible").selectedOptions[0]; if (!mod) return;
+  document.querySelectorAll("#modResultats button").forEach(b => { b.disabled = true; });
+  modsMessage(trad("mods.export_en_cours", { nom }));
+  try {
+    const r = await post("/app/mods/exporter", { nom, dossier: mod.value }), b = r.bilan || {};
+    const details = [trad("mods.nb_triangles", { n: b.triangles || 0 }), trad("mods.nb_textures", { n: b.textures || 0 })];
+    if (b.os) details.push(trad("mods.nb_os", { n: b.os }));
+    if (b.animations) details.push(trad("mods.nb_animations", { n: b.animations }));
+    if (b.formes) details.push(trad("mods.nb_formes", { n: b.formes }));
+    modsRecus(r, trad("mods.exporte", { nom: r.exporte, mod: mod.textContent, taille: ((b.taille || 0) / 1e6).toFixed(1), details: details.join(", ") }));
+  } finally { document.querySelectorAll("#modResultats button").forEach(b => { b.disabled = false; }); }
+}
+// Modifier, depuis les objets, les decors ou les costumes : ecran Mods, fichier cherche (un mod est cree s'il n'y en a aucun).
+async function modifierDansMod(fichier, nom) {
+  await ouvrirMods();
+  if (!modsEtat.mods.length) { const r = await post("/app/mods/creer", { nom: trad("mods.nom_defaut") }); if (!modsRecus(r)) return; $("modCible").value = r.cree; }
+  $("avanceMods").open = true; $("modRecherche").value = fichier; await chercherFichiersJeu();
+  modsMessage(trad("mods.modifier_aide", { nom: nom || fichier, mod: $("modCible").selectedOptions[0].textContent }));
+}
+function boutonModifier(t, fichier, nom) {
+  const b = elMod("button", "modifierJeu", trad("mods.modifier")); b.title = trad("mods.modifier_titre", { nom: nom || fichier });
+  b.onpointerdown = e => e.stopPropagation();
+  b.onclick = e => { e.stopPropagation(); modifierDansMod(fichier, nom); };
+  t.appendChild(b);
+}
+// Prendre un fichier du jeu : recherche par nom ; une texture part en PNG, un modele montre ses textures.
+let rechercheModsT = null;
+$("modRecherche").oninput = () => { clearTimeout(rechercheModsT); rechercheModsT = setTimeout(chercherFichiersJeu, 250); };
+async function chercherFichiersJeu() {
+  const texte = $("modRecherche").value.trim(), out = $("modResultats");
+  if (texte.length < 2) { out.innerHTML = ""; return; }
+  const liste = await (await fetch("/app/mods/chercher?texte=" + encodeURIComponent(texte))).json();
+  if ($("modRecherche").value.trim() !== texte) return;
+  out.innerHTML = "";
+  if (!liste.length) out.appendChild(elMod("div", "note", trad("mods.rien_trouve")));
+  const ligne = nom => {
+    const l = elMod("div", "trouve"), im = new Image();
+    if (/\.dds$/.test(nom)) { im.src = "/app/vignette?nom=" + encodeURIComponent(nom); im.onerror = () => { im.style.visibility = "hidden"; }; } else im.style.visibility = "hidden";
+    const b = elMod("button", "", trad(/\.dds$/.test(nom) ? "mods.copier_png" : "mods.copier"));
+    b.title = trad("mods.copier_aide_bouton", { mod: $("modCible").selectedOptions[0] ? $("modCible").selectedOptions[0].textContent : "" });
+    b.onclick = async () => {
+      const r = await post("/app/mods/copier", { nom, dossier: $("modCible").value });
+      modsRecus(r, trad("mods.copie_faite", { nom: r.copie, mod: $("modCible").selectedOptions[0].textContent }));
+    };
+    l.append(im, elMod("code", "", nom), b);
+    return l;
+  };
+  for (const x of liste) {
+    const l = ligne(x.nom);
+    // Modele exportable en .glb (objet, animal, decor, costume) : bouton a cote de Copier.
+    if (x.glb) {
+      const b = elMod("button", "principal", trad("mods.exporter_glb")); b.title = trad("mods.glb_" + x.glb);
+      b.onclick = () => exporterGlb(x.nom, b);
+      const boutons = elMod("div"); boutons.style.cssText = "display:grid;gap:3px";
+      boutons.append(b, l.querySelector("button")); l.appendChild(boutons);
+    }
+    if (x.textures.length) { const t = elMod("div", "textures"); x.textures.forEach(n => t.appendChild(ligne(n))); l.appendChild(t); }
+    out.appendChild(l);
+  }
+}
+// Tete d'un figurant (2026-12-18) : ecran de portraits (stars du StarMaker d'abord, puis les tetes du jeu, <tete>_h.dds),
+// recherche et categorie (Stars, ou sexe et origine du libelle « Femme – Europeenne – ... »). Clic : la tete du figurant.
+let tetesPour = null;
+const etoile = t => !!t.star;
+const categorieTete = t => t.nom.split(" – ").slice(0, 2).join(" – ");
+// Libelle court : nom de la star, ou la fin du libelle du jeu (« lady 7 ») ; la categorie va dessous.
+const nomCourt = t => etoile(t) ? t.nom.split(" – ").slice(1).join(" – ") : t.nom.split(" – ").slice(2).join(" – ") || t.nom;
+const nomTete = tete => { const t = cat.tetes.find(x => x.valeur === tete); return t ? (etoile(t) ? nomCourt(t) : t.nom) : nomActeur(tete); };
+function ouvrirTetes(index, nomRole) {
+  tetesPour = index;
+  const sel = $("categorieTetes"); sel.innerHTML = "";
+  option(sel, "", trad("atelier.toutes_categories"));
+  if (cat.tetes.some(etoile)) option(sel, "*", trad("atelier.stars"));
+  [...new Set(cat.tetes.filter(t => t.valeur && !etoile(t)).map(categorieTete))].forEach(c => option(sel, c, c));
+  $("rechercheTetes").value = "";
+  $("titreTetes").textContent = trad("atelier.choisir_tete", { role: nomRole });
+  afficherEcran("tetes"); dessinerTetes();
+  const cur = $("grilleTetes").querySelector(".actuel"); if (cur) cur.scrollIntoView({ block: "center" });
+  setTimeout(() => $("rechercheTetes").focus(), 0);
+}
+function dessinerTetes() {
+  const grid = $("grilleTetes"), word = $("rechercheTetes").value.trim().toLowerCase(), c = $("categorieTetes").value;
+  const a = (current().acteurs || [])[tetesPour] || {};
+  grid.innerHTML = ""; grid.scrollTop = 0;
+  let n = 0;
+  for (const t of cat.tetes) {
+    if (!t.valeur || (c === "*" ? !etoile(t) : c && (etoile(t) || categorieTete(t) !== c)) || (word && !t.nom.toLowerCase().includes(word))) continue;
+    const tile = document.createElement("div"); tile.className = "star" + (t.valeur === a.tete ? " actuel" : "");
+    const im = document.createElement("div"); im.className = "image vide"; im.title = t.nom;
+    portrait(im, t.valeur);
+    tile.append(im, Object.assign(document.createElement("div"), { className: "nom", textContent: nomCourt(t) }),
+                Object.assign(document.createElement("div"), { className: "infos", textContent: etoile(t) ? trad("atelier.stars") : categorieTete(t) }));
+    im.onclick = async () => {
+      const i = tetesPour; tetesPour = null; afficherEcran("principal");
+      if (t.valeur !== a.tete) await change({ action: "acteur", role: i, cle: "tete", valeur: t.valeur });
+    };
+    grid.appendChild(tile); n++;
+  }
+  $("sousTetes").textContent = trad("atelier.nb_tetes", { n });
+}
+$("rechercheTetes").oninput = dessinerTetes;
+$("categorieTetes").onchange = dessinerTetes;
+$("quitterTetes").onclick = () => { tetesPour = null; afficherEcran("principal"); };
+// Ecran des objets (onglet Props, 2026-12-18) : vignettes des p_*.msh (/app/objets : rendus de la vue, categories deduites
+// des noms). Clic : l'objet est pose devant la camera ; glisser : l'ecran s'efface, un fantome de l'objet suit la souris
+// au sol de la vue et l'objet est pose au lacher (hors de la vue ou Echap : rien).
+let objetsCat = null;
+async function ouvrirObjets() {
+  if (!objetsCat) objetsCat = await (await fetch("/app/objets")).json();
+  const sel = $("categorieObjets");
+  if (!sel.options.length) { option(sel, "", trad("atelier.toutes_categories")); objetsCat.categories.forEach(c => option(sel, c.cle, c.nom)); }
+  afficherEcran("objets"); dessinerObjets();
+  setTimeout(() => $("rechercheObjets").focus(), 0);
+}
+function dessinerObjets() {
+  const grid = $("grilleObjets"), word = $("rechercheObjets").value.trim().toLowerCase(), c = $("categorieObjets").value;
+  grid.innerHTML = ""; grid.scrollTop = 0;
+  let n = 0;
+  for (const o of objetsCat.objets) {
+    if ((c && o.categorie !== c) || (word && !o.nom.toLowerCase().includes(word) && !o.code.includes(word))) continue;
+    const t = document.createElement("div"); t.className = "objet"; t.title = o.nom + " (" + o.code + ")";
+    const im = document.createElement("div"); im.className = "image" + (o.vignette ? "" : " sans");
+    if (o.vignette) im.style.backgroundImage = "url('" + o.vignette + "')"; else im.textContent = o.nom;
+    t.append(im, Object.assign(document.createElement("div"), { className: "nom", textContent: o.nom }),
+             Object.assign(document.createElement("div"), { className: "code", textContent: o.code }));
+    t.onpointerdown = e => glisserObjet(e, o);
+    // Objet ajoute par un mod : deja dans son mod, rien a copier du jeu.
+    if (!o.mod) boutonModifier(t, o.mesh, o.nom);
+    grid.appendChild(t); n++;
+    Vignettes.demander(o, { mesh: o.mesh }, im);
+  }
+  $("sousObjets").textContent = trad("objets.nb", { n }) + " · " + trad("objets.aide");
+}
+function glisserObjet(e, o) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const x0 = e.clientX, y0 = e.clientY, voile = document.createElement("div"); voile.id = "voileObjet";
+  const img = new Image(); img.src = o.vignette || ""; img.alt = ""; img.style.display = "none";
+  voile.appendChild(img); document.body.appendChild(voile);
+  let parti = false;
+  const vue = () => { try { return $("vue").contentWindow; } catch (err) { return null; } };
+  const ici = ev => { const r = $("vue").getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  let fini = false;
+  const fin = () => { if (fini) return; fini = true; voile.remove(); removeEventListener("keydown", echap, true); };
+  const abandon = () => { if (fini) return; fin(); const w = vue(); if (w && w.apercuObjet) w.apercuObjet(null); };
+  const echap = ev => { if (ev.key === "Escape") { ev.stopPropagation(); abandon(); } };
+  addEventListener("keydown", echap, true);
+  // Le voile couvre toute la fenetre : il ne doit jamais rester (il bloquerait tous les clics). Capture du pointeur (le
+  // relachement arrive meme hors de la fenetre), glisser annule par le systeme, bouton deja relache sans relachement recu.
+  try { voile.setPointerCapture(e.pointerId); } catch (err) { /* pointeur deja relache */ }
+  voile.onpointercancel = abandon;
+  voile.onlostpointercapture = () => setTimeout(abandon, 0);
+  voile.onpointermove = ev => {
+    if (!(ev.buttons & 1)) return voile.onpointerup(ev);
+    if (!parti && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 6) { parti = true; afficherEcran("principal"); if (o.vignette) img.style.display = ""; }
+    if (!parti) return;
+    img.style.left = ev.clientX + "px"; img.style.top = ev.clientY + "px";
+    const w = vue(), sur = !!(w && w.apercuObjet && w.apercuObjet(o.mesh, ...ici(ev)));
+    img.style.opacity = sur ? "0.3" : "1";
+  };
+  voile.onpointerup = ev => {
+    if (fini) return;
+    fin();
+    const w = vue(); if (!w || !w.ajouterObjet) return;
+    if (!parti) { afficherEcran("principal"); w.ajouterObjet(o.mesh); }
+    else if (!w.poserObjet(o.mesh, ...ici(ev))) w.apercuObjet(null);
+  };
+}
+$("rechercheObjets").oninput = dessinerObjets;
+$("categorieObjets").onchange = dessinerObjets;
+$("quitterObjets").onclick = () => afficherEcran("principal");
+window.addEventListener("message", e => { if (e.data && e.data.machinima === "objets") ouvrirObjets(); });
+$("banc").onclick = () => ouvrirOutil("banc", "/montage?integre=1");
+
+// ----- Machinimax phase 2 : module Decor / Scene (a gauche) et ecrans de choix -----
+// Choisir un decor oblige a choisir ensuite une de ses scenes ; la case Scene change la scene sans changer de decor.
+// Modes : "ajouter" (nouvelle scene apres la scene ouverte, ou premiere scene d'un film vide), "decor" (decor et scene de
+// la scene ouverte), "scene" (scene de la scene ouverte, meme decor).
+const nomDecor = d => d.nom.replace(/\s+\([^)]*\)\s*$/, "");
+const imageJeu = nom => "/app/vignette?nom=" + encodeURIComponent(nom);
+// Nouveaux decors des mods (phase 3 du modding) : meme cle que le decor du jeu dont ils jouent les scenes, plus decor_mod.
+const decorDe = s => s && (cat.decors.find(x => x.cle === s.decor && (x.decor_mod || null) === (s.decor_mod || null)) || cat.decors.find(x => x.cle === s.decor && !x.decor_mod));
+const imageDecor = d => d.decor_mod ? (d.vignette_url || "/interface?nom=none.png") : imageJeu(d.vignette);
+const duree = s => (Number(s) || 0).toLocaleString(LANGUE.code, { maximumFractionDigits: 1 }) + " s";
+let choix = { mode: "ajouter", decor: null };
+function dessinerModule() {
+  const s = vide() ? null : current(), d = s && decorDe(s), x = s ? info(s) : null;
+  document.body.classList.toggle("filmVide", !s);
+  $("choixDecor").classList.toggle("vide", !s);
+  $("imageDecor").src = s && d ? imageDecor(d) : "/interface?nom=plus.png";
+  $("legendeDecor").textContent = s && d ? nomDecor(d) : "";
+  $("choixDecor").title = trad(s ? "choix.decor_changer" : "choix.decor_choisir");
+  // Sans decor, la case Scene est rayee et ne s'ouvre pas.
+  $("choixScene").disabled = !s;
+  const mienne = s && s.creee ? creees.find(c => c.uid === s.creation.uid) : null;
+  $("imageScene").src = !s ? "/interface?nom=none.png" : s.creee ? (mienne ? imageCreee(mienne) : d ? imageDecor(d) : "") : imageJeu(x.vignette || "");
+  $("actionsCreee").hidden = !(s && s.creee);
+  $("majCreee").hidden = !(s && s.creee && (film.perimees || []).includes(film.courante));
+  $("legendeScene").textContent = s ? (x.titre || s.scene) : "";
+  $("choixScene").title = trad(s ? "choix.scene_changer" : "choix.scene_avant");
+  // Film vide : rien a monter, exporter ni creer dans le jeu ; seul l'onglet Distribution a un sens.
+  for (const id of ["banc", "exporterScene", "exporterFilm", "supprimerScene"]) $(id).disabled = !s;
+  if (!s && document.body.dataset.onglet !== "distribution") chooseTab("distribution");
+  document.querySelectorAll("#ongletsInspecteur button").forEach(b => b.disabled = !s && b.dataset.onglet !== "distribution");
+}
+function tuileChoix(grid, image, nom, onclick) {
+  const t = document.createElement("div"); t.className = "choix";
+  t.append(Object.assign(document.createElement("img"), { src: image, loading: "lazy", alt: "", draggable: false }),
+           Object.assign(document.createElement("div"), { className: "nom", textContent: nom }));
+  t.onclick = onclick; grid.appendChild(t); return t;
+}
+// Scenes du Scene Creator dans les ecrans de choix : une tuile « Mes scenes » avant les decors, et celles d'un decor avant
+// ses scenes du jeu.
+const imageCreee = c => c.vignette ? "/createur/vignette?nom=" + encodeURIComponent(c.dossier) + "&t=" + c.modifie : (d => d ? imageDecor(d) : "")(decorDe(c));
+async function choisirCreee(c) {
+  cacherFiche(); afficherEcran("principal");
+  if (choix.mode === "ajouter" || vide()) return change({ action: "nouvelle_scene", creee: c.dossier });
+  const s = current();
+  if (!s.creee || s.creation.uid !== c.uid) return change({ action: "creee", dossier: c.dossier });
+}
+function tuileCreee(grid, c) {
+  const d = decorDe(c), t = tuileChoix(grid, imageCreee(c), c.nom, () => choisirCreee(c));
+  t.classList.add("mienne");
+  t.onmouseenter = () => montrerFiche(t, { titre: c.nom, image: imageCreee(c), requis: c.roles, duree: c.duree, description: trad("creat.fiche", { decor: d ? nomDecor(d) : c.decor }) });
+  t.onmouseleave = cacherFiche;
+  if (!vide() && current().creee && current().creation.uid === c.uid) { t.classList.add("actuel"); setTimeout(() => t.scrollIntoView({ block: "nearest" }), 0); }
+}
+async function ouvrirDecors(mode) {
+  await lireCreees();
+  choix.mode = mode; $("rechercheDecors").value = "";
+  afficherEcran("decors"); dessinerDecors();
+  setTimeout(() => $("rechercheDecors").focus(), 0);
+}
+function dessinerDecors() {
+  const grid = $("grilleDecors"), word = $("rechercheDecors").value.trim().toLowerCase(), actuel = vide() ? null : decorDe(current());
+  grid.innerHTML = ""; photosDecors = [];
+  if (creees.length && (!word || trad("creat.mes_scenes").toLowerCase().includes(word)))
+    tuileChoix(grid, imageCreee(creees[0]), trad("creat.mes_scenes_n", { n: creees.length }), () => ouvrirScenes(null)).classList.add("mienne");
+  for (const d of cat.decors) {
+    const nom = nomDecor(d);
+    if (word && !(nom + " " + d.cle + " " + (d.decor_mod || "")).toLowerCase().includes(word)) continue;
+    const t = tuileChoix(grid, imageDecor(d), nom, () => ouvrirScenes(d.cle, d.decor_mod));
+    t.title = nom;
+    if (d.decor_mod) {
+      // Decor de mod : son nom et celui du decor du jeu dont il joue les scenes ; vignette photographiee une fois.
+      t.title = trad("mods.decor_base", { nom, base: nomDecor(cat.decors.find(x => x.cle === d.cle && !x.decor_mod) || d) });
+      if (!d.vignette_url && d.photo) photosDecors.push([d, t]);
+    } else if (/\.dds$/i.test(d.vignette || "")) boutonModifier(t, d.vignette.replace(/\.dds$/i, ".msh"), nom);
+    if (d === actuel) { t.classList.add("actuel"); setTimeout(() => t.scrollIntoView({ block: "nearest" }), 0); }
+  }
+  for (const [d, t] of photosDecors) Vignettes.demander({ photo: d.photo, vignette: null }, { mesh: d.decor_mod + "|apercu" }, t,
+    url => { d.vignette_url = url; t.querySelector("img").src = url; dessinerModule(); });
+}
+let photosDecors = [];
+function ouvrirScenes(decor, decorMod) {
+  choix.decor = decor; choix.decorMod = decorMod || null;
+  // Sans decor : toutes les scenes du Scene Creator.
+  const d = decor && decorDe({ decor, decor_mod: choix.decorMod }), scenes = d ? cat.scenes[d.setid] || [] : [];
+  $("decorScenes").textContent = d ? nomDecor(d) : trad("creat.mes_scenes");
+  $("categorieScenes").hidden = !d;
+  const sel = $("categorieScenes"); sel.innerHTML = ""; option(sel, "", trad("atelier.toutes_categories"));
+  [...new Set(scenes.flatMap(x => x.categories))].sort().forEach(c => option(sel, c, c));
+  $("rechercheScenes").value = "";
+  afficherEcran("scenes"); dessinerScenes();
+  setTimeout(() => $("rechercheScenes").focus(), 0);
+}
+function dessinerScenes() {
+  const d = choix.decor && decorDe({ decor: choix.decor, decor_mod: choix.decorMod }), grid = $("grilleScenes");
+  const word = $("rechercheScenes").value.trim().toLowerCase(), c = $("categorieScenes").value;
+  const actuel = !vide() && !current().creee && current().decor === choix.decor && (current().decor_mod || null) === (choix.decorMod || null) ? current().scene : null;
+  grid.innerHTML = ""; cacherFiche();
+  const miennes = c ? [] : creees.filter(x => (!d || x.decor === choix.decor && (x.decor_mod || null) === (choix.decorMod || null)) && (!word || x.nom.toLowerCase().includes(word)));
+  const rayon = cle => grid.appendChild(Object.assign(document.createElement("h3"), { className: "rayon", textContent: trad(cle) }));
+  if (d && miennes.length) rayon("creat.mes_scenes");
+  miennes.forEach(x => tuileCreee(grid, x));
+  if (!d) return;
+  if (miennes.length) rayon("creat.scenes_du_jeu");
+  for (const x of cat.scenes[d.setid] || []) {
+    if (word && !(x.titre + " " + x.cle).toLowerCase().includes(word)) continue;
+    if (c && !x.categories.includes(c)) continue;
+    const t = tuileChoix(grid, imageJeu(x.vignette), x.titre, () => choisirScene(x.cle));
+    t.onmouseenter = () => montrerFiche(t, x); t.onmouseleave = cacherFiche;
+    if (x.cle === actuel) { t.classList.add("actuel"); setTimeout(() => t.scrollIntoView({ block: "nearest" }), 0); }
+  }
+}
+// Fiche de la scene au survol : vignette, nom, acteurs (roles obligatoires du .ini), duree (runtime), description du jeu.
+function montrerFiche(tile, x) {
+  const f = $("fiche");
+  $("ficheImage").src = x.image || imageJeu(x.vignette); $("ficheNom").textContent = x.titre;
+  $("ficheActeurs").textContent = Math.max(1, x.requis || 0); $("ficheDuree").textContent = duree(x.duree);
+  $("ficheDesc").textContent = x.description || ""; $("ficheDesc").style.display = x.description ? "" : "none";
+  f.style.display = "block";
+  const r = tile.getBoundingClientRect(), w = f.offsetWidth, h = f.offsetHeight;
+  let left = r.right + 18;
+  if (left + w > innerWidth - 8) left = r.left - w - 18;
+  if (left < 8) left = Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2));
+  f.style.left = left + "px";
+  f.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + "px";
+}
+function cacherFiche() { $("fiche").style.display = "none"; }
+async function choisirScene(scene) {
+  cacherFiche();
+  const decor = choix.decor, decor_mod = choix.decorMod || null, s = vide() ? null : current();
+  afficherEcran("principal");
+  if (choix.mode === "ajouter" || !s) return change({ action: "nouvelle_scene", decor, scene, decor_mod });
+  if (!s.creee && s.decor === decor && (s.decor_mod || null) === decor_mod && s.scene === scene) return;
+  if (choix.mode === "scene") return change({ action: "scene", scene });
+  return change({ action: "decor", decor, scene, decor_mod });
+}
+$("choixDecor").onclick = () => ouvrirDecors(vide() ? "ajouter" : "decor");
+$("choixScene").onclick = () => { if (!vide()) lireCreees().then(() => { choix.mode = "scene"; ouvrirScenes(current().decor, current().decor_mod); }); };
+$("rechercheDecors").oninput = dessinerDecors;
+$("rechercheScenes").oninput = dessinerScenes;
+$("categorieScenes").onchange = dessinerScenes;
+$("quitterDecors").onclick = () => afficherEcran("principal");
+$("quitterScenes").onclick = () => { cacherFiche(); afficherEcran("principal"); };
+$("grilleScenes").addEventListener("scroll", cacherFiche);
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (document.body.dataset.ecran === "decors") $("quitterDecors").click();
+  else if (document.body.dataset.ecran === "scenes") $("quitterScenes").click();
+  else if (document.body.dataset.ecran === "stars" && !$("boite").open) $("quitterStars").click();
+  else if (document.body.dataset.ecran === "costumes") $("quitterCostumes").click();
+  else if (document.body.dataset.ecran === "tetes") $("quitterTetes").click();
+  else if (document.body.dataset.ecran === "objets") $("quitterObjets").click();
+  else if (document.body.dataset.ecran === "modeles") $("quitterModeles").click();
+  else if (document.body.dataset.ecran === "relookage" && !$("boite").open && !$("choixTenues").open) {
+    if ($("tiroirRelook").classList.contains("ouvert")) fermerTiroirRelook(); else $("quitterRelook").click();
+  }
+});
+
+// ----- Projets (projets.py) : accueil, nom du film, Nouveau / Ouvrir / Enregistrer / Renommer -----
+let projets = { projets: [], courant: null, modifie: false };
+// Grille vide apres une recherche, bande sans scene : une phrase plutot que rien (CSS :empty).
+for (const id of ["grilleDecors", "grilleScenes", "grilleTetes", "grilleObjets", "grilleModeles", "grilleCostumes"]) if ($(id)) $(id).dataset.vide = trad("visite.rien_trouve");
+$("film").dataset.vide = trad("visite.bande_vide");
+function afficherEcran(nom) {
+  document.body.dataset.ecran = nom;
+  closeMenus();
+  if (nom === "accueil") { dessinerAccueil(); setTimeout(() => $("rechercheProjets").focus(), 0); }
+  if (nom !== "outil") document.querySelectorAll("#ecranOutil iframe").forEach(f => f.classList.remove("actif"));
+}
+// Boite de question (supprimer, enregistrer avant...) : renvoie la cle du bouton choisi (Echap : "annuler"). saisie : texte
+// de depart d'un champ a remplir (nom du costume sauvegarde), lu ensuite dans $("boiteSaisie") ; Entree vaut le 1er bouton.
+function demander(titre, texte, boutons, saisie) {
+  return new Promise(resolve => {
+    const d = $("boite"), champ = $("boiteSaisie");
+    $("boiteTitre").textContent = titre; $("boiteTexte").textContent = texte || "";
+    d.classList.toggle("saisie", saisie !== undefined);
+    champ.value = saisie || "";
+    champ.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("boiteBoutons").firstChild.click(); } };
+    const box = $("boiteBoutons"); box.innerHTML = "";
+    for (const b of boutons) {
+      const el = Object.assign(document.createElement("button"), { textContent: b.texte, className: "grand " + (b.classe || "") });
+      el.onclick = () => { d.close(); resolve(b.cle); };
+      box.appendChild(el);
+    }
+    d.oncancel = e => { e.preventDefault(); d.close(); resolve("annuler"); };
+    d.showModal();
+    if (saisie !== undefined) { champ.focus(); champ.select(); } else if (box.firstChild) box.firstChild.focus();
+  });
+}
+async function lireProjets() { projets = await (await fetch("/app/projets")).json(); return projets; }
+function dessinerAccueil() {
+  const grid = $("grilleProjets"), word = $("rechercheProjets").value.trim().toLowerCase();
+  grid.innerHTML = ""; grid.title = trad("projet.dossier_aide", { dossier: projets.dossier_projets || "" });
+  const tuile = (nom, image, onclick) => {
+    const t = document.createElement("div"); t.className = "projet";
+    const im = document.createElement("div"); im.className = "image" + (image ? "" : " defaut");
+    if (image) im.style.backgroundImage = "url(\"" + image + "\")";
+    t.append(im, Object.assign(document.createElement("div"), { className: "nom", textContent: nom }));
+    t.title = nom; t.onclick = onclick;
+    grid.appendChild(t); return im;
+  };
+  // La tuile Nouveau projet reste toujours la premiere.
+  tuile(trad("projet.nouveau_projet"), null, () => demanderNom("nouveau"));
+  for (const p of projets.projets) {
+    if (word && !p.titre.toLowerCase().includes(word)) continue;
+    const im = tuile(p.titre, p.vignette ? "/app/projets/vignette?dossier=" + encodeURIComponent(p.dossier) + "&t=" + p.modifie : null, () => ouvrirProjet(p.dossier));
+    const x = Object.assign(document.createElement("button"), { className: "croix", title: trad("projet.supprimer_aide") });
+    x.onclick = async e => {
+      e.stopPropagation();
+      const r = await demander(trad("projet.supprimer_question", { nom: p.titre }), trad("projet.supprimer_detail"),
+                               [{ cle: "oui", texte: trad("projet.supprimer"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]);
+      if (r !== "oui") return;
+      const s = await post("/app/projets/supprimer", { dossier: p.dossier });
+      if (s.erreur) alert(s.erreur); else { projets = s; dessinerAccueil(); }
+    };
+    im.appendChild(x);
+  }
+  if (window.accueilVide) accueilVide();  // aide/visite.js
+}
+$("rechercheProjets").oninput = dessinerAccueil;
+// Projet ouvert : l'atelier montre son film, la vue 3D se charge.
+function montrerFilm(f) { film = f; afficherEcran("principal"); draw(); refreshView(true); if (f.scenes.some(s => s.creee)) lireCreees().then(dessinerModule); }
+async function ouvrirProjet(dossier) {
+  const r = await post("/app/projets/ouvrir", { dossier });
+  if (r.erreur) return alert(r.erreur);
+  projets = r; montrerFilm(r.film);
+  // Mods du projet a son enregistrement (mods.py) : absents ou desactives depuis.
+  const manque = [...(r.mods_absents || []).map(d => trad("mods.absent", { nom: d })), ...(r.mods_inactifs || []).map(d => trad("mods.inactif", { nom: d }))];
+  if (manque.length && await demander(trad("mods.projet_titre"), trad("mods.projet_texte", { liste: manque.join(", ") }),
+                                      [{ cle: "mods", texte: trad("mods.ouvrir_ecran") }, { cle: "ok", texte: trad("mods.continuer") }]) === "mods") ouvrirMods();
+}
+// Ecran du nom du film : nouveau projet (enregistre aussitot) ou renommer (sans question, rien d'autre ne change).
+let modeNom = "nouveau", ecranAvantNom = "accueil";
+function demanderNom(mode) {
+  modeNom = mode; ecranAvantNom = document.body.dataset.ecran;
+  $("nomFilm").value = mode === "renommer" ? film.titre : trad("projet.nom_defaut");
+  afficherEcran("nom");
+  setTimeout(() => { $("nomFilm").focus(); $("nomFilm").select(); }, 0);
+}
+$("validerNom").onclick = async () => {
+  const titre = $("nomFilm").value.trim(); if (!titre) return $("nomFilm").focus();
+  const r = await post(modeNom === "renommer" ? "/app/projets/renommer" : "/app/projets/nouveau", { titre });
+  if (r.erreur) return alert(r.erreur);
+  projets = r;
+  if (modeNom === "renommer") { film = r.film; afficherEcran("principal"); draw(); }
+  else montrerFilm(r.film);
+};
+$("annulerNom").onclick = () => afficherEcran(ecranAvantNom === "nom" ? "accueil" : ecranAvantNom);
+$("nomFilm").addEventListener("keydown", e => { if (e.key === "Enter") $("validerNom").click(); else if (e.key === "Escape") $("annulerNom").click(); });
+// Vignette du projet : image de la vue 3D (redessinee puis lue dans la meme tache : le tampon WebGL n'est pas garde).
+function vignetteVue() {
+  try {
+    const w = $("vue").contentWindow, c = w.document.querySelector("canvas");
+    if (!w.vuePrete || !c || !c.width || typeof w.frame !== "function") return null;
+    w.frame(w.performance.now(), true);
+    const o = document.createElement("canvas"); o.width = 480; o.height = Math.round(480 * c.height / c.width);
+    o.getContext("2d").drawImage(c, 0, 0, o.width, o.height);
+    return o.toDataURL("image/jpeg", 0.86);
+  } catch (e) { return null; }
+}
+async function enregistrerProjet() {
+  const r = await post("/app/projets/enregistrer", { vignette: vignetteVue() });
+  if (r.erreur) { alert(r.erreur); return false; }
+  projets = r; say(trad("projet.enregistre")); return true;
+}
+// Avant Nouveau et Ouvrir : proposer d'enregistrer le film s'il a change depuis le dernier enregistrement.
+async function enregistrerAvant() {
+  await lireProjets();
+  if (!projets.modifie) return true;
+  const r = await demander(trad("projet.enregistrer_question", { nom: film.titre }), "",
+                           [{ cle: "oui", texte: trad("projet.enregistrer"), classe: "principal" }, { cle: "non", texte: trad("projet.ne_pas_enregistrer") }, { cle: "annuler", texte: trad("projet.annuler") }]);
+  if (r === "annuler") return false;
+  return r === "non" || await enregistrerProjet();
+}
+// Retour a l'accueil : la vue 3D est dechargee (memoire de la carte graphique), elle se recharge a l'ouverture d'un projet.
+const quitterVue = () => { clearTimeout(reload); $("vue").src = "about:blank"; };
+$("projetNouveau").onclick = async () => { if (await enregistrerAvant()) demanderNom("nouveau"); };
+$("projetOuvrir").onclick = async () => { if (!(await enregistrerAvant())) return; quitterVue(); await lireProjets(); afficherEcran("accueil"); };
+$("projetEnregistrer").onclick = () => enregistrerProjet();
+$("projetRenommer").onclick = () => demanderNom("renommer");
+addEventListener("keydown", e => { if (e.ctrlKey && !e.shiftKey && !e.altKey && lettreTouche(e) === "s" && document.body.dataset.ecran === "principal") { e.preventDefault(); enregistrerProjet(); } });
+// Anciens projets (.json enregistres a la main avant Machinimax) : importes comme projets.
+$("importerProjet").onclick = () => $("fichier").click();
+$("fichier").onchange = async () => {
+  const file = $("fichier").files[0]; if (!file) return;
+  $("fichier").value = "";
+  let data = null;
+  try { data = JSON.parse(await file.text()); } catch (e) { return alert(trad("atelier.pas_un_projet")); }
+  const r = await post("/app/projets/importer", data);
+  if (r.erreur) return alert(r.erreur);
+  projets = r; montrerFilm(r.film);
+};
+// Menu Langue (langues.py) : la langue choisie est enregistree par le serveur ; cette fenetre se recharge et previent les
+// autres (banc de montage, StarMaker) par le stockage du navigateur, elles se rechargent aussi (langue.js).
+for (const l of LANGUE.langues) {
+  const b = document.createElement("button"); b.textContent = l.nom; b.dataset.langue = l.code;
+  if (l.code === LANGUE.code) b.className = "principal";
+  b.onclick = async () => {
+    closeMenus();
+    if (l.code === LANGUE.code) return;
+    await post("/app/langue", { code: l.code });
+    try { localStorage.setItem("langueMachinima", l.code + ":" + Date.now()); } catch (e) {}
+    location.reload();
+  };
+  $("listeLangues").appendChild(b);
+}
+// Un acteur depose sur un pantin dans la vue 3D.
+window.addEventListener("message", e => { if (e.data && e.data.machinima === "placer") change({ action: "placer", acteur: e.data.acteur, role: e.data.role }); });
+// Stars du StarMaker : la liste des tetes est relue apres une sauvegarde (message de la fenetre du StarMaker) et au retour
+// sur cette fenetre ; l'affichage n'est refait que si elle a change. Avant : nouvelle star absente jusqu'au redemarrage.
+async function relireTetes() {
+  if (!cat) return;
+  try {
+    const neuf = await (await fetch("/app/catalogue")).json();
+    portrait.t = Date.now();
+    if (JSON.stringify(neuf.tetes) !== JSON.stringify(cat.tetes)) { cat = neuf; await lireStars(); if (film) draw(); }
+    etatStarManager();
+  } catch (e) {}
+}
+window.addEventListener("message", e => { if (e.data && e.data.machinima === "stars") relireTetes(); });
+// Bouton Star Manager grise tant qu'aucune star n'existe.
+function etatStarManager() { $("starManager").disabled = !cat || !cat.tetes.some(t => t.star); }
+window.addEventListener("message", e => { if (e.data && e.data.machinima === "quitter") window.quitterOutil(e.data.ajouter); });
+window.addEventListener("focus", () => relireTetes());
+// Le programme s'arrete quand cette fenetre ne donne plus de nouvelles.
+setInterval(() => fetch("/app/vie"), 4000);
+// Signe de vie tout de suite au retour sur la fenetre, et annonce de la fermeture.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) fetch("/app/vie"); });
+addEventListener("pagehide", () => navigator.sendBeacon("/app/fin", "{}"));
+(async () => {
+  cat = await (await fetch("/app/catalogue")).json();
+  await lireStars(); etatStarManager();
+  await lireProjets();
+  // Page rechargee (langue, F5) avec un projet ouvert : on y revient ; au lancement, l'accueil.
+  if (projets.courant) montrerFilm(await (await fetch("/app/film")).json());
+  else afficherEcran("accueil");
+})();
+</script>
+<script src="/vignettes.js"></script>
+<script src="/visite.js"></script>
+<script src="/aide.js"></script>
+</body>
+</html>

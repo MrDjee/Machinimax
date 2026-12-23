@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="/langue.js"></script>
+<title>StarMaker – Machinimax</title>
+<style>
+  :root { --fond: #1d2026; --panneau: #262a32; --bord: #3a404b; --texte: #e6e8ec; --doux: #9aa3b2; --accent: #5b9cff; --champ: #15181d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 13px "Segoe UI", system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+  header { display: flex; gap: 8px; align-items: center; padding: 7px 10px; background: var(--panneau); border-bottom: 1px solid var(--bord); flex-wrap: wrap; }
+  header h1 { font-size: 14px; margin: 0 8px 0 0; color: var(--accent); white-space: nowrap; }
+  header button { background: #15181d; }
+  button, select, input { font: inherit; color: var(--texte); background: var(--champ); border: 1px solid var(--bord); border-radius: 4px; padding: 5px 8px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
+  header button.principal, button.principal { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); margin: 10px 0 2px; }
+  #message { color: var(--doux); margin-left: auto; }
+  /* Machinimax phase 4 (2026-12-16) : StarMaker en 3 modules (maquettes de l'utilisateur) : a gauche nom, age, poids, poitrine,
+     visages de base et traits du visage (lignes a fleche) ; au centre la tete en 3D ; a droite le modelage avance. Une
+     fleche ou un visage ouvre un tiroir de vignettes entre la gauche et la vue (la vue se reduit). */
+  main { display: grid; grid-template-columns: 312px 0 1fr 312px; grid-template-areas: "gauche tiroir vue droite"; min-height: 0; }
+  body.tiroirOuvert main { grid-template-columns: 312px 250px 1fr 312px; }
+  #gauche { grid-area: gauche; background: var(--panneau); border-right: 1px solid var(--bord); overflow: auto; min-height: 0; }
+  #droite { grid-area: droite; background: var(--panneau); border-left: 1px solid var(--bord); overflow: auto; min-height: 0; padding: 10px 10px 16px; display: flex; flex-direction: column; gap: 6px; }
+  #droite h2 { font-size: 13px; margin: 6px 0 4px; }
+  #vue { grid-area: vue; position: relative; min-width: 0; min-height: 0; }
+  #tiroir { grid-area: tiroir; display: none; min-height: 0; overflow: hidden; background: #1b1e24; border-right: 1px solid var(--bord); flex-direction: column; }
+  body.tiroirOuvert #tiroir { display: flex; }
+  #tiroir .titre { padding: 8px 10px; font-weight: 600; color: var(--doux); text-transform: uppercase; font-size: 12px; border-bottom: 1px solid var(--bord); }
+  #grilleTiroir { flex: 1; overflow: auto; padding: 6px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: start; }
+  #grilleTiroir .vign { aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 2px; background: #2a2e37 center / cover no-repeat; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; color: var(--doux); }
+  #grilleTiroir .vign img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #grilleTiroir .vign img.face { object-position: 100% 50%; }
+  #grilleTiroir .vign:hover { border-color: #d5dbe5; box-shadow: 0 0 12px #5b9cff88; }
+  #grilleTiroir .vign.choisi { border-color: var(--accent); }
+  #noteTiroir { margin: 0; padding: 6px 10px; color: var(--doux); font-size: 12px; border-top: 1px solid var(--bord); }
+  #noteTiroir:empty { display: none; }
+  .bloc { padding: 12px 10px; border-bottom: 1px solid var(--bord); display: grid; gap: 8px; }
+  .nom { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+  .nom span { font-weight: 700; font-size: 14px; text-transform: uppercase; }
+  .nom input { width: 100%; min-width: 0; padding: 6px 8px; }
+  .curseur { display: grid; grid-template-columns: 112px 1fr 52px; gap: 6px; align-items: center; }
+  .curseur > span:first-child { font-size: 13px; }
+  .curseur span:last-child { text-align: right; color: var(--doux); }
+  .curseur input { width: 100%; min-width: 0; padding: 0; }
+  .bloc h2 { text-align: center; font-size: 13px; margin: 0 0 4px; }
+  .tetes { display: flex; justify-content: space-around; margin-bottom: 6px; }
+  .visage { position: relative; width: 96px; height: 96px; padding: 4px; border: 1px dashed #b8bfca; border-radius: 0; background: transparent; display: flex; align-items: center; justify-content: center; }
+  .visage:hover { background: #15181d; border-color: #fff; }
+  /* Vignettes des tetes du jeu (<tete>_h.dds) : profil a gauche, face a droite ; on garde la face. */
+  .visage img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; display: block; }
+  .visage.vide img { object-fit: contain; object-position: 50% 50%; width: 70%; height: 70%; }
+  .visage.actif { border-color: var(--accent); border-style: solid; }
+  .croix { position: absolute; top: -1px; right: -1px; width: 22px; height: 22px; padding: 0; border: 0; background: url("/interface?nom=delete.png") center / contain no-repeat; }
+  .croix:hover { filter: brightness(1.2); }
+  .lignes { display: grid; }
+  .ligneChoix { display: grid; grid-template-columns: 1fr 30px; align-items: stretch; min-height: 30px; border-bottom: 1px solid #14161a; background: #1d2026; cursor: pointer; user-select: none; }
+  .ligneChoix span { align-self: center; padding: 0 10px; }
+  .ligneChoix .fleche { border: 0; border-radius: 0; padding: 0; background: var(--accent); position: relative; }
+  .ligneChoix .fleche::after { content: ""; position: absolute; left: 11px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 9px solid #fff; }
+  .ligneChoix:hover { background: #15181d; }
+  .ligneChoix.actif { background: #29426b; }
+  .ligneChoix.actif .fleche::after { border-left-color: transparent; border-right: 9px solid #fff; left: 2px; }
+  .ligneChoix.selecteur { grid-template-columns: auto 1fr; gap: 10px; padding: 4px 6px 4px 0; cursor: default; }
+  .ligneChoix.selecteur select { width: 100%; min-width: 0; }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #aide { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; color: var(--doux); pointer-events: none; font-size: 14px; }
+  .yeux { display: block; width: 100%; height: 100%; background-size: 400% 400%; }
+  .onglets { display: flex; flex-wrap: wrap; gap: 4px; }
+  .onglets button { background: #15181d; }
+  .onglets button.actif { border-color: var(--accent); color: var(--accent); }
+  #curseurs { display: grid; gap: 6px; margin-top: 4px; }
+  #curseurs .curseur { grid-template-columns: 112px 1fr 40px; }
+  #reinitialiser { margin-top: 6px; background: #15181d; }
+  /* Choisir une star (modele) / Charger : toutes les stars en grand, sous le bandeau. */
+  #choixStars { position: fixed; left: 0; right: 0; bottom: 0; top: var(--haut, 44px); z-index: 20; background: #252932; display: none; flex-direction: column; }
+  body.choixStars #choixStars { display: flex; }
+  #choixStars .haut { display: flex; align-items: center; gap: 14px; padding: 18px 3vw 0; }
+  #choixStars .haut h2 { margin: 0; font-size: 20px; color: var(--texte); }
+  #choixStars .haut .sous { color: var(--doux); }
+  #choixStars .haut button { margin-left: auto; }
+  #grilleStars { flex: 1; overflow: auto; padding: 40px 2.5vw; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 40px 1.6vw; align-content: start; }
+  .star { display: grid; gap: 8px; justify-items: center; cursor: pointer; user-select: none; }
+  .star .image { width: 100%; max-width: 200px; aspect-ratio: 1; border: 2px dashed #8d95a3; background: #262a33 center / 92% auto no-repeat; transition: box-shadow .12s, border-color .12s; }
+  .star:hover .image { border-color: #fff; box-shadow: 0 0 0 2px #5b9cff55, 0 0 22px #5b9cff88; }
+  .star.actuel .image { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .star .nom { font-size: 19px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+  #grilleStars .vide { grid-column: 1 / -1; text-align: center; color: var(--doux); font-size: 16px; }
+  /* Boite de question (comme l'atelier). */
+  dialog#boite { max-width: 940px; width: 72vw; min-height: 260px; padding: 46px 40px 36px; background: #16191e; color: var(--texte); border: 1px solid #9aa3b2; text-align: center; }
+  dialog#boite::backdrop { background: #0008; }
+  #boite h3 { font-size: clamp(18px, 1.8vw, 26px); text-transform: uppercase; margin: 0 0 14px; }
+  #boite p { color: var(--doux); font-size: 15px; margin: 0 0 34px; }
+  #boite .boutons { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+  #boite .boutons button { font-size: 16px; font-weight: 700; padding: 14px 10px; width: 236px; border-radius: 10px; text-transform: uppercase; }
+  #boite .boutons button.danger { background: #d93a3a; border-color: #d93a3a; color: #fff; }
+  /* Machinimax : montre dans la fenetre de l'atelier (cadre), bouton Quitter pour y revenir. */
+  #quitterOutil { display: none; background: #d93a3a; border-color: #d93a3a; color: #fff; font-weight: 600; min-width: 110px; }
+  html.integre #quitterOutil { display: inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>StarMaker</h1>
+  <button id="nouvelleF" data-t="star.nouvelle_actrice"></button>
+  <button id="nouveauM" data-t="star.nouvel_acteur"></button>
+  <button id="choisirStar" data-t="star.choisir_star" data-t-title="star.choisir_star_aide"></button>
+  <button id="charger" data-t="vue.charger" data-t-title="star.charger_aide"></button>
+  <button id="sauver" class="principal" data-t="star.sauvegarder" data-t-title="star.sauver_aide"></button>
+  <button id="quitterOutil" data-t="projet.quitter"></button>
+  <span id="message"></span>
+</header>
+<main>
+  <aside id="gauche">
+    <div class="bloc">
+      <label class="nom"><span id="libNom"></span><input type="text" id="nom" maxlength="40"></label>
+      <div class="curseur" data-t-title="star.age_aide"><span data-t="atelier.age"></span><input type="range" id="age" min="0" max="1000"><span id="ageVal"></span></div>
+      <div class="curseur" data-t-title="star.poids_aide"><span data-t="atelier.poids"></span><input type="range" id="poids" min="0" max="1000"><span id="poidsVal"></span></div>
+      <div class="curseur" data-t-title="star.poitrine_aide"><span data-t="star.poitrine"></span><input type="range" id="poitrine" min="0" max="1000"><span id="poitrineVal"></span></div>
+    </div>
+    <div class="bloc">
+      <h2 data-t="star.visage"></h2>
+      <div class="tetes">
+        <button class="visage" id="visageA" data-t-title="star.visage_a_aide"><img id="vignetteA" alt=""></button>
+        <button class="visage" id="visageB" data-t-title="star.visage_b_aide"><img id="vignetteB" alt=""><span class="croix" id="retirerB" data-t-title="star.retirer_visage"></span></button>
+      </div>
+      <div class="curseur" data-t-title="star.forme_aide"><span data-t="star.forme"></span><input type="range" id="forme" min="0" max="1000"><span id="formeVal"></span></div>
+      <div class="curseur" data-t-title="star.peau_aide"><span data-t="star.peau"></span><input type="range" id="peau" min="0" max="1000"><span id="peauVal"></span></div>
+    </div>
+    <div class="lignes" id="lignes"></div>
+  </aside>
+  <aside id="tiroir"><div class="titre" id="titreTiroir"></div><div id="grilleTiroir"></div><p id="noteTiroir"></p></aside>
+  <div id="vue"><canvas id="canvas"></canvas><div id="aide" data-t="star.aide"></div></div>
+  <aside id="droite">
+    <h2 data-t="star.modelage"></h2>
+    <div class="onglets" id="groupes"></div>
+    <div id="curseurs"></div>
+    <button id="reinitialiser" data-t="star.reinitialiser" data-t-title="star.reinitialiser_aide"></button>
+  </aside>
+</main>
+<div id="choixStars"><div class="haut"><h2 id="titreChoixStars"></h2><span class="sous" id="sousChoixStars"></span><button id="fermerChoix" data-t="projet.annuler"></button></div><div id="grilleStars"></div></div>
+<dialog id="boite"><h3 id="boiteTitre"></h3><p id="boiteTexte"></p><div class="boutons" id="boiteBoutons"></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+traduirePage();
+const say = t => { $("message").textContent = t || ""; };
+let cat = null, rig = null, reglages = null, sauve = true;
+const blocs = {};
+
+// ---------- Calcul de la tete (fabrique_star.py, refait ici pour le temps reel) ----------
+async function blocsDe(tete) {
+  if (!tete) return null;
+  if (!blocs[tete]) blocs[tete] = fetch("/star/blocs?tete=" + encodeURIComponent(tete)).then(r => r.json()).then(a => a && new Float32Array(a));
+  return blocs[tete];
+}
+const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+function matQ(q, p) {
+  const [x, y, z, w] = q;
+  return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0, 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0,
+          2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0, p[0], p[1], p[2], 1];
+}
+function mul4(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+// Matrices des 108 os : ecarts des curseurs au repos additionnes (quaternions et positions), pose monde x inverse du repos.
+function poses(valeurs) {
+  const B = 108, Q = rig.quats, P = rig.pos, q = [], p = [];
+  for (let i = 0; i < B; i++) { q.push([Q[i * 4], Q[i * 4 + 1], Q[i * 4 + 2], Q[i * 4 + 3]]); p.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); }
+  const q0 = q.map(x => x.slice()), p0 = p.map(x => x.slice());
+  rig.curseurs.forEach((image, s) => {
+    const v = valeurs[s]; if (v === undefined || Math.abs(v - 0.5) < 1e-6) return;
+    const f = v < 0.5 ? image : image + 2, w = v < 0.5 ? (0.5 - v) * 2 : (v - 0.5) * 2;
+    for (let i = 0; i < B; i++) {
+      const o = (f * B + i) * 4; let q1 = [Q[o], Q[o + 1], Q[o + 2], Q[o + 3]];
+      if (q1[0] * q0[i][0] + q1[1] * q0[i][1] + q1[2] * q0[i][2] + q1[3] * q0[i][3] < 0) q1 = q1.map(x => -x);
+      for (let k = 0; k < 4; k++) q[i][k] += (q1[k] - q0[i][k]) * w;
+      const op = (f * B + i) * 3; for (let k = 0; k < 3; k++) p[i][k] += (P[op + k] - p0[i][k]) * w;
+    }
+  });
+  const local = q.map((x, i) => { const n = Math.hypot(...x); return matQ(x.map(c => c / n), p[i]); });
+  return local.map((m, i) => mul4(i === 0 ? m : mul4(local[0], m), rig.inv.slice(i * 16, i * 16 + 16)));
+}
+// Sommets (996 x 3) : melange des tetes, age et poids montres comme dans le jeu, puis les os des curseurs.
+async function sommets(r, agePart, poidsPart) {
+  const a = await blocsDe(r.tete_a), b = r.tete_b ? await blocsDe(r.tete_b) : a, m = r.tete_b ? r.forme : 0;
+  if (!a || !b) return null;
+  const M = poses(r.curseurs), out = new Float32Array(996 * 3);
+  for (let v = 0; v < 996; v++) {
+    const base = [0, 0, 0];
+    for (let k = 0; k < 3; k++) {
+      const c = blk => (a[(blk * 996 + v) * 6 + k] * (1 - m) + b[(blk * 996 + v) * 6 + k] * m);
+      base[k] = c(0) + c(1) * poidsPart + c(2) * agePart;
+    }
+    const x = [0, 0, 0];
+    for (let j = 0; j < 4; j++) {
+      const w = rig.poids[v * 4 + j]; if (!w) continue;
+      const mm = M[rig.os[v * 4 + j]];
+      for (let k = 0; k < 3; k++) x[k] += w * (mm[k] * base[0] + mm[4 + k] * base[1] + mm[8 + k] * base[2] + mm[12 + k]);
+    }
+    out.set(x, v * 3);
+  }
+  return out;
+}
+
+// ---------- Vue 3D ----------
+const canvas = $("canvas"), gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+const prog = (() => {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, `attribute vec3 pos; attribute vec3 nor; attribute vec2 uv; uniform mat4 mvp; varying vec3 n; varying vec2 t;
+    void main() { n = nor; t = uv; gl_Position = mvp * vec4(pos, 1.0); }`));
+  // Reflet des meches (passe 3, comme la vue de l'atelier) : couleur du _sp, alpha = alpha du _sp x alpha de hair_gradiant.dds
+  // en u = (max(|regard . normale|, 0,9) - 0,9) x 10.
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 n; varying vec2 t; uniform sampler2D tex; uniform float decoupe; uniform vec3 lumiere;
+    uniform float brillance; uniform vec3 camDir; uniform sampler2D degrade;
+    void main() {
+      if (brillance > 0.5) { vec4 sp = texture2D(tex, t); float g = clamp((max(abs(dot(camDir, normalize(n))), 0.9) - 0.9) * 10.0, 0.0, 1.0);
+        gl_FragColor = vec4(sp.rgb, sp.a * texture2D(degrade, vec2(g, 0.5)).a); return; }
+      vec4 c = texture2D(tex, t); if (c.a < decoupe) discard;
+      vec3 N = normalize(n); float d = max(dot(N, normalize(lumiere)), 0.0) * 0.65 + max(dot(N, normalize(vec3(-0.6, -0.8, 0.2))), 0.0) * 0.2 + 0.35;
+      gl_FragColor = vec4(c.rgb * d, c.a); }`));
+  gl.linkProgram(p); return p;
+})();
+const loc = n => gl.getAttribLocation(prog, n), uni = n => gl.getUniformLocation(prog, n);
+const textures = {}, blanc = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 200, 200, 255])); return t; })();
+function texture(nom) {
+  if (!nom) return blanc;
+  if (textures[nom]) return textures[nom];
+  textures[nom] = blanc;
+  const img = new Image();
+  img.onload = () => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    // Visage : pas de repetition verticale (bord du cou), comme la vue 3D de l'atelier.
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, /^ud_/.test(nom) ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+    textures[nom] = t; dessiner();
+  };
+  img.src = "/star/png?nom=" + encodeURIComponent(nom);
+  return blanc;
+}
+// Lots dessines : { parts (positions, normales, uvs, indices, materiau, alpha), tampons }.
+let lotsTete = [], lotsCheveux = [], lotsBuste = [], brouillon = null, sommetsBrouillon = null, sommetsActuels = null;
+function tampons(part) {
+  const mk = (data, type = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.DYNAMIC_DRAW); return b; };
+  return { ...part, pos: mk(new Float32Array(part.positions)), nor: mk(new Float32Array(part.normales || part.positions.map(() => 0))), uv: mk(new Float32Array(part.uvs)),
+           idx: mk(new Uint16Array(part.indices), gl.ELEMENT_ARRAY_BUFFER), n: part.indices.length };
+}
+// Tete affichee = tete du brouillon (soudures, age, poids du serveur) + ecart entre la forme actuelle et celle du brouillon.
+function majTete() {
+  if (!sommetsBrouillon || !sommetsActuels) return;
+  for (const l of lotsTete) {
+    if (l.sommet0 === undefined) continue;
+    const p = new Float32Array(l.positions);
+    for (let k = 0; k < l.sommets; k++) for (let c = 0; c < 3; c++) p[k * 3 + c] += sommetsActuels[(l.sommet0 + k) * 3 + c] - sommetsBrouillon[(l.sommet0 + k) * 3 + c];
+    gl.bindBuffer(gl.ARRAY_BUFFER, l.pos); gl.bufferData(gl.ARRAY_BUFFER, p, gl.DYNAMIC_DRAW);
+  }
+}
+const cam = { lacet: 0, tangage: 0.05, distance: 0.62, cible: [0.075, 0, 1.70] };
+function perspective(fov, a, n, f) { const t = 1 / Math.tan(fov / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; }
+function regard(oeil, cible) {
+  const sub = (a, b) => a.map((x, i) => x - b[i]), nrm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const f = nrm(sub(cible, oeil)), s = nrm(cr(f, [0, 0, 1])), u = cr(s, f);
+  return [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, oeil), -dot(u, oeil), dot(f, oeil), 1];
+}
+function dessiner(c = cam, vue = null) {
+  const dpr = devicePixelRatio || 1, W = Math.round(canvas.clientWidth * dpr), H = Math.round(canvas.clientHeight * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  const [vx, vy, vw, vh] = vue || [0, 0, W, H];
+  gl.viewport(vx, vy, vw, vh); gl.enable(gl.SCISSOR_TEST); gl.scissor(vx, vy, vw, vh);
+  gl.clearColor(0.16, 0.18, 0.22, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+  gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+  const oeil = [c.cible[0] + c.distance * Math.cos(c.tangage) * Math.cos(c.lacet), c.cible[1] + c.distance * Math.cos(c.tangage) * Math.sin(c.lacet), c.cible[2] + c.distance * Math.sin(c.tangage)];
+  gl.uniformMatrix4fv(uni("mvp"), false, mul4(perspective(0.6, vw / vh, 0.05, 10), regard(oeil, c.cible)));
+  gl.uniform3fv(uni("lumiere"), [Math.cos(c.lacet + 0.6), Math.sin(c.lacet + 0.6), 0.7]);
+  // Coupe dessinee avec la texture de la tete (cheveux peints sur le crane) et le masque <coupe>a.dds en transparence, comme
+  // la vue 3D de l'atelier (acteurs.hair_parts : texture_tete ; FUN_009d60a0 -> FUN_009deb10). Avant : texture propre de la
+  // coupe, crane nu et bord dentele a la naissance des cheveux (hair_90s_m5 de la star test 03).
+  const teteMat = (lotsTete.find(x => /\.png$/.test(x.materiau || "")) || {}).materiau;
+  const matiere = l => l.texture_tete !== undefined && teteMat ? (l.texture_tete ? teteMat.slice(0, -4) + "|" + l.texture_tete + ".png" : teteMat) : l.materiau;
+  const lot = (l, decoupe) => {
+    gl.uniform1f(uni("decoupe"), decoupe);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture(matiere(l))); gl.uniform1i(uni("tex"), 0);
+    for (const [nom, b, n] of [["pos", l.pos, 3], ["nor", l.nor, 3], ["uv", l.uv, 2]]) { const a = loc(nom); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, n, gl.FLOAT, false, 0, 0); }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.idx); gl.drawElements(gl.TRIANGLES, l.n, gl.UNSIGNED_SHORT, 0);
+  };
+  gl.disable(gl.BLEND); gl.depthMask(true);
+  for (const l of [...lotsBuste, ...lotsTete]) lot(l, 0.0);
+  // Cheveux : d'abord la partie opaque, puis les meches transparentes par-dessus. Coupe en melange (alpharef, comme la vue
+  // de l'atelier et le jeu, FUN_009d7080) : UNE passe melangee, test alpha a alpharef / 255, profondeur ecrite.
+  // Lot a texture de tete SANS melange (bandana hair_90s_m6) : opaque, sans test de transparence, comme la vue de l'atelier
+  // (« lots opaques dessines avec la texture de tete : ni melange ni test de transparence, comme le jeu »).
+  const opaques = lotsCheveux.filter(l => !l.alpharef && l.texture_tete !== undefined);
+  const fondues = lotsCheveux.filter(l => l.alpharef), autres = lotsCheveux.filter(l => !l.alpharef && l.texture_tete === undefined);
+  // Passe 3 = reflet de toute partie de coupe qui en a un (_sp), opaque ou en melange, comme la vue de l'atelier : melange
+  // SRCALPHA / INVSRCALPHA, ZFUNC EQUAL (pixels ecrits par la passe d'avant), sans ecriture de profondeur.
+  const dir = [c.cible[0] - oeil[0], c.cible[1] - oeil[1], c.cible[2] - oeil[2]], ld = Math.hypot(...dir);
+  const reflet = l => {
+    if (!l.brillance) return;
+    const melange = gl.isEnabled(gl.BLEND);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(uni("brillance"), 1); gl.uniform3fv(uni("camDir"), dir.map(x => x / ld));
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texture("hair_gradiant.dds"));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(uni("degrade"), 1);
+    gl.depthMask(false); gl.depthFunc(gl.EQUAL);
+    lot({ ...l, materiau: l.brillance, texture_tete: undefined }, -1);
+    gl.depthFunc(gl.LESS); gl.depthMask(true);
+    gl.uniform1f(uni("brillance"), 0);
+    if (!melange) gl.disable(gl.BLEND);
+  };
+  for (const l of opaques) { lot(l, -1); reflet(l); }
+  for (const l of autres) { lot(l, 0.6); reflet(l); }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  // Coupe en melange avec reflet (_sp, 80 coupes sur 99), comme la vue de l'atelier et le jeu (FUN_00a6e300) : passe 1 SANS
+  // ecriture de profondeur, passe 2 avec, puis passe 3 = reflet. Avant : passe 2 seule, une meche dessinee avant celle de
+  // derriere cachait celle-ci, son bord fondu laissait voir le fond gris (hair_90s_m2, 2026-11-16).
+  for (const l of fondues) {
+    const seuil = (l.alpharef + 0.5) / 255;
+    if (l.brillance) { gl.depthMask(false); lot(l, seuil); gl.depthMask(true); }
+    lot(l, seuil);
+    reflet(l);
+  }
+  gl.depthMask(false);
+  for (const l of autres) lot(l, 0.02);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+}
+let glisse = null;
+canvas.onpointerdown = e => { glisse = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
+canvas.onpointermove = e => {
+  if (!glisse) return;
+  cam.lacet -= (e.clientX - glisse[0]) * 0.01; cam.tangage = Math.max(-1.2, Math.min(1.2, cam.tangage + (e.clientY - glisse[1]) * 0.01));
+  glisse = [e.clientX, e.clientY]; dessiner();
+};
+canvas.onpointerup = () => { glisse = null; };
+canvas.onwheel = e => { e.preventDefault(); cam.distance = Math.max(0.25, Math.min(2.5, cam.distance * (e.deltaY > 0 ? 1.1 : 1 / 1.1))); dessiner(); };
+canvas.ondblclick = () => { cam.lacet = 0; cam.tangage = 0.05; cam.distance = 0.62; dessiner(); };
+addEventListener("resize", () => dessiner());
+
+// ---------- Brouillon (serveur) : textures, coiffure ajustee, soudures ----------
+let brouillonEnCours = false, brouillonAFaire = false, minuteur = null, bustePris = null;
+function demanderBrouillon(delai = 250) { clearTimeout(minuteur); minuteur = setTimeout(faireBrouillon, delai); }
+async function faireBrouillon() {
+  if (brouillonEnCours) { brouillonAFaire = true; return; }
+  brouillonEnCours = true;
+  try {
+    const r = JSON.parse(JSON.stringify(reglages));
+    const rep = await (await fetch("/star/brouillon", { method: "POST", body: JSON.stringify({ reglages: r }) })).json();
+    if (!rep.ok) { say(trad("star.erreur", { erreur: rep.erreur })); return; }
+    // Modele introuvable (reponse {} du serveur) : rien plutot qu'une erreur.
+    const charge = async nom => { if (!nom) return []; const m = await (await fetch("/modele?nom=" + encodeURIComponent(nom))).json(); return Array.isArray(m) ? m : []; };
+    const [tete, cheveux, buste] = await Promise.all([charge(rep.modele_tete), charge(rep.modele_coiffure), rep.buste === bustePris ? null : charge(rep.buste)]);
+    const s = await sommets(r, rep.age_part, rep.poids_part);
+    lotsTete = (tete || []).map(tampons); lotsCheveux = (cheveux || []).map(tampons);
+    if (buste) { lotsBuste = buste.map(tampons); bustePris = rep.buste; }
+    brouillon = rep; sommetsBrouillon = s;
+    await majForme();
+  } finally {
+    brouillonEnCours = false;
+    if (brouillonAFaire) { brouillonAFaire = false; faireBrouillon(); }
+  }
+}
+// Parts d'age et de poids du jeu (acteurs.aging / acteurs.weight) : age a l'import = 18 + 47 x curseur, rien avant
+// 30 ans, plein a 70 ; poids = 60 + 20 x (1 - minceur), (poids - 60) x 0,025.
+const partAge = a => { const ans = 18 + 47 * a; return Math.max(0, Math.min(1, (Math.min(ans, 70) - 30) * 0.025)); };
+const partPoids = m => Math.max(0, Math.min(1, 20 * (1 - m) * 0.025));
+// Forme seule (curseurs glisses) : calculee ici, sans attendre le serveur.
+async function majForme() {
+  if (!brouillon) return;
+  sommetsActuels = await sommets(reglages, partAge(reglages.age), partPoids(reglages.minceur));
+  majTete(); dessiner();
+}
+
+// ---------- Reglages ----------
+const sexe = () => reglages.genre === "f" ? "f" : "m";
+const listeTetes = () => cat.tetes[sexe()] || [];
+const imageTete = tete => { const t = listeTetes().find(x => x.valeur === tete); return t && t.vignette ? "/app/vignette?nom=" + encodeURIComponent(t.vignette) : null; };
+function vignette(box, img, tete) {
+  const url = tete ? imageTete(tete) : null;
+  box.classList.toggle("vide", !url);
+  img.src = url || "/interface?nom=plus.png";
+}
+// Lignes des traits du visage (maquette : une fleche bleue ouvre le tiroir de vignettes) ; couleur des cheveux en liste.
+function lignes() {
+  const box = $("lignes");
+  if (box.children.length) return;
+  const ligne = (cle, nom) => {
+    const row = document.createElement("div"); row.className = "ligneChoix"; row.dataset.cle = cle;
+    row.append(Object.assign(document.createElement("span"), { textContent: nom }), Object.assign(document.createElement("button"), { className: "fleche", title: nom }));
+    row.onclick = () => basculerTiroir(cle);
+    box.appendChild(row);
+  };
+  ligne("coiffure", trad("atelier.coupe_cheveux"));
+  const sel = document.createElement("div"); sel.className = "ligneChoix selecteur";
+  const select = document.createElement("select"); select.id = "couleurCheveux";
+  for (const c of cat.couleurs_cheveux) select.add(new Option(c.nom, c.valeur));
+  select.onchange = () => changer("couleur_cheveux", Number(select.value));
+  sel.append(Object.assign(document.createElement("span"), { textContent: trad("atelier.couleur_cheveux") }), select);
+  box.appendChild(sel);
+  for (const t of cat.traits) ligne(t.cle, t.nom);
+  ligne("yeux", trad("star.yeux"));
+}
+function afficher() {
+  const r = reglages;
+  $("libNom").textContent = trad(r.genre === "f" ? "star.nom_court_f" : "star.nom_court_m");
+  $("nom").value = r.nom || "";
+  $("nom").placeholder = trad(r.genre === "f" ? "star.nom_actrice" : "star.nom_acteur");
+  vignette($("visageA"), $("vignetteA"), r.tete_a); vignette($("visageB"), $("vignetteB"), r.tete_b);
+  $("retirerB").style.display = r.tete_b ? "" : "none";
+  $("age").value = Math.round((r.age || 0) * 1000);
+  // Poids : curseur du StarMaker « minceur » retourne (a droite = plus lourd) ; fiche du jeu 60 + 20 x (1 - minceur) kg.
+  $("poids").value = Math.round((1 - (r.minceur ?? 1)) * 1000);
+  $("poitrine").value = Math.round((r.poitrine || 0) * 1000);
+  $("forme").value = Math.round((r.forme ?? 0.5) * 1000); $("peau").value = Math.round((r.peau ?? 0.5) * 1000);
+  $("ageVal").textContent = trad("atelier.unite_ans", { n: Math.round(18 + 47 * r.age) });
+  $("poidsVal").textContent = trad("atelier.unite_kg", { n: Math.round(60 + 20 * (1 - r.minceur)) });
+  $("poitrineVal").textContent = Math.round(r.poitrine * 100) + " %";
+  // Sans second visage, fusion des formes et melange des peaux sont grises.
+  $("forme").disabled = $("peau").disabled = !r.tete_b;
+  $("formeVal").textContent = Math.round(r.forme * 100) + " %"; $("peauVal").textContent = Math.round(r.peau * 100) + " %";
+  lignes();
+  $("couleurCheveux").value = String(r.couleur_cheveux || 0);
+  if (tiroir) remplirTiroir();
+  montrerGroupe();
+}
+// ---------- Tiroir de vignettes : visages, coupes, traits, couleur des yeux ----------
+let tiroir = null;
+function basculerTiroir(cle) { if (tiroir === cle) fermerTiroir(); else { tiroir = cle; remplirTiroir(); } }
+function fermerTiroir() { tiroir = null; remplirTiroir(); }
+function remplirTiroir() {
+  document.body.classList.toggle("tiroirOuvert", !!tiroir);
+  document.querySelectorAll(".ligneChoix[data-cle]").forEach(l => l.classList.toggle("actif", l.dataset.cle === tiroir));
+  $("visageA").classList.toggle("actif", tiroir === "tete_a"); $("visageB").classList.toggle("actif", tiroir === "tete_b");
+  requestAnimationFrame(() => dessiner());
+  const grid = $("grilleTiroir"); grid.innerHTML = ""; $("noteTiroir").textContent = "";
+  if (!tiroir) return;
+  const tuile = (titre, choisi, choisir, image, face) => {
+    const b = document.createElement("button"); b.className = "vign" + (choisi ? " choisi" : ""); b.title = titre;
+    if (image) { const img = document.createElement("img"); img.src = image; img.alt = ""; if (face) img.className = "face"; img.onerror = () => { img.remove(); b.textContent = titre; }; b.appendChild(img); }
+    else b.textContent = titre;
+    b.onclick = () => { choisir(); fermerTiroir(); };
+    grid.appendChild(b);
+    return b;
+  };
+  const r = reglages;
+  if (tiroir === "tete_a" || tiroir === "tete_b") {
+    $("titreTiroir").textContent = trad(tiroir === "tete_a" ? "star.tete1" : "star.tete2");
+    for (const t of listeTetes()) tuile(t.nom, r[tiroir] === t.valeur, () => choisirTete(tiroir, t.valeur), t.vignette ? "/app/vignette?nom=" + encodeURIComponent(t.vignette) : null, true);
+  } else if (tiroir === "coiffure") {
+    $("titreTiroir").textContent = trad("atelier.coupe_cheveux");
+    const coupes = [...(cat.coupes[sexe()] || [])];
+    if (r.coiffure && !coupes.some(c => c.valeur === r.coiffure)) coupes.push({ nom: r.coiffure, valeur: r.coiffure });
+    for (const c of coupes) {
+      const b = tuile(c.nom, r.coiffure === c.valeur, () => changer("coiffure", c.valeur), c.vignette);
+      Vignettes.demander(c, { genre: sexe(), tenue: { coiffure: c.valeur }, cadre: "tete" }, b, url => { b.textContent = ""; b.appendChild(Object.assign(document.createElement("img"), { src: url, alt: "" })); });
+    }
+  } else if (tiroir === "yeux") {
+    $("titreTiroir").textContent = trad("star.yeux");
+    for (let i = 0; i < 12; i++) {
+      // Planche des iris (eyes.dds, 4 x 3 cases ; acteurs.eye_colour) : la case i.
+      const b = tuile(trad("star.couleur_n", { n: i + 1 }), r.yeux === i, () => changer("yeux", i));
+      b.textContent = "";
+      const s = document.createElement("span"); s.className = "yeux";
+      s.style.backgroundImage = "url(/star/png?nom=eyes.dds)"; s.style.backgroundPosition = `${(i % 4) * 33.33}% ${Math.floor(i / 4) * 33.33}%`;
+      b.appendChild(s);
+    }
+  } else {
+    const t = cat.traits.find(x => x.cle === tiroir); if (!t) return;
+    $("titreTiroir").textContent = t.nom; $("noteTiroir").textContent = trad("star.premiere_image");
+    const liste = Array.isArray(t.vignettes) ? t.vignettes : (t.vignettes[sexe()] || []);
+    for (const v of liste) tuile(v.valeur ? t.nom + " " + v.valeur : trad("vue.aucun"), (r[t.cle] || 0) === v.valeur, () => changer(t.cle, v.valeur), "/app/vignette?nom=" + encodeURIComponent(v.vignette));
+  }
+  const c = grid.querySelector(".choisi"); if (c) c.scrollIntoView({ block: "nearest" });
+}
+function choisirTete(cle, valeur) { changer(cle, valeur, true); }
+$("visageA").onclick = () => basculerTiroir("tete_a");
+$("visageB").onclick = () => basculerTiroir("tete_b");
+// Croix du second visage : il est retire, la fusion des formes et le melange des peaux reviennent au milieu (grises).
+$("retirerB").onclick = e => {
+  e.stopPropagation();
+  reglages.tete_b = ""; reglages.forme = 0.5; reglages.peau = 0.5;
+  if (tiroir === "tete_b") tiroir = null;
+  changer("tete_b", "", true);
+};
+// Modelage avance : curseurs du groupe choisi ; 0,5 = neutre (affiche 0), 0 et 1 = poses min et max (-100 et +100).
+let groupeActif = null;
+function montrerGroupe() {
+  const tabs = $("groupes");
+  if (!tabs.children.length) for (const g of cat.groupes) {
+    const b = document.createElement("button"); b.textContent = g.nom; b.onclick = () => { groupeActif = g.cle; montrerGroupe(); }; tabs.appendChild(b);
+  }
+  groupeActif = groupeActif || cat.groupes[0].cle;
+  [...tabs.children].forEach((b, i) => b.classList.toggle("actif", cat.groupes[i].cle === groupeActif));
+  const box = $("curseurs"); box.innerHTML = "";
+  cat.curseurs.forEach((c, i) => {
+    if (c.groupe !== groupeActif) return;
+    const row = document.createElement("div"); row.className = "curseur";
+    const lab = document.createElement("span"); lab.textContent = c.libelle;
+    const input = Object.assign(document.createElement("input"), { type: "range", min: 0, max: 1000, value: Math.round((reglages.curseurs[i] ?? 0.5) * 1000) });
+    const val = document.createElement("span");
+    const montrer = () => { const v = Math.round((input.value / 1000 - 0.5) * 200); val.textContent = (v > 0 ? "+" : "") + v; };
+    input.oninput = () => { reglages.curseurs[i] = input.value / 1000; sauve = false; montrer(); majForme(); demanderBrouillon(500); };
+    input.ondblclick = () => { input.value = 500; input.oninput(); };
+    input.title = trad("star.double_clic");
+    montrer(); row.append(lab, input, val); box.appendChild(row);
+  });
+}
+$("reinitialiser").onclick = async () => {
+  if (reglages.curseurs.every(v => Math.abs(v - 0.5) < 1e-6)) return;
+  const r = await demander(trad("star.reinitialiser_confirmer"), "", [{ cle: "oui", texte: trad("star.reinitialiser_court"), classe: "principal" }, { cle: "annuler", texte: trad("projet.annuler") }]);
+  if (r !== "oui") return;
+  reglages.curseurs = reglages.curseurs.map(() => 0.5); sauve = false; montrerGroupe(); majForme(); demanderBrouillon(100);
+};
+function changer(cle, valeur, forme = false) {
+  reglages[cle] = valeur; sauve = false;
+  afficher();
+  if (forme) majForme();
+  demanderBrouillon(forme ? 400 : 150);
+}
+$("nom").oninput = () => { reglages.nom = $("nom").value; sauve = false; };
+$("forme").oninput = () => changer("forme", $("forme").value / 1000, true);
+$("peau").oninput = () => changer("peau", $("peau").value / 1000);
+$("age").oninput = () => changer("age", $("age").value / 1000, true);
+$("poids").oninput = () => changer("minceur", 1 - $("poids").value / 1000, true);
+$("poitrine").oninput = () => changer("poitrine", $("poitrine").value / 1000);
+
+// ---------- Boite de question (comme l'atelier) : renvoie la cle du bouton choisi (Echap : "annuler") ----------
+function demander(titre, texte, boutons) {
+  return new Promise(resolve => {
+    const d = $("boite");
+    $("boiteTitre").textContent = titre; $("boiteTexte").textContent = texte || "";
+    const box = $("boiteBoutons"); box.innerHTML = "";
+    for (const b of boutons) {
+      const el = Object.assign(document.createElement("button"), { textContent: b.texte, className: b.classe || "" });
+      el.onclick = () => { d.close(); resolve(b.cle); };
+      box.appendChild(el);
+    }
+    d.oncancel = e => { e.preventDefault(); d.close(); resolve("annuler"); };
+    d.showModal();
+    box.firstChild && box.firstChild.focus();
+  });
+}
+// Avant de quitter la star en cours (nouvelle, modele, chargement, Quitter) : « Voulez-vous sauvegarder l'acteur/actrice ? »
+// Sauvegarder ou continuer sans sauvegarder. Renvoie vrai si on peut continuer.
+async function avantDeQuitter() {
+  if (sauve) return true;
+  const r = await demander(trad(sexe() === "f" ? "star.sauver_question_f" : "star.sauver_question_m"), reglages.nom || "",
+                           [{ cle: "sauver", texte: trad("star.sauvegarder"), classe: "principal" }, { cle: "continuer", texte: trad("star.continuer_sans") }, { cle: "annuler", texte: trad("projet.annuler") }]);
+  if (r === "sauver") return await sauvegarder();
+  return r === "continuer";
+}
+
+async function nouvelle(genre, demanderAvant = true) {
+  if (demanderAvant && !await avantDeQuitter()) return;
+  reglages = await (await fetch("/star/nouveau?genre=" + genre)).json();
+  sauve = true; fermerChoix(); afficher(); say(genre === "f" ? trad("star.nouvelle_actrice_point") : trad("star.nouvel_acteur_point")); await faireBrouillon();
+}
+async function listerStars() {
+  cat = await (await fetch("/star/catalogue")).json();
+}
+// Charger une star (modele = faux : on la modifie et la sauvegarde la reecrit) ou la prendre pour modele d'une nouvelle
+// star (modele = vrai : memes reglages, sans dossier ni nom ; la sauvegarde cree une autre star).
+async function chargerStar(nom, modele = false, demanderAvant = true) {
+  if (demanderAvant && !await avantDeQuitter()) return;
+  const rep = await (await fetch("/star/charger?nom=" + encodeURIComponent(nom))).json();
+  if (!rep.ok) { say(trad("star.chargement_impossible", { erreur: rep.erreur })); return; }
+  reglages = rep.reglages;
+  if (modele) { const de = reglages.nom; reglages.dossier = null; reglages.identifiant = null; reglages.nom = ""; say(trad("star.modele_pris", { nom: de || nom })); }
+  else say(trad("star.chargee", { nom: reglages.nom || nom }));
+  sauve = true; fermerChoix(); afficher(); await faireBrouillon();
+}
+// Ecran des stars (Choisir une star / Charger) : toutes les stars avec leur portrait.
+let modeChoix = null;
+async function ouvrirChoix(mode) {
+  if (modeChoix === mode) return fermerChoix();
+  await listerStars();
+  modeChoix = mode; fermerTiroir();
+  document.body.style.setProperty("--haut", document.querySelector("header").offsetHeight + "px");
+  document.body.classList.add("choixStars");
+  $("titreChoixStars").textContent = trad(mode === "modele" ? "star.choisir_star" : "vue.charger");
+  $("sousChoixStars").textContent = trad(mode === "modele" ? "star.choisir_star_aide" : "star.charger_aide");
+  $("choisirStar").classList.toggle("principal", mode === "modele"); $("charger").classList.toggle("principal", mode === "charger");
+  const grid = $("grilleStars"); grid.innerHTML = "";
+  if (!cat.stars.length) grid.appendChild(Object.assign(document.createElement("div"), { className: "vide", textContent: trad("star.aucune_star") }));
+  for (const s of cat.stars) {
+    const t = document.createElement("div"); t.className = "star" + (mode === "charger" && reglages.dossier && s.valeur === "ud_" + reglages.dossier ? " actuel" : "");
+    const im = document.createElement("div"); im.className = "image"; im.title = (s.genre === "f" ? "♀ " : "♂ ") + s.nom;
+    im.style.backgroundImage = "url('/app/star/vignette?nom=" + encodeURIComponent(s.valeur) + "&t=" + Date.now() + "')";
+    t.append(im, Object.assign(document.createElement("div"), { className: "nom", textContent: s.nom }));
+    t.onclick = () => chargerStar(s.valeur, mode === "modele");
+    grid.appendChild(t);
+  }
+}
+function fermerChoix() {
+  modeChoix = null; document.body.classList.remove("choixStars");
+  $("choisirStar").classList.remove("principal"); $("charger").classList.remove("principal");
+}
+$("choisirStar").onclick = () => ouvrirChoix("modele");
+$("charger").onclick = () => ouvrirChoix("charger");
+$("fermerChoix").onclick = fermerChoix;
+addEventListener("keydown", e => {
+  if (e.key !== "Escape" || $("boite").open) return;
+  if (modeChoix) fermerChoix(); else if (tiroir) fermerTiroir();
+});
+// Vignette de la star (thumb.dds, 128 x 128) : la tete de face, rendue a part.
+function capturerVignette() {
+  const taille = 256;
+  dessiner({ lacet: 0.25, tangage: 0.05, distance: 0.5, cible: [0.075, 0, 1.72] }, [0, 0, taille, taille]);
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  c.getContext("2d").drawImage(canvas, 0, canvas.height - taille, taille, taille, 0, 0, 128, 128);
+  const url = c.toDataURL("image/png");
+  dessiner();
+  return url;
+}
+// Sauvegarde ; renvoie vrai si elle est faite.
+async function sauvegarder() {
+  if (!reglages.nom || !reglages.nom.trim()) { say(trad("star.nom_manquant")); fermerChoix(); $("nom").focus(); return false; }
+  if (reglages.dossier) {
+    const r = await demander(trad("star.ecraser", { nom: reglages.nom }), "", [{ cle: "oui", texte: trad("star.ecraser_court"), classe: "principal" }, { cle: "annuler", texte: trad("projet.annuler") }]);
+    if (r !== "oui") return false;
+  }
+  $("sauver").disabled = true;
+  try {
+    const rep = await (await fetch("/star/sauver", { method: "POST", body: JSON.stringify({ reglages, vignette: capturerVignette() }) })).json();
+    if (!rep.ok) { say(trad("star.sauvegarde_impossible", { erreur: rep.erreur })); return false; }
+    reglages = rep.reglages; sauve = true;
+    await listerStars();
+    // L'atelier qui a ouvert cette fenetre relit sa liste des tetes (la nouvelle star y apparait sans redemarrer).
+    try { if (window.opener && !window.opener.closed) window.opener.postMessage({ machinima: "stars" }, "*"); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ machinima: "stars" }, "*"); } catch (e) {}
+    say(trad("star.sauvegardee", { nom: reglages.nom, tete: rep.tete }));
+    return true;
+  } finally { $("sauver").disabled = false; }
+}
+$("sauver").onclick = () => sauvegarder();
+$("nouvelleF").onclick = () => nouvelle("f");
+$("nouveauM").onclick = () => nouvelle("m");
+addEventListener("beforeunload", e => { if (!sauve) { e.preventDefault(); e.returnValue = ""; } });
+new ResizeObserver(() => dessiner()).observe($("vue"));
+// Machinimax : StarMaker montre dans la fenetre de l'atelier (cadre) ; Quitter y revient (la star en cours reste la).
+if (window.parent !== window) document.documentElement.classList.add("integre");
+// Star Manager de l'atelier : creer une star (star null) ou en modifier une, dans ce cadre deja ouvert.
+window.addEventListener("message", async e => {
+  if (!e.data || e.data.machinima !== "starmaker") return;
+  await listerStars();
+  if (!e.data.star) return nouvelle("m");
+  await chargerStar(e.data.star);
+});
+$("quitterOutil").onclick = async () => {
+  if (!await avantDeQuitter()) return;
+  // Quitter sans sauvegarder : la question n'est plus reposee pour ces reglages (la prochaine star les remplace).
+  sauve = true;
+  fermerChoix(); fermerTiroir();
+  window.parent.postMessage({ machinima: "quitter" }, "*");
+};
+
+(async () => {
+  say(trad("vue.chargement"));
+  rig = await (await fetch("/star/rig")).json();
+  for (const k of ["inv", "poids", "quats", "pos"]) rig[k] = new Float32Array(rig[k]);
+  rig.os = new Uint8Array(rig.os);
+  await listerStars();
+  const demande = new URLSearchParams(location.search).get("star");
+  if (demande) await chargerStar(demande, false, false);
+  else await nouvelle("m", false);
+})();
+</script>
+<script src="/vignettes.js"></script>
+<script src="/aide.js"></script>
+</body>
+</html>

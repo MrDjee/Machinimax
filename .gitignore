@@ -1,0 +1,27 @@
+# Fichiers temporaires de Python
+__pycache__/
+*.pyc
+
+# Anciennes copies de sauvegarde (gardees sur le disque et dans machinima-2026-11-10.zip ; git les remplace)
+*.avant-*
+*.avec-*-abandonne
+*-abandonne
+*.bak
+
+# Videos exportees par la vue (et images temporaires)
+exports/
+
+# Reglages propres a chaque ordinateur (dossier du jeu)
+jeu.json
+jeu_dossier.txt
+
+# Voix ajoutees dans le banc (sons du joueur et leurs analyses)
+voix/
+
+# Brouillon de la star en cours d'edition (StarMaker de l'atelier)
+brouillon_star/
+stars_supprimees/
+
+# Calculs gardes sur le disque par la vue (memoire_disque.py)
+cache_calculs/
+cache_mods/

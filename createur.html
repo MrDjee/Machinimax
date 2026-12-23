@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="/langue.js"></script>
+<title>Scene Creator – Machinimax</title>
+<style>
+  /* Scene Creator (2026-12-21, etape 1) : bibliotheque des scenes creees, puis l'atelier d'une scene : catalogue des animations
+     a gauche (apercu sur un mannequin), vue 3D au centre, roles et reglages a droite, une piste par role en bas. */
+  :root { --fond: #1d2026; --panneau: #262a32; --bord: #3a404b; --texte: #e6e8ec; --doux: #9aa3b2; --accent: #5b9cff; --champ: #15181d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 13px "Segoe UI", system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+  header { display: flex; gap: 8px; align-items: center; padding: 7px 10px; background: var(--panneau); border-bottom: 1px solid var(--bord); }
+  header h1 { font-size: 14px; margin: 0 8px 0 0; color: var(--accent); white-space: nowrap; }
+  button, select, input { font: inherit; color: var(--texte); background: var(--champ); border: 1px solid var(--bord); border-radius: 4px; padding: 5px 8px; min-width: 0; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
+  button.principal { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
+  button.danger { background: #d93a3a; border-color: #d93a3a; color: #fff; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); margin: 10px 0 4px; }
+  #nomScene { width: 220px; font-weight: 600; }
+  #message { color: var(--doux); margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body:not([data-page=scene]) .deScene, body:not([data-page=scene]) main { display: none; }
+  body:not([data-page=scenes]) #bibliotheque { display: none; }
+  /* Bibliotheque et boites de choix : grilles de vignettes. */
+  #bibliotheque { overflow: auto; background: #171a1f; padding: 30px 4vw; }
+  #bibliotheque p { color: var(--doux); margin: 0 0 24px; font-size: 14px; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 26px; align-content: start; }
+  .tuile { cursor: pointer; display: grid; gap: 6px; align-content: start; text-align: center; user-select: none; }
+  .tuile .image { position: relative; aspect-ratio: 16 / 9; border: 2px solid #59606d; background: #15181d center / cover no-repeat; display: flex; align-items: center; justify-content: center; }
+  .tuile:hover .image { border-color: #fff; box-shadow: 0 0 0 3px #5b9cff66; }
+  .tuile .nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tuile .infos { color: var(--doux); font-size: 12px; }
+  .tuile.nouvelle .image { font-size: 54px; color: var(--accent); border-style: dashed; }
+  .tuile.actuel .image { border-color: var(--accent); }
+  .outils { position: absolute; left: 5px; bottom: 5px; display: flex; gap: 5px; opacity: 0; }
+  .tuile:hover .outils, .outils:focus-within { opacity: 1; }
+  .outils button { padding: 2px 8px; font-size: 12px; background: #15181de0; }
+  .croix { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; padding: 0; border: 0; background: url("/interface?nom=delete.png") center / contain no-repeat; }
+  dialog { background: #1b1e24; color: var(--texte); border: 1px solid #9aa3b2; padding: 0; }
+  dialog::backdrop { background: #000a; }
+  #choix { width: 86vw; height: 84vh; }
+  #choix[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  #choix .haut { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--bord); }
+  #choix .haut h3 { margin: 0 auto 0 0; font-size: 16px; }
+  #grilleChoix { overflow: auto; padding: 16px; display: grid; gap: 14px; align-content: start; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  #choix[data-sorte=tete] .image { aspect-ratio: 1; background-size: 200% 100%; background-position: 100% 0; }
+  #choix[data-sorte=tete] .image.star { background-size: cover; background-position: center; }
+  #choix[data-sorte=costume] .image { aspect-ratio: 1 / 2; }
+  #choix:is([data-sorte=decor], [data-sorte=objet]) .image { aspect-ratio: 1; }
+  #choix[data-sorte=scene] .image { aspect-ratio: 2 / 1; }
+  #choix[data-sorte=modele] .image { font-size: 40px; color: var(--accent); }
+  #choix:is([data-sorte=scene], [data-sorte=modele]) #grilleChoix { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  #choix[data-sorte=objet] .image { font-size: 11px; color: var(--doux); }
+  #boite { padding: 26px; width: 460px; max-width: 90vw; text-align: center; }
+  #boite h3 { margin: 0 0 10px; white-space: pre-line; } #boite p { color: var(--doux); margin: 0 0 20px; }
+  #boite .boutons { display: flex; gap: 10px; justify-content: center; }
+  main { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  /* Catalogue */
+  #gauche { display: flex; flex-direction: column; min-height: 0; background: var(--panneau); border-right: 1px solid var(--bord); }
+  #apercu { flex: 0 0 auto; height: min(230px, 26vh); position: relative; background: #30353f; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  #barreApercu { display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--bord); }
+  #nomApercu { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filtres { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 8px 8px 4px; }
+  .case { grid-column: span 2; display: flex; gap: 6px; align-items: center; color: var(--doux); }
+  #liste { flex: 1; overflow: auto; min-height: 0; padding: 0 4px 8px; }
+  #liste h2 { padding: 0 6px; position: sticky; top: 0; background: var(--panneau); margin: 0; line-height: 26px; }
+  .anim { display: grid; grid-template-columns: minmax(0, 1fr) 24px; gap: 0 6px; padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+  .anim:hover { background: #313742; }
+  .anim.choisie { background: #29426b; }
+  .anim .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .anim .infos { grid-column: 1; color: var(--doux); font-size: 11px; }
+  .anim button { grid-row: 1 / span 2; grid-column: 2; align-self: center; padding: 0; height: 24px; font-size: 16px; line-height: 1; }
+  #plusListe { display: block; margin: 8px auto; }
+  /* Vue et panneau a onglets, par-dessus la colonne du panneau de la vue (meme largeur que dans l'atelier : 340 px). */
+  #centre { position: relative; min-width: 0; min-height: 0; }
+  #inspecteur { position: absolute; right: 0; top: 0; width: 340px; display: flex; flex-direction: column; background: #22252c; border-left: 1px solid var(--bord); }
+  body:is([data-onglet=roles], [data-onglet=tenus], [data-onglet=effets]) #inspecteur { bottom: 0; }
+  body:not([data-onglet=roles]) #pageRoles, body:not([data-onglet=tenus]) #pageTenus, body:not([data-onglet=effets]) #pageEffets { display: none; }
+  #onglets { flex: 0 0 38px; display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--bord); background: #1d2026; }
+  #onglets button { flex: 1; border-radius: 4px 4px 0 0; border-bottom: 0; background: transparent; color: var(--doux); padding: 4px 2px; font-size: 12px; flex: 1 1 auto; }
+  #onglets button.actif { background: #22252c; color: var(--texte); border-color: var(--bord); box-shadow: inset 0 2px 0 var(--accent); }
+  #pageRoles, #pageTenus, #pageEffets { flex: 1; overflow: auto; padding: 10px; min-height: 0; }
+  .tenu { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: center; padding: 4px 6px; border: 1px solid transparent; border-radius: 5px; cursor: pointer; user-select: none; }
+  .tenu:hover { border-color: var(--bord); }
+  .tenu.choisi { background: #29426b; border-color: var(--accent); }
+  .tenu .objet { width: 44px; height: 44px; background: #15181d center / cover no-repeat; border-radius: 3px; }
+  .tenu small { display: block; color: var(--doux); }
+  .tenu .signe { width: 44px; height: 30px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: #15181d center / cover no-repeat; }
+  .piste.evenements .etiquette { align-items: flex-start; padding-top: 4px; }
+  .ev { position: absolute; height: 17px; border-radius: 3px; padding: 0 5px; font-size: 11px; line-height: 16px; color: #10141c; overflow: hidden; white-space: nowrap; cursor: grab; border: 1px solid #ffffff40; background: #ffae5c; }
+  .ev.son { background: #7fcbff; } .ev.porte { background: #92e092; }
+  .ev.sansFin { -webkit-mask-image: linear-gradient(90deg, #000 70%, #0006); mask-image: linear-gradient(90deg, #000 70%, #0006); }
+  .ev.choisi { outline: 2px solid #fff; z-index: 2; }
+  .ev .bord { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+  .rangSon { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 8px; border: 1px solid var(--bord); border-radius: 4px; cursor: pointer; }
+  .rangSon:hover { border-color: var(--accent); }
+  .rangSon.actuel { background: #29426b; }
+  .rangSon div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rangSon small { color: var(--doux); }
+  .rangSon button { padding: 2px 0; }
+  #choix[data-sorte=son] #grilleChoix { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 6px; }
+  #choix[data-sorte=effet] .image { aspect-ratio: 4 / 3; background-color: #0c0e12; font-size: 11px; color: var(--doux); }
+  .tenu div, .geste span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .geste { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; margin: 5px 0; }
+  .prise { border-left: 3px solid var(--bord); padding-left: 8px; margin: 8px 0; }
+  .role { display: grid; grid-template-columns: 10px 38px minmax(0, 1fr); gap: 8px; align-items: center; padding: 4px 6px; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
+  .role, .anim, .tuile { user-select: none; }
+  .role:hover { border-color: var(--bord); }
+  .role.choisi { background: #29426b; border-color: var(--accent); }
+  .role .teinte { width: 10px; height: 34px; border-radius: 3px; }
+  .portrait { width: 38px; height: 38px; background: #15181d 100% 0 / 200% 100% no-repeat; border-radius: 3px; }
+  .portrait.star { background-size: cover; background-position: center; }
+  .ligne { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; margin: 5px 0; }
+  .ligne .trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .ligne .deux { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; }
+  .boutons { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .note { color: var(--doux); font-size: 12px; margin: 6px 0; }
+  .note.raccord { color: #ffb454; }
+  #photoModele { display: none; width: 100%; height: 100%; background: #303540 center / contain no-repeat; }
+  #apercu.engin #mannequin { display: none; }
+  #apercu.engin #photoModele { display: block; }
+  .role .portrait.bete { background-size: contain; background-repeat: no-repeat; background-position: center; }
+  /* Ligne de temps */
+  #temps { grid-column: 1 / span 2; background: #1b1e24; border-top: 1px solid var(--bord); display: grid; grid-template-rows: auto minmax(0, 1fr); height: 210px; min-height: 0; }
+  #barreTemps { display: flex; gap: 8px; align-items: center; padding: 5px 10px; border-bottom: 1px solid var(--bord); }
+  #barreTemps input[type=range] { width: 120px; padding: 0; }
+  #instant { font-variant-numeric: tabular-nums; min-width: 96px; }
+  #aideTemps { color: var(--doux); font-size: 12px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #defile { overflow: auto; position: relative; user-select: none; }
+  #pistes { position: relative; min-width: 100%; }
+  .piste { display: flex; height: 38px; border-bottom: 1px solid #14161a; }
+  .piste.regle { height: 20px; position: sticky; top: 0; background: #1b1e24; z-index: 6; cursor: pointer; }
+  .piste .etiquette { flex: 0 0 140px; position: sticky; left: 0; z-index: 5; background: #22252c; border-right: 1px solid var(--bord); padding: 0 8px; display: flex; gap: 6px; align-items: center; cursor: pointer; overflow: hidden; white-space: nowrap; }
+  .piste.choisie .etiquette { background: #29426b; }
+  .piste .etiquette i { flex: 0 0 8px; height: 22px; border-radius: 2px; }
+  .piste .zone { position: relative; flex: 1; }
+  .regle .zone span { position: absolute; top: 0; height: 100%; border-left: 1px solid #454a55; padding-left: 3px; font-size: 10px; line-height: 20px; color: #8fa0b5; }
+  .bloc { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; border: 1px solid #ffffff40; padding: 2px 6px; overflow: hidden; white-space: nowrap; font-size: 11px; line-height: 13px; color: #10141c; cursor: grab; }
+  .bloc small { opacity: .75; }
+  .bloc.choisi { outline: 2px solid #fff; z-index: 2; }
+  .bloc.tire { opacity: .45; }
+  .bloc .tours { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #0006; pointer-events: none; }
+  .bloc .tenue { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, #0003 0 4px, transparent 4px 8px); pointer-events: none; }
+  .bloc .bord { position: absolute; right: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+  .bloc .bord:hover { background: #fff8; }
+  .raccordMarque { position: absolute; top: 9px; width: 14px; height: 18px; margin-left: -7px; z-index: 3; border-radius: 3px; background: #ffb454; color: #10141c; font-weight: 700; font-size: 11px; line-height: 18px; text-align: center; }
+  .raccordMarque.fort { background: #ff5b5b; }
+  .bloc.trajet { border-radius: 14px 4px 4px 14px; padding-left: 9px; }
+  .bloc.tour { box-shadow: inset 0 0 0 2px #0004; padding: 2px 3px; }
+  .bloc.attente { opacity: .62; }
+  .bloc.groupe, .bloc.partenaire { box-shadow: inset 0 3px 0 #fff9, inset 0 -3px 0 #fff9; }
+  .bloc.partenaire { opacity: .8; }
+  .bloc .venue { position: absolute; top: 0; bottom: 0; left: 0; background: repeating-linear-gradient(45deg, #0004 0 4px, transparent 4px 8px); pointer-events: none; }
+  .bloc .marqueObjet { position: absolute; right: 9px; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; background: #10141c; pointer-events: none; }
+  .bloc .marqueObjet.manque { background: transparent; border: 2px solid #10141c; }
+  .bloc.vide { background: repeating-linear-gradient(135deg, #ffb454 0 6px, #d98f2e 6px 12px) !important; opacity: 1; z-index: 2; }
+  .bloc.vise { outline: 2px dashed #ffe08a; z-index: 2; }
+  #barreTemps .deplacer { display: flex; gap: 5px; margin-left: 10px; }
+  #consigne { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); top: 52px; background: #10141ce8; border: 1px solid var(--accent); border-radius: 6px; padding: 6px 12px; pointer-events: none; display: none; text-align: center; }
+  #consigne.montree { display: block; }
+  #depot { position: absolute; width: 3px; background: #fff; z-index: 7; pointer-events: none; display: none; }
+  #tete { position: absolute; top: 0; bottom: 0; width: 2px; background: #ff5b5b; z-index: 4; pointer-events: none; }
+</style>
+</head>
+<body data-page="" data-onglet="roles">
+<header>
+  <h1>Scene Creator</h1>
+  <input id="nomScene" class="deScene" maxlength="60" spellcheck="false" data-t-title="creat.nom_aide">
+  <button id="annuler" class="deScene" data-t-title="creat.annuler_aide">↶</button><button id="retablir" class="deScene" data-t-title="creat.retablir_aide">↷</button>
+  <button id="ouvrirScenes" class="deScene" data-t="creat.mes_scenes"></button>
+  <button id="changerDecor" class="deScene" data-t-title="creat.decor_aide"></button>
+  <button id="enregistrer" class="deScene principal" data-t="projet.enregistrer" title="Ctrl+S"></button>
+  <button id="ajouterAuFilm" class="deScene" data-t="creat.ajouter_film" data-t-title="creat.ajouter_film_aide"></button>
+  <span id="message"></span>
+  <button id="quitter" class="danger" data-t="projet.quitter"></button>
+</header>
+<div id="bibliotheque"><h2 data-t="creat.mes_scenes"></h2><p id="aideScenes"></p><div class="grille" id="grilleScenes"></div></div>
+<main>
+  <section id="gauche">
+    <div id="apercu"><iframe id="mannequin" title="Mannequin"></iframe><div id="photoModele"></div></div>
+    <div id="barreApercu"><span id="nomApercu"></span><button id="ajouterApercu" class="principal" data-t="creat.ajouter" data-t-title="creat.ajouter_aide" disabled></button></div>
+    <div class="filtres">
+      <input id="recherche" type="search" data-t-ph="projet.rechercher" data-t-title="creat.recherche_aide">
+      <select id="categorie"></select>
+      <select id="combien" style="grid-column: span 2"></select>
+      <label class="case" data-t-title="creat.sans_objet_aide"><input id="sansObjet" type="checkbox"> <span data-t="creat.sans_objet"></span></label>
+    </div>
+    <div id="liste"></div>
+  </section>
+  <section id="centre">
+    <iframe id="vue" title="Vue 3D"></iframe>
+    <div id="consigne" data-t="creat.trajet_consigne"></div>
+    <div id="inspecteur">
+      <nav id="onglets"><button data-onglet="roles" class="actif" data-t="creat.roles"></button><button data-onglet="tenus" data-t="creat.accessoires"></button><button data-onglet="effets" data-t="creat.onglet_effets" data-t-title="creat.onglet_effets_aide"></button><button data-onglet="objets" data-t="creat.onglet_objets" data-t-title="creat.onglet_objets_aide"></button><button data-onglet="ambiance" data-t="atelier.onglet_ambiance"></button><button data-onglet="camera" data-t="atelier.onglet_camera"></button></nav>
+      <div id="pageRoles">
+        <div id="roles"></div>
+        <div class="boutons"><button id="ajouterRole" class="principal" data-t="creat.ajouter_personnage"></button><button id="ajouterAnimal" class="principal" data-t="creat.ajouter_animal"></button><button id="ajouterVehicule" class="principal" data-t="creat.ajouter_vehicule"></button></div>
+        <div id="ficheRole"></div>
+        <div id="ficheBloc"></div>
+      </div>
+      <div id="pageTenus">
+        <div id="tenus"></div>
+        <div class="boutons"><button id="ajouterTenu" class="principal" data-t="creat.ajouter_tenu"></button></div>
+        <div id="ficheTenu"></div>
+      </div>
+      <div id="pageEffets">
+        <div id="evenements"></div>
+        <div class="boutons"><button id="ajouterEffet" class="principal" data-t="creat.ajouter_effet"></button><button id="ajouterSon" class="principal" data-t="creat.ajouter_son"></button><button id="ajouterPorte" class="principal" data-t="creat.ajouter_porte"></button></div>
+        <div id="ficheEvenement"></div>
+      </div>
+    </div>
+  </section>
+  <section id="temps">
+    <div id="barreTemps"><button id="jouer" title=""></button><button id="retour" data-t="vue.debut"></button><button id="sonScene" data-t-title="creat.son_aide"></button><span id="instant"></span>
+      <span class="deplacer"><button id="plusTrajet" data-t="creat.plus_trajet" data-t-title="creat.plus_trajet_aide"></button><button id="plusTour" data-t="creat.plus_tour" data-t-title="creat.plus_tour_aide"></button><button id="plusAttente" data-t="creat.plus_attente" data-t-title="creat.plus_attente_aide"></button></span>
+      <span data-t="creat.zoom"></span><input id="zoom" type="range" min="12" max="160" value="50"><span id="aideTemps" data-t="creat.temps_aide"></span></div>
+    <div id="defile"><div id="pistes"></div></div>
+  </section>
+</main>
+<dialog id="choix"><div class="haut"><h3 id="titreChoix"></h3><input id="rechercheChoix" type="search" data-t-ph="projet.rechercher"><select id="filtreChoix"></select><button id="fermerChoix" data-t="projet.annuler"></button></div><div id="grilleChoix"></div></dialog>
+<dialog id="boite"><h3 id="boiteTitre"></h3><p id="boiteTexte"></p><div class="boutons" id="boiteBoutons"></div></dialog>
+<script>
+traduirePage();
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...enfants) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...enfants.filter(x => x !== null && x !== undefined)); return e; };
+const post = async (url, data) => (await fetch(url, { method: "POST", body: JSON.stringify(data || {}) })).json();
+const COULEURS = ["#7fb2ff", "#ff9f7f", "#8fd98f", "#e5c45c", "#c79bff", "#6fd6d0", "#ff8fb8", "#b9c0cc"];
+const couleur = i => COULEURS[i % COULEURS.length];
+const ETIQUETTE = 140;
+let E = null, C = null, app = null, relook = null;      // etat du serveur, animations, catalogue de l'atelier, costumes
+let roles = [], choisi = { role: -1, bloc: null }, resume = null, montree = null;
+let evenements = [], evChoisi = null, EV = { effets: [], sons: [] }, parEv = {};      // effets, sons et portes de la scene ; ceux du jeu (/createur/evenements)
+let parNom = {}, tenus = [], tenuChoisi = null, objets = null, parMesh = {};      // accessoires tenus de la scene ; objets du jeu (/app/objets)
+// Roles de la scene : les personnages d'abord, puis les animaux et les vehicules (champ espece, scenes_creees.tous).
+const personnes = () => roles.filter(a => !a.espece), betes = () => roles.filter(a => a.espece), estEngin = a => !!a && a.espece === "vehicule";
+let parModele = {};      // animaux et vehicules du jeu (C.betes), par modele
+const modele = a => a && parModele[a.mesh] || {};
+const seul = f => f.n === 1 || !!f.g && f.g.length === 1, aPlusieurs = f => !!f.g && f.g.length > 1;
+function dire(texte) { $("message").textContent = texte || ""; clearTimeout(dire.t); dire.t = setTimeout(() => { $("message").textContent = ""; }, 7000); }
+const V = () => { try { const w = $("vue").contentWindow; return w && w.vuePrete && w.vueCreateur || null; } catch (e) { return null; } };
+const nomAnim = nom => (parNom[nom] || {}).t || nom.replace(/\.anm$/, "").replace(/_/g, " ");      // t : nom donne par un mod
+// Espece : du jeu (textes du logiciel) ou d'un mod (C.especes : nom, ecart, cadre).
+const especeMod = e => (C && C.especes || {})[e] || {}, texteEspece = e => especeMod(e).nom || trad("creat.esp_" + e);
+const distanceDe = (e, defaut) => especeMod(e).ecart || ECARTS[e] || defaut;
+const role = () => roles[choisi.role] || null;
+const bloc = () => role() && role().blocs.find(b => b.id === choisi.bloc) || null;
+const identifiant = () => Math.random().toString(16).slice(2, 10);
+
+// ----- Boites -----
+function demander(titre, texte, boutons) {
+  return new Promise(resolve => {
+    const d = $("boite"), box = $("boiteBoutons");
+    $("boiteTitre").textContent = titre; $("boiteTexte").textContent = texte || ""; box.innerHTML = "";
+    for (const b of boutons) box.appendChild(el("button", { textContent: b.texte, className: b.classe || "", onclick: () => { d.close(); resolve(b.cle); } }));
+    d.oncancel = e => { e.preventDefault(); d.close(); resolve("annuler"); };
+    d.showModal(); box.firstChild.focus();
+  });
+}
+// Choix par vignettes (decor, tete, costume) : { titre, sorte, filtres [[valeur, nom]], filtre, liste(filtre) -> [{nom, image, valeur, classe}], actuel,
+// tuile(c, finir) : autre dessin d'une ligne, a la place de la vignette }.
+function choisirDans(o) {
+  return new Promise(resolve => {
+    const d = $("choix"), grid = $("grilleChoix"), sel = $("filtreChoix");
+    let rendu = null;
+    const finir = v => { if (d.open) d.close(); resolve(v); };
+    $("titreChoix").textContent = o.titre; d.dataset.sorte = o.sorte; $("rechercheChoix").value = "";
+    sel.innerHTML = ""; sel.style.display = o.filtres ? "" : "none";
+    for (const [v, n] of o.filtres || []) sel.appendChild(el("option", { value: v, textContent: n }));
+    if (o.filtre !== undefined) sel.value = o.filtre;
+    const dessiner = () => {
+      const mot = $("rechercheChoix").value.trim().toLowerCase();
+      grid.innerHTML = ""; if (rendu) rendu.disconnect();
+      // Images chargees quand leur tuile approche de l'ecran.
+      rendu = new IntersectionObserver(list => { for (const x of list) if (x.isIntersecting) { x.target.style.backgroundImage = "url(\"" + x.target.dataset.image + "\")"; rendu.unobserve(x.target); } }, { root: grid, rootMargin: "300px" });
+      for (const c of o.liste(sel.value)) {
+        if (mot && !(c.nom + " " + (c.valeur.cle || c.valeur)).toLowerCase().includes(mot)) continue;
+        if (o.tuile) { grid.appendChild(o.tuile(c, finir)); continue; }
+        const im = el("div", { className: "image " + (c.classe || ""), textContent: c.image || !c.signe ? "" : c.signe });
+        if (c.image) { im.dataset.image = c.image; rendu.observe(im); }
+        else if (c.photo) Vignettes.demander(c.photo[0], c.photo[1], im);
+        grid.appendChild(el("div", { className: "tuile" + (c.actuel ? " actuel" : ""), title: c.aide || c.nom, onclick: () => finir(c.valeur) }, im, el("div", { className: "nom", textContent: c.nom })));
+      }
+    };
+    $("rechercheChoix").oninput = sel.onchange = dessiner;
+    $("fermerChoix").onclick = () => finir(null);
+    d.oncancel = e => { e.preventDefault(); finir(null); };
+    d.showModal(); dessiner();
+    const actuel = grid.querySelector(".actuel"); if (actuel) actuel.scrollIntoView({ block: "center" });
+    $("rechercheChoix").focus();
+  });
+}
+const nomDecor = d => d.nom.replace(/\s+\([^)]*\)\s*$/, "");
+const decorDe = c => app.decors.find(d => d.cle === c.decor && (d.decor_mod || null) === (c.decor_mod || null)) || app.decors.find(d => d.cle === c.decor);
+const choisirDecor = actuel => choisirDans({ titre: trad("choix.decor_titre"), sorte: "decor", liste: () => app.decors.map(d => ({
+  nom: nomDecor(d), valeur: d, actuel: d === actuel, image: d.decor_mod ? d.vignette_url || "/interface?nom=none.png" : "/app/vignette?nom=" + encodeURIComponent(d.vignette) })) });
+const imageTete = t => /^ud_/.test(t) ? "/app/star/vignette?nom=" + encodeURIComponent(t) : "/app/vignette?nom=" + encodeURIComponent(t.replace(/\.hd$/, "") + "_h.dds");
+const genreTete = v => (app.tetes.find(t => t.valeur === v) || {}).genre || "m";
+const nomTete = v => (app.tetes.find(t => t.valeur === v) || { nom: v }).nom;
+
+// ----- Bibliotheque -----
+function dessinerScenes() {
+  const grid = $("grilleScenes"); grid.innerHTML = "";
+  $("aideScenes").textContent = trad("creat.scenes_aide", { dossier: E.dossier_scenes });
+  grid.appendChild(el("div", { className: "tuile nouvelle", onclick: nouvelleScene }, el("div", { className: "image", textContent: "+" }), el("div", { className: "nom", textContent: trad("creat.nouvelle") })));
+  if (!E.scenes.length) grid.appendChild(el("p", { className: "note", style: "align-self:center;max-width:420px;font-size:15px;line-height:1.5" }, trad("visite.createur_vide"), ...(window.parent !== window && window.parent.visiteMachinimax ? [el("br"), el("button", { className: "principal", style: "margin-top:12px", textContent: trad("visite.c_lancer"), onclick: () => window.parent.visiteMachinimax.lancer("creation") })] : [])));
+  for (const s of E.scenes) {
+    const im = el("div", { className: "image" }), d = decorDe({ decor: s.decor });
+    if (s.vignette) im.style.backgroundImage = "url(\"/createur/vignette?nom=" + encodeURIComponent(s.dossier) + "&t=" + s.modifie + "\")";
+    else if (d) im.style.backgroundImage = "url(\"/app/vignette?nom=" + encodeURIComponent(d.vignette) + "\")";
+    im.append(el("button", { className: "croix", title: trad("projet.supprimer"), onclick: async e => {
+      e.stopPropagation();
+      if (await demander(trad("creat.supprimer_question", { nom: s.nom }), trad("projet.supprimer_detail"), [{ cle: "oui", texte: trad("projet.supprimer"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]) !== "oui") return;
+      const r = await post("/createur/supprimer", { dossier: s.dossier });
+      if (r.erreur) return dire(r.erreur);
+      E = r; dessinerScenes();
+    } }), el("div", { className: "outils" }, el("button", { textContent: trad("creat.dupliquer"), title: trad("creat.dupliquer_scene_aide"), onclick: async e => {
+      e.stopPropagation();
+      const r = await post("/createur/dupliquer", { dossier: s.dossier });
+      if (r.erreur) return dire(r.erreur);
+      E = r; dessinerScenes();
+    } }), el("button", { textContent: trad("creat.en_modele"), title: trad("creat.en_modele_aide"), onclick: async e => {
+      e.stopPropagation();
+      const r = await post("/createur/modele", { dossier: s.dossier });
+      dire(r.erreur || trad("creat.modele_garde", { nom: r.nom }));
+    } })));
+    grid.appendChild(el("div", { className: "tuile", title: s.nom, onclick: async () => recevoir(await post("/createur/ouvrir", { dossier: s.dossier })) }, im, el("div", { className: "nom", textContent: s.nom }),
+      el("div", { className: "infos", textContent: trad("creat.scene_infos", { decor: d ? nomDecor(d) : s.decor, n: s.roles, duree: nombre(s.duree, 1) }) })));
+  }
+}
+async function nouvelleScene() {
+  const depuis = await demander(trad("creat.depart_titre"), trad("creat.depart_detail"), [{ cle: "vide", texte: trad("creat.depart_vide"), classe: "principal" }, { cle: "jeu", texte: trad("creat.depart_jeu") }, { cle: "modele", texte: trad("creat.depart_modele") }, { cle: "annuler", texte: trad("projet.annuler") }]);
+  if (depuis === "jeu") return depuisJeu();
+  if (depuis === "modele") return depuisModele();
+  if (depuis !== "vide") return;
+  const d = await choisirDecor(null);
+  if (d) recevoir(await post("/createur/nouvelle", { decor: d.cle, decor_mod: d.decor_mod }));
+}
+// Scene du jeu traduite en blocs (partir_du_jeu.py) : un decor, une de ses scenes, avec ou sans ses figurants.
+async function depuisJeu() {
+  const d = await choisirDecor(null); if (!d) return;
+  const scenes = app.scenes[d.setid] || [];
+  if (!scenes.length) return dire(trad("creat.jeu_aucune"));
+  const s = await choisirDans({ titre: trad("choix.scene_titre") + " — " + nomDecor(d), sorte: "scene", filtre: "", filtres: [["", trad("atelier.toutes_categories")], ...[...new Set(scenes.flatMap(x => x.categories))].sort().map(c => [c, c])],
+    liste: f => scenes.filter(x => !f || x.categories.includes(f)).map(x => ({ nom: x.titre, valeur: x, aide: x.titre + " — " + nombre(x.duree, 1) + " s" + (x.description ? "\n" + x.description : ""), image: "/app/vignette?nom=" + encodeURIComponent(x.vignette) })) });
+  if (!s) return;
+  const envoyer = async plus => { dire(trad("creat.jeu_lecture")); document.body.style.cursor = "progress"; try { return await post("/createur/depuis_jeu", { decor: d.cle, decor_mod: d.decor_mod, scene: s.cle, ...plus }); } finally { document.body.style.cursor = ""; } };
+  let r = await envoyer({});
+  if (r.question) {
+    const q = r.question, oui = await demander(trad("creat.figurants_question", { n: q.figurants }), trad(q.roles + q.figurants > q.max ? "creat.figurants_trop" : "creat.figurants_detail", { n: q.roles, max: q.max }),
+      [{ cle: "sans", texte: trad("creat.figurants_sans"), classe: "principal" }, { cle: "avec", texte: trad("creat.figurants_avec") }, { cle: "annuler", texte: trad("projet.annuler") }]);
+    if (oui === "annuler") return;
+    r = await envoyer({ figurants: oui === "avec" });
+  }
+  recevoir(r); if (r.erreur) return;
+  dire("");
+  const l = [], p = r.rapport;
+  if (p.laisses.length) l.push(trad("creat.jeu_laisses", { noms: p.laisses.join(", ") }));
+  if (p.effets) l.push(trad("creat.jeu_effets", { n: p.effets }));
+  if (l.length) await demander(trad("creat.jeu_incomplet"), l.join(" "), [{ cle: "oui", texte: "OK", classe: "principal" }]);
+}
+// Modele : ceux de l'utilisateur puis ceux du logiciel ; ensuite le decor ou le jouer.
+async function depuisModele() {
+  let l = (await (await fetch("/createur/modeles")).json()).modeles;
+  const m = await choisirDans({ titre: trad("creat.choisir_modele"), sorte: "modele", liste: () => l.map(x => ({ nom: x.nom, valeur: x })), tuile: (c, finir) => {
+    const x = c.valeur, im = el("div", { className: "image", textContent: x.vignette ? "" : x.signe || "❏" }), t = el("div", { className: "tuile", title: x.nom, onclick: () => finir(x) }, im, el("div", { className: "nom", textContent: x.nom }), el("div", { className: "infos", textContent: trad(x.fourni ? "creat.modele_fourni" : "creat.modele_mien", { n: x.roles }) }));
+    if (x.vignette) im.style.backgroundImage = "url(\"/createur/vignette_modele?cle=" + encodeURIComponent(x.cle) + "&fourni=" + (x.fourni ? 1 : 0) + "&t=" + (x.modifie || 0) + "\")";
+    if (!x.fourni) im.appendChild(el("button", { className: "croix", title: trad("projet.supprimer"), onclick: async e => {
+      e.stopPropagation();
+      if (await demander(trad("creat.supprimer_question", { nom: x.nom }), trad("projet.supprimer_detail"), [{ cle: "oui", texte: trad("projet.supprimer"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]) !== "oui") return;
+      const r = await post("/createur/supprimer_modele", { cle: x.cle });
+      if (r.erreur) return dire(r.erreur);
+      l = r.modeles; t.remove();
+    } }));
+    return t;
+  } });
+  if (!m) return;
+  const d = await choisirDecor(m.decor ? decorDe(m) : null);
+  if (d) recevoir(await post("/createur/nouvelle", { decor: d.cle, decor_mod: d.decor_mod, modele: { cle: m.cle, fourni: m.fourni, nom: m.nom } }));
+}
+// Etat du serveur recu : scene ouverte (la vue se recharge) ou bibliotheque.
+function recevoir(r) {
+  if (r.erreur) return dire(r.erreur);
+  E = r;
+  if (!E.courante) return montrerBibliotheque();
+  roles = E.courante.acteurs; tenus = E.courante.tenus || []; tenuChoisi = null; evenements = E.courante.evenements || []; evChoisi = null; derniersLieux = {}; aCompleter.clear(); resume = E.resume; retenirDurees(); choisi = { role: roles.length ? 0 : -1, bloc: null };
+  document.body.dataset.page = "scene";
+  $("nomScene").value = E.courante.nom;
+  const d = decorDe(E.courante); $("changerDecor").textContent = trad("creat.decor", { nom: d ? nomDecor(d) : E.courante.decor });
+  if (!$("mannequin").getAttribute("src")) $("mannequin").src = "/?mannequin=1&etal=0";
+  $("vue").src = "/?atelier=1&createur=1&t=" + Date.now();
+  attendreVue(); dessiner(); habiller();
+}
+function attendreVue() {
+  clearInterval(attendreVue.t);
+  attendreVue.t = setInterval(() => { const v = V(); if (v) { clearInterval(attendreVue.t); v.taille = k => roles[k] && roles[k].espece ? especeMod(roles[k].espece).cadre : null; v.choisir(choisi.role); reglerSon(); montrerTrajet(); montrerOnglet(document.body.dataset.onglet); } }, 100);
+}
+function montrerBibliotheque() { $("vue").src = "about:blank"; document.body.dataset.page = "scenes"; dessinerScenes(); }
+// La vue garde la camera de placement de chaque scene sous ce nom.
+window.clePlacementAtelier = () => "creat|" + (E && E.dossier || "");
+// Depart de la camera de placement (premiere ouverture) : la ou le jeu filme dans ce decor.
+window.departPlacement = () => E && E.courante && E.courante.plateau;
+// Avant de quitter la scene : proposer d'enregistrer ses changements.
+async function garder() {
+  if (!E || !E.courante) return true;
+  await envoi;
+  const r = await (await fetch("/createur/etat")).json();
+  if (!r.modifie) return true;
+  const rep = await demander(trad("creat.enregistrer_question", { nom: r.courante.nom }), "", [{ cle: "oui", texte: trad("projet.enregistrer"), classe: "principal" }, { cle: "non", texte: trad("projet.ne_pas_enregistrer") }, { cle: "annuler", texte: trad("projet.annuler") }]);
+  return rep === "non" || rep === "oui" && await enregistrer();
+}
+// Lu par la visite guidee (aide/visite.js) : ou en est l'utilisateur.
+let enregistrements = 0;
+window.etatCreateur = () => { const v = V(); return { page: document.body.dataset.page, onglet: document.body.dataset.onglet, roles, choisi: choisi.role, trace: !!(v && v.dessine()), recherche: !!($("recherche").value.trim() || $("categorie").value || $("combien").value), enregistrements }; };
+async function enregistrer() {
+  await envoi;
+  const v = V(), r = await post("/createur/enregistrer", { vignette: v ? v.photo() : null });
+  if (r.erreur) { dire(r.erreur); return false; }
+  E = r; enregistrements++; dire(trad("creat.enregistree")); return true;
+}
+$("enregistrer").onclick = enregistrer;
+$("ouvrirScenes").onclick = async () => { if (!(await garder())) return; await post("/createur/fermer"); E = await (await fetch("/createur/etat")).json(); montrerBibliotheque(); };
+async function sortir(ajouter) {
+  await post("/createur/fermer");
+  $("vue").src = $("mannequin").src = "about:blank";
+  if (window.parent !== window) window.parent.postMessage({ machinima: "quitter", ajouter }, "*"); else location.href = "/atelier";
+}
+$("quitter").onclick = async () => { if (await garder()) sortir(); };
+// Film ouvert dans l'atelier : la scene, enregistree, y entre apres la scene ouverte.
+$("ajouterAuFilm").hidden = !(window.parent !== window && window.parent.filmDuCreateur && window.parent.filmDuCreateur());
+$("ajouterAuFilm").onclick = async () => {
+  if (!roles.length) return dire(trad("creat.aucun_role"));
+  const dossier = E.dossier;
+  if (await enregistrer()) sortir(dossier);
+};
+$("nomScene").onchange = async () => {
+  const r = await post("/createur/renommer", { nom: $("nomScene").value });
+  if (r.erreur) return dire(r.erreur);
+  E = { ...r, courante: { ...r.courante, acteurs: roles, tenus, evenements } }; $("nomScene").value = r.courante.nom;
+};
+$("nomScene").onkeydown = e => { if (e.key === "Enter") $("nomScene").blur(); };
+$("changerDecor").onclick = async () => {
+  const d = await choisirDecor(decorDe(E.courante));
+  if (!d) return;
+  await envoi; recevoir(await post("/createur/decor", { decor: d.cle, decor_mod: d.decor_mod }));
+};
+
+// ----- Annuler, retablir (createur.py garde les etats de la scene) -----
+async function reprendre(sens) {
+  if (!E || !E.courante || reprendre.occupe) return;
+  reprendre.occupe = true;
+  try {
+    await envoi;
+    const r = await post("/createur/" + sens);
+    if (r.erreur) return dire(r.erreur);
+    if (r.rien) return dire(trad("creat.rien_" + sens));
+    dire(trad("creat.fait_" + sens));
+    if (r.recharger) return recevoir(r);
+    E = r; roles = r.courante.acteurs; tenus = r.courante.tenus; evenements = r.courante.evenements; resume = r.resume; aCompleter.clear(); retenirDurees();
+    if (choisi.role >= roles.length) choisi = { role: roles.length - 1, bloc: null };
+    if (choisi.role < 0 && roles.length) choisi.role = 0;
+    if (!bloc()) choisi.bloc = null;
+    const v = V(); if (v) { v.choisir(choisi.role); await v.maj(); }
+    montrerTrajet(); dessiner(); habiller();
+  } finally { reprendre.occupe = false; }
+}
+for (const sens of ["annuler", "retablir"]) $(sens).onclick = () => { $(sens).blur(); reprendre(sens); };
+
+// ----- Envoi des roles -----
+// Un envoi a la fois ; les changements faits pendant ce temps partent ensemble au suivant.
+// suite : le logiciel complete le changement d'avant (completer) ; Annuler defait les deux ensemble.
+let envoi = Promise.resolve(), enAttente = false;
+function change(suite) {
+  detacher(); dessiner();
+  if (enAttente) return;
+  enAttente = true;
+  envoi = envoi.then(async () => {
+    enAttente = false;
+    const r = await post("/createur/roles", { acteurs: roles, tenus, evenements, suite: suite === true });
+    if (r.erreur) return dire(r.erreur);
+    resume = r.resume; retenirDurees(); dessinerTemps(); montrerTrajet();
+    if (completer()) return;
+    if (!$("pageTenus").contains(document.activeElement)) dessinerTenus();
+    if (!$("pageEffets").contains(document.activeElement)) dessinerEvenements();
+    // Pas pendant une saisie : le champ perdrait le clavier.
+    if (!$("ficheBloc").contains(document.activeElement)) dessinerFicheBloc();
+    const v = V(); if (v) await v.maj();
+  }).catch(e => dire(String(e)));
+}
+
+// ----- Roles -----
+function choisirRole(k, garderBloc) {
+  choisi.role = k;
+  if (!garderBloc) choisi.bloc = null;
+  const v = V(); if (v) v.choisir(k);
+  dessiner(); habiller(); montrerTrajet();
+}
+function dessinerRoles() {
+  const box = $("roles"); box.innerHTML = "";
+  roles.forEach((a, i) => {
+    const im = el("div", { className: "portrait" + (a.espece ? " bete" : /^ud_/.test(a.tete) ? " star" : "") }), image = a.espece ? imageObjet(parMesh[a.mesh]) : imageTete(a.tete); if (image) im.style.backgroundImage = "url(\"" + image + "\")";
+    const t = el("div", { className: "teinte" }); t.style.background = couleur(i);
+    box.appendChild(el("div", { className: "role" + (i === choisi.role ? " choisi" : ""), title: trad("creat.cadrer_aide"), onclick: () => choisirRole(i), ondblclick: () => { const v = V(); if (v) v.cadrer(i); } }, t, im, el("div", { textContent: a.nom })));
+  });
+  if (!roles.length) box.appendChild(el("p", { className: "note", textContent: trad("creat.aucun_role") }));
+  $("ajouterRole").disabled = complet(null); $("ajouterAnimal").disabled = $("ajouterVehicule").disabled = complet("bete");
+}
+const complet = espece => espece ? betes().length >= C.betes_max : personnes().length >= C.roles_max;
+const ligne = (nom, champ, aide) => { const l = el("div", { className: "ligne" }, el("span", { textContent: nom }), champ); if (aide) l.title = aide; return l; };
+const champNombre = (valeur, pas, poser, aide) => el("input", { type: "number", step: pas, value: valeur, title: aide || "", onchange: e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) poser(v); else dessiner(); } });
+function dessinerFicheRole() {
+  const box = $("ficheRole"), a = role(); box.innerHTML = "";
+  if (!a) return;
+  const costume = relook.costumes.find(c => c.valeur === a.costume), m = modele(a);
+  box.append(el("h2", { textContent: a.espece ? nomEspece(a.mesh) : trad("creat.role") }),
+    ligne(trad("creat.nom"), el("input", { value: a.nom, maxLength: 40, onchange: e => { a.nom = e.target.value.trim() || a.nom; change(); } })),
+    ...(a.espece ? [ligne(trad("creat.fx_modele"), el("button", { textContent: nomModele(a.mesh), title: a.mesh, onclick: changerModele }))]
+      : [ligne(trad("creat.tete"), el("button", { textContent: nomTete(a.tete), onclick: changerTete })),
+        ligne(trad("creat.costume"), el("button", { textContent: costume ? costume.nom : a.costume, onclick: changerCostume }))]),
+    ligne(trad("creat.depart"), el("div", { className: "trois" },
+      champNombre(a.position[0], 0.1, v => { a.position = [v, a.position[1]]; change(); }, "X (m)"), champNombre(a.position[1], 0.1, v => { a.position = [a.position[0], v]; change(); }, "Y (m)"),
+      champNombre(a.angle || 0, 5, v => { a.angle = ((v % 360) + 360) % 360; change(); }, trad("creat.angle"))), trad("creat.depart_aide")),
+    ...(m.vole ? [ligne(trad("creat.hauteur_depart"), champNombre(a.hauteur || 0, 0.5, v => { a.hauteur = Math.max(0, Math.min(60, v)); if (!a.hauteur) delete a.hauteur; change(); }), trad("creat.hauteur_depart_aide"))] : []),
+    ...(m.rotors ? [ligne(trad("creat.rotors"), liste([["", trad("creat.rotors_auto")], ["oui", trad("creat.rotors_oui")], ["non", trad("creat.rotors_non")]], a.rotors || "", v => { if (v) a.rotors = v; else delete a.rotors; change(); }), trad("creat.rotors_aide"))] : []),
+    ...(a.debut ? [ligne(trad("creat.debut_role"), champNombre(a.debut, 0.1, v => { a.debut = Math.max(-60, Math.min(600, v)); change(); }), trad("creat.debut_role_aide"))] : []),
+    el("div", { className: "boutons" }, el("button", { textContent: trad("creat.dupliquer"), title: trad("creat.dupliquer_role_aide"), disabled: complet(a.espece), onclick: dupliquerRole }), el("button", { textContent: trad("creat.retirer_role"), onclick: async () => {
+      if (a.blocs.length && await demander(trad("creat.retirer_question", { nom: a.nom }), trad("creat.retirer_detail", { n: a.blocs.length }), [{ cle: "oui", texte: trad("creat.retirer_role"), classe: "danger" }, { cle: "annuler", texte: trad("projet.annuler") }]) !== "oui") return;
+      roles.splice(roles.indexOf(a), 1); sansPartenaires(a.blocs.map(b => b.id)); tenus.forEach(t => { t.prises = t.prises.filter(p => p.role !== a.id); });
+      choisi = { role: Math.min(choisi.role, roles.length - 1), bloc: null }; choisirRole(choisi.role); change();
+    } })));
+}
+// Copie du role choisi, 80 cm a sa droite : memes gestes et accessoires ; sa part d'un geste a plusieurs, il la joue seul.
+function dupliquerRole() {
+  const a = role(); if (!a || complet(a.espece)) return;
+  const c = JSON.parse(JSON.stringify(a)), neufs = {}, cap = ((a.angle || 0) - 90) * Math.PI / 180, ecart = distanceDe(a.espece, 0.8), dx = Math.cos(cap) * ecart, dy = Math.sin(cap) * ecart;
+  const decale = p => [+(p[0] + dx).toFixed(3), +(p[1] + dy).toFixed(3), ...p.slice(2)];
+  c.id = identifiant(); c.nom = trad("creat.copie", { nom: a.nom }).slice(0, 40); c.position = decale(a.position);
+  c.blocs = c.blocs.map(b => {
+    const id = neufs[b.id] = identifiant();
+    if (b.type === "partenaire") { const t = trouverBloc(b.de); if (!t || t.bloc.type === "trajet") return null; b = { animation: t.bloc.animation, duree: t.bloc.duree, boucle: t.bloc.boucle, fondu: b.fondu, place: b.place }; }
+    else if (b.type === "groupe") { b.place = 0; delete b.type; delete b.venir; }
+    // Trajet avec un animal : la copie n'en a pas, elle marche seule.
+    else if (b.type === "trajet" && (parNom[b.animation] || {}).a) { b.animation = C.marche; delete b.venir; }
+    if (b.points) b.points = b.points.map(decale);
+    if (b.courbes) b.courbes = b.courbes.map(k => k.map(decale));
+    if (b.regards) b.regards = b.regards.filter(r => !r[1] || r[1].role !== c.id);
+    return { ...b, id };
+  }).filter(Boolean);
+  if (c.espece) roles.push(c); else roles.splice(personnes().length, 0, c);
+  for (const t of [...tenus]) if (t.prises.length && t.prises.every(p => p.role === a.id) && tenus.length < C.tenus_max) {
+    const lien = k => p => p[k] && neufs[p[k]] ? { [k]: neufs[p[k]] } : {};
+    tenus.push({ ...JSON.parse(JSON.stringify(t)), id: identifiant(), prises: t.prises.map(p => ({ role: c.id, ...lien("de")(p), ...lien("a")(p) })) });
+  }
+  for (const e of [...evenements]) if (e.role === a.id && evenements.length < C.evenements_max) evenements.push({ ...JSON.parse(JSON.stringify(e)), id: identifiant(), role: c.id, ...(e.lien && neufs[e.lien.bloc] ? { lien: { ...e.lien, bloc: neufs[e.lien.bloc] } } : {}) });
+  choisirRole(roles.indexOf(c)); change();
+}
+async function changerTete() {
+  const a = role(), etoile = app.tetes.some(t => t.star);
+  const v = await choisirDans({ titre: trad("creat.choisir_tete"), sorte: "tete", filtre: genreTete(a.tete), filtres: [["", trad("creat.toutes")], ["f", trad("creat.femmes")], ["m", trad("creat.hommes")], ...(etoile ? [["star", trad("creat.stars")]] : [])],
+    liste: f => app.tetes.filter(t => t.valeur && (!f || (f === "star" ? t.star : t.genre === f))).map(t => ({ nom: t.nom, valeur: t.valeur, image: imageTete(t.valeur), classe: /^ud_/.test(t.valeur) ? "star" : "", actuel: t.valeur === a.tete })) });
+  if (!v || v === a.tete) return;
+  // Autre sexe : le costume ne va plus, celui par defaut le remplace.
+  if (genreTete(v) !== genreTete(a.tete)) { const d = C.defauts.find(x => x.genre === genreTete(v)); if (d) a.costume = d.costume; }
+  a.tete = v; change(); habiller();
+}
+async function changerCostume() {
+  const a = role(), autre = genreTete(a.tete) === "f" ? "m" : "f";
+  const v = await choisirDans({ titre: trad("creat.choisir_costume"), sorte: "costume", filtre: "", filtres: [["", trad("atelier.toutes_categories")], ...relook.categories.map(c => [c.cle, c.nom])],
+    liste: f => relook.costumes.filter(c => c.genre !== autre && (!f || c.categorie === f)).map(c => ({ nom: c.nom, valeur: c.valeur, image: c.vignette, photo: [c, { genre: c.genre, tenue: { costume: c.valeur }, cadre: "pied" }], actuel: c.valeur === a.costume })) });
+  if (!v || v === a.costume) return;
+  a.costume = v; change(); habiller();
+}
+// ----- Animaux et vehicules -----
+const ECARTS = { cheval: 1.6, vache: 1.6, vehicule: 3 };      // metres entre deux roles poses cote a cote
+const DEFAUT = { carbody: "p_car_1950_std.msh", vanbody: "p_van_delivery.msh", heli_body: "p_heli_pol.msh", stagecoach: "p_stagecoach.msh" };
+const familleDe = mesh => { const m = parModele[mesh] || {}; return m.espece !== "vehicule" ? m.espece : /^p_space/.test(mesh) ? "navette" : { carbody: "voiture", vanbody: "camionnette", heli_body: "helico", stagecoach: "diligence" }[m.coque]; };
+const nomEspece = mesh => parModele[mesh] ? texteEspece(familleDe(mesh)) : mesh.replace(/^p_|\.msh$/g, "").replace(/_/g, " ");      // sans modele : mod eteint
+// Modele : nom du jeu ; ceux qu'il ne nomme pas ont un nom du logiciel (creat.mod_...) ou leur espece et leur rang.
+function nomModele(mesh) {
+  if ((parModele[mesh] || {}).nom) return parModele[mesh].nom;
+  const cle = "creat.mod_" + mesh.replace(/^p_|\.msh$/g, ""), t = trad(cle);
+  if (t !== cle) return t;
+  if (familleDe(mesh) === "vache") return nomEspece(mesh) + " " + (+mesh.match(/\d+/)[0] + 1);
+  return nomObjet(mesh);
+}
+const choisirBete = (sorte, actuel, seulement) => {
+  const l = C.betes.filter(x => (x.espece === "vehicule") === (sorte === "vehicule") && (!seulement || x.espece === seulement)), f = [...new Set(l.map(x => familleDe(x.mesh)))];
+  return choisirDans({ titre: trad(sorte === "vehicule" ? "creat.choisir_vehicule" : "creat.choisir_animal"), sorte: "objet", filtre: "", filtres: f.length > 1 ? [["", trad("creat.tous")], ...f.map(x => [x, texteEspece(x)])] : null,
+    liste: v => l.filter(x => !v || familleDe(x.mesh) === v).map(x => ({ nom: nomModele(x.mesh), valeur: x.mesh, image: imageObjet(parMesh[x.mesh]), signe: nomEspece(x.mesh), actuel: x.mesh === actuel })) });
+};
+async function changerModele() {
+  const a = role(), v = await choisirBete(estEngin(a) ? "vehicule" : "animal", a.mesh, a.espece);
+  if (!v || v === a.mesh) return;
+  // Nom donne par le logiciel (Voiture 2) : il suit le modele.
+  if (a.nom.replace(/ \d+$/, "") === nomEspece(a.mesh)) { let k = 1; while (roles.some(r => r !== a && r.nom === nomEspece(v) + " " + k)) k++; a.nom = nomEspece(v) + " " + k; }
+  a.mesh = v;
+  // Les mouvements propres a l'ancien modele ne vont pas au nouveau.
+  if (estEngin(a)) { a.blocs = a.blocs.filter(b => b.type || modele(a).gestes.includes(b.animation)); if (!modele(a).vole) delete a.hauteur; if (!modele(a).rotors) delete a.rotors; if (!bloc()) choisi.bloc = null; }
+  change(); habiller();
+}
+// Place libre pres du centre de la vue, sur la droite de la camera.
+function placeLibre(p, espece) {
+  const cote = (p.angle + 90) * Math.PI / 180, pas = distanceDe(espece, 0.9);
+  let n = 0;
+  const libre = () => { const k = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * pas; return [+(p.position[0] + Math.cos(cote) * k).toFixed(2), +(p.position[1] + Math.sin(cote) * k).toFixed(2)]; };
+  while (n < 40 && roles.some(r => Math.hypot(r.position[0] - libre()[0], r.position[1] - libre()[1]) < Math.max(pas, distanceDe(r.espece, 0)) * 0.78)) n++;
+  return libre();
+}
+const placeVue = () => { const v = V(); return v ? v.place() : { position: [0, 0], angle: 0 }; };
+// Nouvel animal ou vehicule, a la fin des roles ; null si la scene en a deja le maximum.
+function nouvelleBete(mesh) {
+  if (complet("bete")) { dire(trad("creat.betes_max", { n: C.betes_max })); return null; }
+  const p = placeVue(), espece = parModele[mesh].espece, nom = nomEspece(mesh);
+  let k = 1; while (roles.some(r => r.nom === nom + " " + k)) k++;
+  const a = { id: identifiant(), nom: nom + " " + k, espece, mesh, position: placeLibre(p, espece), angle: p.angle, blocs: [] };
+  roles.push(a); return a;
+}
+const premierModele = espece => (C.betes.filter(x => x.espece === espece)[espece === "chien" ? 1 : 0] || {}).mesh;
+for (const [id, sorte] of [["ajouterAnimal", "animal"], ["ajouterVehicule", "vehicule"]]) $(id).onclick = async () => {
+  const m = await choisirBete(sorte), a = m && nouvelleBete(m); if (!a) return;
+  choisirRole(roles.indexOf(a)); change();
+};
+// Vehicules ou ce geste peut se jouer ; aucun dans la scene : le plus courant y est pose.
+const enginsPour = f => roles.filter(a => estEngin(a) && modele(a).coque === f.h[0]);
+function prevoirVehicule(b, f) {
+  if (!f.h) return;
+  b.vehicule = { aller: true };
+  if (!enginsPour(f).length) { const a = nouvelleBete(DEFAUT[f.h[0]]); if (a) dire(trad("creat.vehicule_ajoute", { nom: a.nom })); }
+}
+function nouveauRole() {
+  const d = C.defauts[personnes().length % C.defauts.length], p = placeVue();
+  const i = personnes().length;
+  let k = i + 1; while (roles.some(r => r.nom === trad("creat.role_n", { n: k }))) k++;
+  const a = { id: identifiant(), nom: trad("creat.role_n", { n: k }), tete: d.tete, costume: d.costume, position: placeLibre(p), angle: p.angle, blocs: [] };
+  // Les personnages passent avant les animaux et les vehicules : le role choisi peut changer de rang.
+  roles.splice(i, 0, a); if (choisi.role >= i) choisi.role++;
+  return a;
+}
+$("ajouterRole").onclick = () => { const a = nouveauRole(); choisirRole(roles.indexOf(a)); change(); };
+
+// ----- Blocs -----
+const animDe = b => { if (b.type === "tour") return C.attente; if (b.type !== "partenaire") return b.animation; const t = trouverBloc(b.de); return t ? t.bloc.animation : C.attente; };
+const fiche = b => parNom[animDe(b)] || { d: 1 };
+const dureeNaturelle = f => f.d > 0.1 ? f.d : C.pose;
+// Trajets, demi-tours et attentes : leur duree depend du reste de la scene, le serveur la calcule (scenes_creees.jouer).
+let infosBlocs = {};
+const infoBloc = b => infosBlocs[b.id] || null;
+function retenirDurees() { infosBlocs = {}; for (const l of resume ? resume.roles : []) for (const x of l) infosBlocs[x.id] = x; }
+const versPorte = b => !!(b.porte && b.porte.aller || b.vehicule && !b.vehicule.aucun);      // il marche d'abord jusqu'a la porte (d'un decor, d'un vehicule) : duree calculee par le serveur
+const dureeBloc = b => b.type || versPorte(b) && infoBloc(b) ? (infoBloc(b) ? infoBloc(b).duree : b.type === "attente" ? b.duree : b.type === "groupe" || b.type === "partenaire" ? dureeNaturelle(fiche(b)) : 0.8) : b.duree || dureeNaturelle(fiche(b));
+// Animation que ce role peut jouer : la sienne, ou un geste entre un personnage et un animal de son espece ; vehicule : celles
+// qui bougent un morceau de son modele.
+function pourRole(f, a) {
+  if (!f || f.c === "cache") return false;
+  if (estEngin(a)) return (modele(a).gestes || []).includes(f.nom);
+  if (a && a.espece) return f.e === a.espece && seul(f) || !!f.a && Object.values(f.a).includes(a.espece);
+  return !f.e && (seul(f) || aPlusieurs(f));
+}
+const placeDe = (f, a) => a && a.espece && f && f.a ? +Object.keys(f.a).find(k => f.a[k] === a.espece) || 0 : 0;
+const memeSorte = (a, b) => (a.espece || "") === (b.espece || "") && (!estEngin(a) || modele(a).coque === modele(b).coque);
+const proches = (a, l) => { const loin = r => Math.hypot(r.position[0] - a.position[0], r.position[1] - a.position[1]); return l.filter(r => r !== a).sort((x, y) => loin(x) - loin(y)); };
+const trouverBloc = id => { for (let k = 0; k < roles.length; k++) { const i = roles[k].blocs.findIndex(b => b.id === id); if (i >= 0) return { role: k, rang: i, bloc: roles[k].blocs[i] }; } return null; };
+const viseeDe = b => b.type === "attente" && b.attend ? trouverBloc(b.attend.bloc) : null;
+const roleVise = b => b.vers ? roles.find(a => a.id === b.vers) : null;
+function titreBloc(b) {
+  if (b.type === "trajet") return "➜ " + (b.animation ? nomAnim(b.animation) : (b.arriere ? trad("creat.engin_recule") + " " : "") + nombre(b.vitesse * 3.6, 0) + " km/h");
+  if (b.type === "tour") { const r = roleVise(b); return "↻ " + (r ? r.nom : nombre(Math.abs(b.angle)) + "°"); }
+  if (b.type === "attente") { const v = viseeDe(b); return "⏸ " + (v ? roles[v.role].nom : trad("creat.attente")); }
+  if (b.type === "groupe" || b.type === "partenaire") return "⇄ " + nomAnim(animDe(b));
+  return nomAnim(b.animation);
+}
+// Trajet choisi : trace sur le sol de la vue, ses points s'y deplacent.
+function montrerTrajet(dessiner) {
+  const v = V(), b = bloc(); if (!v) return;
+  const x = b && infoBloc(b), a = role();
+  v.tracer(b && b.type === "trajet" ? { role: choisi.role, bloc: b.id, points: b.points, depart: x ? x.depart : a.position, dessin: !!dessiner } : null);
+}
+const ecartDe = b => { const l = resume && resume.roles[choisi.role]; const x = l && l.find(y => y.id === b.id); return x ? x.ecart : null; };
+const pasDeRaccord = e => e === null || e === undefined || e <= C.raccord[0] ? "" : e <= C.raccord[1] ? "moyen" : "fort";
+// Role d'une scene tiree du jeu : il peut etre deja en plein geste quand elle commence (debut negatif), ou entrer plus tard.
+const debutRole = a => a.debut || 0;
+function debutDe(a, id) { let t = debutRole(a); for (const b of a.blocs) { if (b.id === id) return t; t += dureeBloc(b); } return t; }
+function choisirBloc(k, id, y) {
+  const autre = choisi.role !== k; choisi = { role: k, bloc: id };
+  const v = V(); if (v) { v.choisir(k); if (y !== false) v.aller(debutDe(roles[k], id) + Math.min(0.2, dureeBloc(bloc()) / 2)); }
+  dessiner(); if (autre) habiller();
+  const b = bloc(); if (b && b.type !== "tour" && animDe(b)) montrerAnim(animDe(b), true);
+  montrerTrajet();
+}
+// Insere un bloc apres le bloc choisi (sinon a la fin) du role choisi.
+function inserer(b) {
+  const a = role(); if (!a) return dire(trad("creat.choisis_role"));
+  const i = a.blocs.findIndex(x => x.id === choisi.bloc);
+  a.blocs.splice(i >= 0 ? i + 1 : a.blocs.length, 0, b); choisi.bloc = b.id; change();
+  return envoi;
+}
+const derniereAllure = {}; let reprise = null;      // reprise : points d'un trajet qu'on retrace, remis si on renonce
+async function ajouterTrajet() {
+  const v = V(); if (!role() || !v) return dire(trad("creat.choisis_role"));
+  const r = role(), b = estEngin(r) ? { id: identifiant(), type: "trajet", points: [], vitesse: derniereAllure.vehicule || C.vitesse, passagers: true, fondu: 0.2 }
+    : { id: identifiant(), type: "trajet", animation: derniereAllure[r.espece || ""] || modele(r).marche || C.marche, points: [], vitesse: 1, pivot: true, fondu: 0.2 };
+  await inserer(b);
+  if (choisi.bloc !== b.id) return;
+  montrerOnglet("roles"); v.choisir(choisi.role); v.aller(debutDe(role(), b.id)); montrerTrajet(true);
+}
+// Attente : dans la pose ou finit le bloc d'avant s'il a une suite naturelle sur place, sinon debout.
+function poseAttente(avant, a) {
+  const debout = modele(a).attente || C.attente;
+  if (avant && avant.type === "attente") return avant.animation;
+  if (!avant || avant.type) return debout;
+  const f = fiche(avant), bonne = x => x && x.n === 1 && x.b && !x.o && !x.h && !x.v;
+  if (bonne(f)) return f.nom;
+  const s = [...(f.s || []), ...(f.p || [])].map(i => C.animations[i]).filter(x => bonne(x) && pourRole(x, a));
+  return (s.find(x => x.nom === debout) || s[0] || { nom: debout }).nom;
+}
+function ajouterAttente() {
+  const a = role(); if (!a) return dire(trad("creat.choisis_role"));
+  const i = a.blocs.findIndex(x => x.id === choisi.bloc), avant = a.blocs[i >= 0 ? i : a.blocs.length - 1];
+  inserer({ id: identifiant(), type: "attente", ...(estEngin(a) ? {} : { animation: poseAttente(avant, a) }), duree: 2, delai: 0, fondu: 0.2 });
+}
+$("plusTrajet").onclick = () => { $("plusTrajet").blur(); ajouterTrajet(); };
+$("plusTour").onclick = () => { $("plusTour").blur(); inserer({ id: identifiant(), type: "tour", angle: 180, fondu: 0.2 }); };
+$("plusAttente").onclick = () => { $("plusAttente").blur(); ajouterAttente(); };
+function ajouterBloc(nom, k = choisi.role, rang = null) {
+  const a = roles[k], f = parNom[nom];
+  if (!a) return dire(trad("creat.choisis_role"));
+  if (!pourRole(f, a)) return dire(trad("creat.pas_pour", { nom: a.nom }));
+  if (aPlusieurs(f)) return ajouterGroupe(nom, k, rang);
+  // Une boucle courte dure d'abord un nombre entier de tours, 2 secondes au moins.
+  const b = { id: identifiant(), animation: nom, duree: f.b && f.d < 2 && f.d > 0.1 && !(f.v && Math.abs(f.v[2]) > 5) ? +(f.d * Math.ceil(2 / f.d)).toFixed(2) : null, boucle: !!f.b, fondu: 0.2 };
+  if (piecesDuGeste(nom).length) b.porte = { aller: true };
+  if (!a.espece) prevoirVehicule(b, f);
+  const i = a.blocs.findIndex(x => x.id === choisi.bloc);
+  a.blocs.splice(rang !== null ? rang : k === choisi.role && i >= 0 ? i + 1 : a.blocs.length, 0, b);
+  if (f.o) aCompleter.add(b.id);
+  choisi = { role: k, bloc: b.id }; change();
+  envoi.then(() => { const v = V(); if (v && choisi.bloc === b.id) { v.choisir(k); v.aller(debutDe(a, b.id) + 0.2); } });
+}
+function retirerBloc() {
+  const a = role(), i = a ? a.blocs.findIndex(b => b.id === choisi.bloc) : -1;
+  if (i < 0) return;
+  sansPartenaires([a.blocs[i].id]); a.blocs.splice(i, 1); choisi.bloc = a.blocs.length ? a.blocs[Math.max(0, i - 1)].id : null; change();
+}
+// ----- Gestes a plusieurs -----
+// Le meneur (emplacement 0 de l'animation) a un bloc "groupe" ; chaque partenaire, dans sa propre suite, un bloc "partenaire" qui
+// le vise (de) et dit son emplacement (place). Le serveur les joue ensemble (scenes_creees.jouer).
+const partenaires = b => { const l = []; roles.forEach((r, k) => r.blocs.forEach((x, i) => { if (x.type === "partenaire" && x.de === b.id) l.push({ role: k, rang: i, bloc: x }); })); return l.sort((x, y) => x.bloc.place - y.bloc.place); };
+function sansPartenaires(ids) { roles.forEach(r => { r.blocs = r.blocs.filter(x => x.type !== "partenaire" || !ids.includes(x.de)); }); }
+// Rang ou un partenaire entre dans une suite : apres les blocs deja commences quand le geste arrive.
+function rangA(r, t) { let n = 0; for (const x of r.blocs) { const i = infoBloc(x); if (i && i.debut + i.duree / 2 < t) n++; else break; } return n; }
+function ajouterGroupe(nom, k, rang) {
+  const f = parNom[nom];
+  let suite = [];
+  // Geste entre un personnage et un animal, demande depuis l'animal : c'est le personnage le plus proche qui le mene.
+  if (roles[k].espece) {
+    const bete = roles[k], la = bete.blocs.findIndex(x => x.id === choisi.bloc);
+    suite.push([bete, rang !== null ? rang : k === choisi.role && la >= 0 ? la + 1 : bete.blocs.length]);
+    const p = proches(bete, personnes())[0] || nouveauRole(); k = roles.indexOf(p); rang = p.blocs.length;
+  }
+  const a = roles[k], ici = a.blocs.findIndex(x => x.id === choisi.bloc);
+  const i = rang !== null ? rang : k === choisi.role && ici >= 0 ? ici + 1 : a.blocs.length, avant = a.blocs[i - 1];
+  // Memes partenaires que le geste d'avant, a la suite de leur bloc ; sinon les roles les plus proches, a la fin de leur suite.
+  if (avant && avant.type === "groupe") suite.push(...partenaires(avant).map(p => [roles[p.role], p.rang + 1]));
+  else if (avant && avant.type === "partenaire") {
+    const m = trouverBloc(avant.de);
+    if (m) suite.push([roles[m.role], m.rang + 1], ...partenaires(m.bloc).filter(p => p.role !== k).map(p => [roles[p.role], p.rang + 1]));
+  }
+  suite.push(...proches(a, roles).filter(r => !suite.some(s => s[0] === r)).map(r => [r, r.blocs.length]));
+  // Pour chaque place, le premier role de la bonne espece ; il en manque un : il est ajoute.
+  const pris = f.g.slice(1).map(place => {
+    const espece = (f.a || {})[place] || "", n = suite.findIndex(s => (s[0].espece || "") === espece);
+    if (n >= 0) return suite.splice(n, 1)[0];
+    const r = espece ? nouvelleBete(premierModele(espece)) : complet(null) ? null : nouveauRole();
+    if (r) dire(trad("creat.role_ajoute", { nom: r.nom }));
+    return r && [r, 0];
+  });
+  const b = { id: identifiant(), type: "groupe", animation: nom, duree: f.b && f.d < 2 && f.d > 0.1 ? +(f.d * Math.ceil(2 / f.d)).toFixed(2) : null, boucle: !!f.b, venir: true, fondu: 0.2 };
+  if (piecesDuGeste(nom).length) b.porte = { aller: true };
+  prevoirVehicule(b, f);
+  a.blocs.splice(i, 0, b);
+  f.g.slice(1).forEach((place, n) => { if (pris[n]) pris[n][0].blocs.splice(pris[n][1], 0, { id: identifiant(), type: "partenaire", de: b.id, place, fondu: 0.2 }); });
+  aCompleter.add(b.id); choisi = { role: roles.indexOf(a), bloc: b.id }; change(); habiller();
+  envoi.then(() => { const v = V(), x = infoBloc(b); if (v && choisi.bloc === b.id) { v.choisir(choisi.role); v.aller((x ? x.debut + (x.geste || 0) : 0) + 0.2); } });
+}
+// Le meneur et un partenaire echangent leurs places : leurs blocs changent de suite, au meme rang.
+function echanger(b, p) {
+  const m = trouverBloc(b.id); if (!m || !p) return;
+  roles[m.role].blocs[m.rang] = p.bloc; roles[p.role].blocs[p.rang] = b;
+  if (choisi.bloc === b.id) choisi.role = p.role;
+}
+function changerPartenaire(b, place, id) {
+  const m = trouverBloc(b.id), t = (infoBloc(b) || { debut: 0 }).debut + 0.01, vieux = partenaires(b).find(p => p.bloc.place === place), autre = partenaires(b).find(p => roles[p.role].id === id);
+  if (vieux && autre) { [vieux.bloc.place, autre.bloc.place] = [autre.bloc.place, vieux.bloc.place]; return change(); }
+  if (vieux) roles[vieux.role].blocs.splice(vieux.rang, 1);
+  if (autre) autre.bloc.place = place;
+  else { const r = roles.find(x => x.id === id); if (r && r !== roles[m.role]) r.blocs.splice(rangA(r, t), 0, { id: identifiant(), type: "partenaire", de: b.id, place, fondu: 0.2 }); }
+  change();
+}
+// Apres la reponse du serveur a un geste qu'on vient d'ajouter : places echangees si les poses s'enchainent mieux ainsi, puis
+// l'accessoire le plus courant si le geste en anime un que personne ne tient. Renvoie vrai si un nouvel envoi est parti.
+const aCompleter = new Set();
+function completer() {
+  let neuf = false;
+  for (const id of [...aCompleter]) {
+    const t = trouverBloc(id); if (!t) { aCompleter.delete(id); continue; }
+    if (t.bloc.type === "groupe" && !t.bloc.vu && (infoBloc(t.bloc) || {}).echange) { t.bloc.vu = true; echanger(t.bloc, partenaires(t.bloc)[0]); neuf = true; continue; }
+    aCompleter.delete(id);
+    for (const o of resume.objets[id] || []) if (!o.tenu && o.auto && tenus.length < C.tenus_max) { const x = ajouterTenu(o.meshes[0], o.role); dire(trad("creat.objet_ajoute", { nom: nomObjet(x.mesh) })); neuf = true; }
+  }
+  if (neuf) change(true);
+  return neuf;
+}
+const ligneVenir = b => ligne(trad("creat.venir"), el("label", {}, el("input", { type: "checkbox", checked: b.venir !== false, onchange: e => { b.venir = e.target.checked; change(); } }), " " + trad("creat.venir_oui")), trad("creat.venir_aide"));
+// Trajet avec un animal (monter un cheval, tenir un chien en laisse) : l'animal le plus proche le suit, sinon un nouveau.
+function inviter(b, espece) {
+  const m = trouverBloc(b.id), t = (infoBloc(b) || { debut: 0 }).debut + 0.01, r = proches(roles[m.role], roles.filter(x => x.espece === espece))[0] || nouvelleBete(premierModele(espece));
+  if (!r) return;
+  r.blocs.splice(rangA(r, t), 0, { id: identifiant(), type: "partenaire", de: b.id, place: +Object.keys(parNom[b.animation].a)[0], fondu: 0.2 });
+}
+function ficheGroupe(box, b, f, a) {
+  const x = infoBloc(b) || {}, l = partenaires(b), m = trouverBloc(b.id);
+  ficheAnimation(box, b, f, a);
+  box.firstChild.textContent = trad("creat.groupe");
+  box.append(ligne(trad("creat.place_n", { n: 1 }), el("span", { textContent: roles[m.role].nom }), trad("creat.place_aide")));
+  for (const place of f.g.slice(1)) {
+    const p = l.find(y => y.bloc.place === place), espece = (f.a || {})[place] || "";
+    box.append(ligne(espece ? texteEspece(espece) : trad("creat.place_n", { n: f.g.indexOf(place) + 1 }), el("div", { className: "deux" },
+      liste([["", trad("creat.partenaire_aucun")], ...roles.filter(r => r !== a && (r.espece || "") === espece).map(r => [r.id, r.nom])], p ? roles[p.role].id : "", id => changerPartenaire(b, place, id)),
+      el("button", { textContent: "⇄", title: trad("creat.echanger_aide"), disabled: !p || !!espece, onclick: () => { echanger(b, p); change(); } })), trad("creat.place_aide")));
+  }
+  box.append(ligneVenir(b));
+  // Partenaire dont c'est le premier bloc : il peut commencer la scene deja a sa place.
+  for (const p of l) {
+    const i = infoBloc(p.bloc), r = roles[p.role];
+    if (p.rang || !i || !i.cible || Math.hypot(i.cible[0] - r.position[0], i.cible[1] - r.position[1]) < 0.02) continue;
+    box.append(el("div", { className: "boutons" }, el("button", { textContent: trad("creat.placer_depart", { nom: r.nom }), title: trad("creat.placer_depart_aide"), onclick: () => { r.position = i.cible.slice(0, 2); r.angle = i.cible[2]; change(); } })));
+  }
+  if (x.note === "seul") box.appendChild(el("p", { className: "note raccord", textContent: trad("creat.groupe_seul") }));
+  if (x.echange) box.appendChild(el("p", { className: "note raccord", textContent: trad("creat.groupe_echange") }));
+}
+function fichePartenaire(box, b) {
+  const m = trouverBloc(b.de); if (!m) return;
+  box.append(el("h2", { textContent: trad("creat.groupe") }), el("p", { className: "note", textContent: trad("creat.partenaire_de", { nom: roles[m.role].nom, geste: nomAnim(m.bloc.animation) }) }), ligneFondu(b),
+    el("div", { className: "boutons" }, el("button", { className: "principal", textContent: trad("creat.aller_geste"), onclick: () => choisirBloc(m.role, m.bloc.id) })));
+  if ((infoBloc(b) || {}).note === "cercle") box.appendChild(el("p", { className: "note raccord", textContent: trad("creat.attente_cercle") }));
+}
+// Objets que le geste anime : l'accessoire de la scene qui le joue, ou un choix parmi ceux qui ont ces morceaux.
+function ficheObjets(box, b) {
+  for (const o of resume && resume.objets[b.type === "partenaire" ? b.de : b.id] || []) {
+    const t = tenus.find(x => x.id === o.tenu), noms = o.noeuds.slice(0, 3).join(", ").replace(/_/g, " ");
+    box.appendChild(el("div", { className: "geste", title: trad("creat.objet_geste_aide", { noeuds: o.noeuds.join(", ") }) }, el("span", { textContent: trad(t ? "creat.objet_tenu" : "creat.objet_geste", { nom: t ? nomObjet(t.mesh) : noms }) }),
+      t ? el("button", { textContent: trad("creat.objet_voir"), onclick: () => { tenuChoisi = t.id; montrerOnglet("tenus"); dessinerTenus(); } })
+        : el("button", { textContent: trad("creat.objet_choisir"), onclick: async () => { const m = await choisirObjet(o.meshes); if (m) { ajouterTenu(m, o.role); change(); } } })));
+  }
+}
+
+// ----- Accessoires tenus (accessoires_creees.py) -----
+const nomObjet = mesh => (parMesh[mesh.toLowerCase()] || { nom: mesh.replace(/^p_|\.msh$/gi, "").replace(/_/g, " ") }).nom;
+const imageObjet = o => o && o.vignette || "";
+// Choix d'un objet par vignettes ; meshes : ceux qui vont avec le geste, montres d'abord.
+async function choisirObjet(meshes, actuel) {
+  const vont = (meshes || []).map(m => parMesh[m]).filter(Boolean);
+  return choisirDans({ titre: trad("creat.choisir_tenu"), sorte: "objet", filtre: vont.length ? "*" : "", filtres: [...(vont.length ? [["*", trad("creat.vont_avec")]] : []), ["", trad("atelier.toutes_categories")], ...objets.categories.map(c => [c.cle, c.nom])],
+    liste: f => (f === "*" ? vont : objets.objets.filter(o => !f || o.categorie === f)).map(o => ({ nom: o.nom, valeur: o.mesh, image: imageObjet(o), photo: [o, { mesh: o.mesh }], actuel: actuel && o.mesh.toLowerCase() === actuel })) });
+}
+function ajouterTenu(mesh, idRole) {
+  const v = V(), p = v ? v.place() : { position: [0, 0], angle: 0 };
+  const t = { id: identifiant(), mesh: mesh.toLowerCase(), prises: idRole ? [{ role: idRole }] : [], avant: "auto", entre: "auto", apres: "auto", place: [...p.position, 0, p.angle] };
+  tenus.push(t); tenuChoisi = t.id; return t;
+}
+$("ajouterTenu").onclick = async () => { const m = await choisirObjet(); if (m) { ajouterTenu(m, role() && !role().espece && role().id); change(); } };
+const porteursDe = t => t.prises.map(p => (roles.find(r => r.id === p.role) || {}).nom).filter(Boolean).join(" → ") || trad("creat.personne");
+function dessinerTenus() {
+  const box = $("tenus"); box.innerHTML = "";
+  if (!tenus.some(t => t.id === tenuChoisi)) tenuChoisi = tenus.length ? tenus[0].id : null;
+  for (const t of tenus) {
+    const im = el("div", { className: "objet" }), v = imageObjet(parMesh[t.mesh]); if (v) im.style.backgroundImage = "url(\"" + v + "\")"; else Vignettes.demander(parMesh[t.mesh], { mesh: t.mesh }, im);
+    box.appendChild(el("div", { className: "tenu" + (t.id === tenuChoisi ? " choisi" : ""), onclick: () => { tenuChoisi = t.id; dessinerTenus(); } }, im, el("div", {}, nomObjet(t.mesh), el("small", { textContent: porteursDe(t) }))));
+  }
+  if (!tenus.length) box.appendChild(el("p", { className: "note", textContent: trad("creat.aucun_tenu") }));
+  $("ajouterTenu").disabled = !C || tenus.length >= C.tenus_max;
+  dessinerFicheTenu();
+}
+function dessinerFicheTenu() {
+  const box = $("ficheTenu"), t = tenus.find(x => x.id === tenuChoisi); box.innerHTML = "";
+  if (!t) return;
+  const poser = f => v => { f(v); change(); dessinerTenus(); }, r = resume && resume.tenus.find(x => x.id === t.id);
+  box.append(el("h2", { textContent: trad("creat.accessoire") }), ligne(trad("creat.tenu_modele"), el("button", { textContent: nomObjet(t.mesh), title: t.mesh, onclick: async () => {
+    const vont = Object.values(resume ? resume.objets : {}).flat().filter(o => o.tenu === t.id).flatMap(o => o.meshes), m = await choisirObjet(vont, t.mesh); if (m) poser(() => { t.mesh = m.toLowerCase(); })(); } })));
+  (t.prises.length ? t.prises : [{ role: "" }]).forEach((p, n) => {
+    const a = roles.find(x => x.id === p.role), blocs = a ? a.blocs.map((b, i) => [b.id, (i + 1) + ". " + titreBloc(b)]) : [], est = c => blocs.some(b => b[0] === p[c]) ? p[c] : "";
+    const zone = el("div", { className: "prise" }, ligne(trad("creat.porteur"), liste([["", trad("creat.personne")], ...personnes().map(x => [x.id, x.nom])], a ? p.role : "", poser(v => { if (v) t.prises[n] = { role: v }; else t.prises.splice(n, 1); })), trad("creat.porteur_aide")));
+    if (a) zone.append(ligne(trad("creat.du"), liste([["", trad("creat.du_debut")], ...blocs], est("de"), poser(v => { if (v) p.de = v; else delete p.de; })), trad("creat.du_aide")),
+      ligne(trad("creat.au"), liste([["", trad("creat.au_fin")], ...blocs], est("a"), poser(v => { if (v) p.a = v; else delete p.a; })), trad("creat.au_aide")));
+    box.appendChild(zone);
+  });
+  if (t.prises.length) {
+    if (personnes().length > 1 && t.prises.length < 6) box.appendChild(el("div", { className: "boutons" }, el("button", { textContent: trad("creat.autre_porteur"), title: trad("creat.autre_porteur_aide"), onclick: poser(() => { const der = t.prises[t.prises.length - 1].role; t.prises.push({ role: personnes().find(x => x.id !== der).id }); }) })));
+    for (const [c, options] of [["avant", ["auto", "main", "place", "cache"]], ["entre", ["auto", "main", "pose"]], ["apres", ["auto", "pose", "sol", "cache"]]])
+      box.appendChild(ligne(trad("creat." + c), liste(options.map(o => [o, trad("creat.tenu_" + o)]), t[c], poser(v => { t[c] = v; })), trad("creat." + c + "_aide")));
+  }
+  if (!t.prises.length || t.avant === "place") {
+    const p = t.place || (t.place = [0, 0, 0, 0]), champ = (i, pas, aide) => champNombre(p[i], pas, poser(v => { t.place[i] = v; }), aide);
+    box.append(ligne(trad("creat.place_tenu"), el("div", { className: "trois" }, champ(0, 0.05, "X (m)"), champ(1, 0.05, "Y (m)"), champ(2, 0.05, trad("creat.hauteur"))), trad("creat.place_tenu_aide")), ligne(trad("creat.angle_tenu"), champ(3, 5, trad("creat.angle"))),
+      el("div", { className: "boutons" }, el("button", { textContent: trad("creat.devant_camera"), title: trad("creat.devant_camera_aide"), onclick: poser(() => { const v = V(); if (v) { const q = v.place(); t.place = [...q.position, t.place[2], t.place[3]]; } }) })));
+  }
+  if (r && t.prises.length) {
+    const jamais = !r.blocs.length && r.phases.some(f => f.etat === "place" || f.etat === "cache") && !r.phases.some(f => f.etat === "main"), n = new Set(r.blocs).size;
+    box.appendChild(el("p", { className: "note" + (jamais ? " raccord" : ""), textContent: trad(n ? "creat.tenu_gestes" : jamais ? "creat.tenu_jamais" : "creat.tenu_sans_geste", { n }) }));
+  }
+  box.appendChild(el("div", { className: "boutons" }, el("button", { textContent: trad("creat.retirer_tenu"), onclick: () => { tenus.splice(tenus.indexOf(t), 1); change(); dessinerTenus(); } })));
+}
+function dessinerFicheBloc() {
+  const box = $("ficheBloc"), b = bloc(); box.innerHTML = "";
+  if (!b) { if (role()) box.appendChild(el("p", { className: "note", textContent: trad(role().blocs.length ? "creat.choisis_bloc" : estEngin(role()) ? "creat.premier_trajet" : "creat.premier_bloc") })); return; }
+  const f = fiche(b), a = role(), i = a.blocs.indexOf(b), e = ecartDe(b);
+  if (b.type === "groupe") ficheGroupe(box, b, f, a); else if (b.type === "partenaire") fichePartenaire(box, b); else if (b.type) ficheDeplacement(box, b, a); else ficheAnimation(box, b, f, a);
+  if (i > 0 && pasDeRaccord(e)) box.appendChild(el("p", { className: "note raccord", textContent: trad("creat.raccord_" + pasDeRaccord(e)) }));
+  if (f.o) ficheObjets(box, b);
+  if (C.portes[b.animation] && b.type !== "trajet" && b.type !== "attente") fichePorte(box, b, a, i);
+  if (f.h && !a.espece && b.type !== "partenaire" && (!b.type || b.type === "groupe" || b.vehicule)) ficheVehicule(box, b, f);
+  const bouger = d => { a.blocs.splice(i, 1); a.blocs.splice(i + d, 0, b); change(); };
+  box.appendChild(el("div", { className: "boutons" }, el("button", { textContent: "◀", title: trad("creat.avancer"), disabled: i === 0, onclick: () => bouger(-1) }), el("button", { textContent: "▶", title: trad("creat.reculer"), disabled: i === a.blocs.length - 1, onclick: () => bouger(1) }),
+    el("button", { textContent: trad("creat.dupliquer"), disabled: b.type === "partenaire", onclick: () => {
+      const c = { ...JSON.parse(JSON.stringify(b)), id: identifiant() }; delete c.saut; a.blocs.splice(i + 1, 0, c); choisi.bloc = c.id;
+      for (const p of partenaires(b)) roles[p.role].blocs.splice(p.rang + 1, 0, { ...p.bloc, id: identifiant(), de: c.id });
+      change(); } }),
+    el("button", { textContent: trad("creat.retirer_bloc"), title: trad("creat.touche_suppr"), onclick: retirerBloc })));
+}
+const liste = (options, valeur, poser) => { const s = el("select", { onchange: e => poser(e.target.value) }); for (const [v, n] of options) s.appendChild(el("option", { value: v, textContent: n })); s.value = valeur; return s; };
+const ligneFondu = b => ligne(trad("creat.fondu"), champNombre(b.fondu, 0.1, v => { b.fondu = Math.max(0, Math.min(2, v)); change(); }), trad("creat.fondu_aide"));
+const nomAllure = x => nomAnim(x.nom) + " — " + nombre(x.v, 1) + " m/s" + (x.o ? " · " + trad("creat.objet") : "");
+// Trajet d'un vehicule (vehicules_crees.py) : vitesse, sens, depart et arret ; hauteur pour ceux qui volent.
+function ficheTrajetEngin(box, b, a, x) {
+  const coche = (cle, valeur) => ligne(trad("creat.engin_" + cle), el("label", {}, el("input", { type: "checkbox", checked: !!valeur, onchange: e => { b[cle] = e.target.checked; change(); } }), " " + trad("creat.engin_" + cle + "_oui")), trad("creat.engin_" + cle + "_aide"));
+  const longueur = b.points.reduce((l, p, n) => { const q = n ? b.points[n - 1] : x.depart || a.position; return l + Math.hypot(p[0] - q[0], p[1] - q[1]); }, 0), [bas, haut] = C.vitesses;
+  box.append(el("h2", { textContent: trad("creat.trajet") }), el("p", { className: "note" + (b.points.length ? "" : " raccord"), textContent: b.points.length ? trad("creat.trajet_infos", { n: b.points.length, m: nombre(longueur, 1), duree: nombre(x.duree || 0, 1) }) : trad("creat.trajet_vide") }),
+    ligne(trad("creat.engin_vitesse"), champNombre(Math.round(b.vitesse * 3.6), 5, v => { b.vitesse = derniereAllure.vehicule = +Math.max(bas, Math.min(haut, v / 3.6)).toFixed(2); change(); }), trad("creat.engin_vitesse_aide")));
+  if (modele(a).vole) {
+    const fixe = b.hauteur !== undefined && b.hauteur !== null;
+    box.append(ligne(trad("creat.hauteur"), el("div", { className: "deux" }, liste([["", trad("creat.engin_meme_hauteur")], ["1", trad("creat.engin_monte")]], fixe ? "1" : "", v => { if (v) b.hauteur = 10; else delete b.hauteur; change(); }),
+      fixe ? champNombre(b.hauteur, 1, v => { b.hauteur = Math.max(0, Math.min(60, v)); change(); }) : el("span")), trad("creat.engin_hauteur_aide")));
+  }
+  box.append(coche("passagers", b.passagers !== false), coche("arriere", b.arriere), coche("lance", b.lance), coche("file", b.file), boutonsTrajet(b));
+  if (b.points.length) box.appendChild(el("p", { className: "note", textContent: trad("creat.trajet_aide") }));
+}
+const boutonsTrajet = b => el("div", { className: "boutons" }, el("button", { className: b.points.length ? "" : "principal", textContent: trad(b.points.length ? "creat.trajet_continuer" : "creat.trajet_tracer"), onclick: () => montrerTrajet(true) }),
+  el("button", { textContent: trad("creat.trajet_refaire"), disabled: !b.points.length, onclick: () => { reprise = { id: b.id, points: b.points }; b.points = []; montrerTrajet(true); } }));
+// Geste qui se joue dans un vehicule ou a cote : lequel, et s'il faut y aller d'abord.
+function ficheVehicule(box, b, f) {
+  const l = enginsPour(f), r = b.vehicule || { aucun: true }, vu = l.find(a => a.id === (infoBloc(b) || {}).vehicule);
+  box.append(el("h2", { textContent: trad("creat.vehicule_geste") }),
+    ligne(trad("creat.vehicule_lequel"), liste([["", trad("creat.vehicule_auto") + (vu && !r.id ? " (" + vu.nom + ")" : "")], ...l.map(a => [a.id, a.nom]), ["-", trad("creat.vehicule_aucun")]], r.aucun ? "-" : l.some(a => a.id === r.id) ? r.id : "",
+      v => { b.vehicule = v === "-" ? { aller: false, aucun: true } : { ...(v ? { id: v } : {}), aller: r.aucun || r.aller !== false }; change(); }), trad("creat.vehicule_lequel_aide", { sorte: trad("creat.coque_" + f.h[0]) })),
+    ligne(trad("creat.porte_aller"), el("label", {}, el("input", { type: "checkbox", checked: !r.aucun && r.aller !== false, disabled: !!r.aucun, onchange: e => { b.vehicule = { ...r, aller: e.target.checked }; change(); } }), " " + trad("creat.vehicule_aller_oui")), trad("creat.vehicule_aller_aide")));
+  if (!l.length && !r.aucun) box.append(el("p", { className: "note raccord", textContent: trad("creat.vehicule_manque", { sorte: trad("creat.coque_" + f.h[0]) }) }),
+    el("div", { className: "boutons" }, el("button", { textContent: trad("creat.ajouter_vehicule"), disabled: complet("bete"), onclick: () => { if (nouvelleBete(DEFAUT[f.h[0]])) change(); } })));
+}
+function ficheDeplacement(box, b, a) {
+  const x = infoBloc(b) || {};
+  if (b.type === "trajet" && estEngin(a)) return ficheTrajetEngin(box, b, a, x);
+  if (b.type === "trajet") {
+    // Allures de son espece ; pour un personnage, aussi celles avec un animal (a cheval, chien en laisse), qui en invitent un.
+    const siennes = C.allures.filter(y => (y.e || "") === (a.espece || "") && !y.a), avec = a.espece ? [] : C.allures.filter(y => y.a), animalDe = nom => (avec.find(y => y.nom === nom) || {}).a;
+    const s = el("select", { onchange: e => {
+      const avant = animalDe(b.animation), neuf = animalDe(e.target.value);
+      if (avant && avant !== neuf) { sansPartenaires([b.id]); delete b.venir; }
+      b.animation = e.target.value; if (!neuf) derniereAllure[a.espece || ""] = b.animation; else if (!partenaires(b).length) inviter(b, neuf);
+      montrerAnim(b.animation, true); change(); } }), communes = siennes.filter(y => !y.o).slice(0, 12);
+    const groupe = (nom, l) => { if (l.length) s.appendChild(el("optgroup", { label: nom }, ...l.map(y => el("option", { value: y.nom, textContent: nomAllure(y) })))); };
+    groupe(trad("creat.allures_communes"), communes);
+    groupe(trad("creat.allures_animal"), avec);
+    for (const c of C.categories) groupe(c.nom, siennes.filter(y => y.c === c.cle && !communes.includes(y)));
+    // Demarche d'une scene du jeu sans vitesse propre (porter quelqu'un, bras dessus bras dessous) : sa duree se regle.
+    const libre = b.duree !== undefined && b.duree !== null;
+    if (!C.allures.some(y => y.nom === b.animation)) s.prepend(el("option", { value: b.animation, textContent: nomAnim(b.animation) }));
+    s.value = b.animation; s.addEventListener("change", () => { delete b.duree; delete b.place; });
+    const longueur = libre ? b.points.reduce((l, p, n) => l + Math.hypot(p[0] - (n ? b.points[n - 1] : x.depart || p)[0], p[1] - (n ? b.points[n - 1] : x.depart || p)[1]), 0) : x.duree && x.duree > x.pivot ? (C.allures.find(y => y.nom === b.animation) || { v: 0 }).v * b.vitesse * (x.duree - x.pivot) : 0;
+    box.append(el("h2", { textContent: trad("creat.trajet") }), el("p", { className: "note" + (b.points.length ? "" : " raccord"), textContent: b.points.length ? trad("creat.trajet_infos", { n: b.points.length, m: nombre(longueur, 1), duree: nombre(x.duree || 0, 1) }) : trad("creat.trajet_vide") }),
+      ligne(trad("creat.allure"), s, trad("creat.allure_aide")),
+      libre ? ligne(trad("creat.duree"), champNombre(b.duree, 0.1, v => { b.duree = Math.max(0.1, Math.min(600, v)); change(); }), trad("creat.trajet_duree_aide")) : ligne(trad("creat.vitesse"), champNombre(+b.vitesse.toFixed(2), 0.05, v => { b.vitesse = Math.max(0.5, Math.min(2, v)); change(); }), trad("creat.vitesse_aide")),
+      ligne(trad("creat.pivot"), el("label", {}, el("input", { type: "checkbox", checked: b.pivot, onchange: e => { b.pivot = e.target.checked; change(); } }), " " + trad("creat.pivot_oui")), trad("creat.pivot_aide")), ligneFondu(b));
+    const animal = b.place === undefined && animalDe(b.animation);
+    if (animal) {
+      const place = +Object.keys(parNom[b.animation].a)[0], p = partenaires(b)[0];
+      box.append(ligne(texteEspece(animal), liste([["", trad("creat.partenaire_aucun")], ...roles.filter(r => r.espece === animal).map(r => [r.id, r.nom])], p ? roles[p.role].id : "", id => changerPartenaire(b, place, id))), ligneVenir(b));
+      if (!p) box.appendChild(el("p", { className: "note raccord", textContent: trad("creat.groupe_seul") }));
+    }
+    box.append(boutonsTrajet(b));
+    if (b.points.length) box.appendChild(el("p", { className: "note", textContent: trad("creat.trajet_aide") }));
+  } else if (b.type === "tour") {
+    const autres = roles.filter(r => r !== a);
+    box.append(el("h2", { textContent: trad("creat.tour") }),
+      ligne(trad("creat.tour_vers"), liste([["", trad("creat.tour_angle")], ...autres.map(r => [r.id, r.nom])], roleVise(b) ? b.vers : "", v => { if (v) b.vers = v; else delete b.vers; change(); }), trad("creat.tour_vers_aide")));
+    if (!roleVise(b)) box.append(ligne(trad("creat.angle_tour"), champNombre(b.angle, 5, v => { b.angle = Math.max(-180, Math.min(180, v)); change(); }), trad("creat.angle_tour_aide")),
+      el("div", { className: "boutons" }, ...[[90, "creat.tour_gauche"], [-90, "creat.tour_droite"], [180, "creat.demi_tour"]].map(([v, t]) => el("button", { textContent: trad(t), onclick: () => { b.angle = v; change(); } }))));
+    box.append(ligneFondu(b));
+  } else {
+    const v = viseeDe(b), blocs = []; roles.forEach(r => { if (r !== a) r.blocs.forEach((y, n) => blocs.push([y.id, r.nom + " · " + (n + 1) + ". " + titreBloc(y)])); });
+    box.append(el("h2", { textContent: trad("creat.attente") }),
+      ligne(trad("creat.attend"), liste([["", trad("creat.attend_duree")], ...blocs], v ? b.attend.bloc : "", id => { if (id) b.attend = { bloc: id, quand: (b.attend || {}).quand || "fin" }; else delete b.attend; change(); }), trad("creat.attend_aide")));
+    if (v) box.append(ligne(trad("creat.quand"), liste([["debut", trad("creat.quand_debut")], ["fin", trad("creat.quand_fin")]], b.attend.quand, q => { b.attend.quand = q; change(); })),
+      ligne(trad("creat.delai"), champNombre(b.delai || 0, 0.1, d => { b.delai = Math.max(0, Math.min(60, d)); change(); }), trad("creat.delai_aide")));
+    else box.append(ligne(trad("creat.duree"), champNombre(b.duree, 0.1, d => { b.duree = Math.max(0.1, Math.min(600, d)); change(); })));
+    if (estEngin(a)) { if (x.note === "cercle" || x.note === "passe") box.appendChild(el("p", { className: "note raccord", textContent: trad("creat.attente_" + x.note) })); return; }
+    const autre = montree && montree !== b.animation && seul(parNom[montree]) && pourRole(parNom[montree], a);
+    box.append(ligne(trad("creat.pose_attente"), el("span", { textContent: nomAnim(b.animation) }), trad("creat.pose_attente_aide")), ligneFondu(b),
+      el("div", { className: "boutons" }, el("button", { textContent: trad("creat.pose_prendre", { nom: autre ? nomAnim(montree) : "…" }), title: trad("creat.pose_attente_aide"), disabled: !autre, onclick: () => { b.animation = montree; change(); } })));
+    if (x.note === "cercle" || x.note === "passe") box.appendChild(el("p", { className: "note raccord", textContent: trad("creat.attente_" + x.note) }));
+  }
+}
+function ficheAnimation(box, b, f, a) {
+  const boucle = el("input", { type: "checkbox", checked: b.boucle, onchange: x => { b.boucle = x.target.checked; change(); } });
+  box.append(el("h2", { textContent: trad("creat.bloc") }), el("p", { className: "note", textContent: nomAnim(b.animation) + " — " + infosAnim(f) }),
+    ligne(trad("creat.duree"), el("div", { className: "deux" }, champNombre(+(b.type === "groupe" || versPorte(b) ? b.duree || dureeNaturelle(f) : dureeBloc(b)).toFixed(2), 0.1, v => { b.duree = Math.max(0.1, Math.min(600, v)); change(); }),
+      el("button", { textContent: trad("creat.une_fois"), title: trad("creat.une_fois_aide", { duree: nombre(dureeNaturelle(f), 1) }), onclick: () => { b.duree = null; change(); } })), trad("creat.duree_aide")),
+    ligne(trad("creat.boucle"), el("label", {}, boucle, " " + trad("creat.boucle_oui")), trad("creat.boucle_aide")),
+    ligne(trad("creat.fondu"), champNombre(b.fondu, 0.1, v => { b.fondu = Math.max(0, Math.min(2, v)); change(); }), trad("creat.fondu_aide")));
+  // Allure jouee sur place dans la suite : peut devenir un trajet qui s'arrete au meme endroit.
+  const x = infoBloc(b);
+  if (x && !b.type && C.allures.some(y => y.nom === b.animation)) box.appendChild(el("div", { className: "boutons" }, el("button", { textContent: trad("creat.en_trajet"), title: trad("creat.en_trajet_aide"), onclick: () => {
+    a.blocs[a.blocs.indexOf(b)] = { id: b.id, type: "trajet", animation: b.animation, points: [x.arrivee], vitesse: 1, pivot: true, fondu: b.fondu }; change();
+  } })));
+}
+
+// Geste qui ouvre une porte (ou bouge une autre piece du decor) : laquelle, et s'il faut y aller d'abord.
+const piecesDuGeste = nom => C.portes[nom] && E.courante ? E.courante.pieces.filter(p => C.portes[nom].includes(p.nom)) : [];
+const nomPiece = p => { const s = "creat.piece_" + p.sorte.replace(/ /g, "_"), t = trad(s), n = t === s ? p.sorte : t; return n + (p.seule ? "" : " " + p.n); };
+function fichePorte(box, b, a, rang) {
+  const l = piecesDuGeste(b.animation), x = infoBloc(b) || {}, r = b.porte || {};
+  box.append(el("h2", { textContent: trad("creat.porte_geste") }));
+  if (!l.length) { box.appendChild(el("p", { className: "note", textContent: trad("creat.porte_aucune") })); return; }
+  const vue = l.find(p => p.piece === x.piece);
+  box.append(ligne(trad("creat.porte_laquelle"), liste([["", trad("creat.porte_proche") + (vue && r.piece === undefined ? " (" + nomPiece(vue) + ")" : "")], ...l.map(p => [String(p.piece), nomPiece(p)]), ["-1", trad("creat.porte_sans")]], r.piece === undefined ? "" : String(r.piece),
+      v => { b.porte = { aller: v === "-1" ? false : !!r.aller }; if (v) b.porte.piece = +v; change(); }), trad("creat.porte_laquelle_aide")),
+    ligne(trad("creat.porte_aller"), el("label", {}, el("input", { type: "checkbox", checked: !!r.aller, disabled: r.piece === -1, onchange: e => { b.porte = { ...r, aller: e.target.checked }; change(); } }), " " + trad("creat.porte_aller_oui")), trad("creat.porte_aller_aide")));
+  if (r.piece !== -1 && x.piece === null) box.appendChild(el("p", { className: "note raccord", textContent: trad("creat.porte_loin") }));
+  if (r.aller && x.piece !== undefined && x.piece !== null && !x.cible) box.appendChild(el("p", { className: "note", textContent: trad("creat.porte_place_inconnue") }));
+  if (!rang && x.cible && b.type !== "groupe" && Math.hypot(x.cible[0] - a.position[0], x.cible[1] - a.position[1]) > 0.02)
+    box.append(el("div", { className: "boutons" }, el("button", { textContent: trad("creat.placer_depart", { nom: a.nom }), title: trad("creat.porte_depart_aide"), onclick: () => { a.position = x.cible.slice(0, 2); a.angle = x.cible[2]; change(); } })));
+}
+
+// ----- Effets, sons, portes (evenements_crees.py) -----
+// Un evenement part a un instant de la scene (delai), ou avec un bloc (lien : a son debut ou a sa fin, plus delai).
+const ev = () => evenements.find(e => e.id === evChoisi) || null;
+const infoEv = e => resume && (resume.evenements || []).find(x => x.id === e.id) || null;
+const pieceEv = e => E.courante.pieces.find(p => p.piece === e.piece || p.jumelle === e.piece);
+const nomEv = e => e.sorte === "porte" ? (pieceEv(e) ? nomPiece(pieceEv(e)) : trad("creat.sorte_porte")) : (parEv[e.sorte + "|" + e.nom] || { titre: e.nom }).titre;
+const signeEv = e => ({ effet: "✦", son: "♪", porte: "▯" })[e.sorte];
+const debutEv = e => { const x = infoEv(e); return x ? x.debut : Math.max(0, e.delai); };
+let derniersLieux = {};
+// Bloc ou role retire : l'evenement garde son instant, et reste la ou etait le personnage.
+function detacher() {
+  for (const e of evenements) {
+    if (e.lien && !trouverBloc(e.lien.bloc)) { e.delai = debutEv(e); delete e.lien; }
+    if (e.role && !roles.some(r => r.id === e.role)) { delete e.role; e.position = [...(derniersLieux[e.id] || [0, 0]), 0]; }
+    const r = e.role && roles.find(x => x.id === e.role); if (r) derniersLieux[e.id] = [...r.position];
+  }
+}
+function choisirEv(id, montrer) {
+  evChoisi = id; const v = V(), e = ev(); if (v) v.choisirRepere(id);
+  if (montrer && e && v) { montrerOnglet("effets"); v.aller(Math.max(0, debutEv(e) + (e.sorte === "effet" ? 0.4 : 0))); }
+  dessinerEvenements(); dessinerTemps();
+}
+function ajouterEv(champs) {
+  if (evenements.length >= C.evenements_max) return dire(trad("creat.evenements_max", { n: C.evenements_max }));
+  const v = V(), e = { id: identifiant(), delai: v ? +v.temps().toFixed(1) : 0, ...champs };
+  evenements.push(e); evChoisi = e.id; if (v) { v.choisirRepere(e.id); if (champs.delai === undefined) v.aller(e.delai + (e.sorte === "effet" ? 0.4 : 0)); }
+  montrerOnglet("effets"); change(); return e;
+}
+function retirerEv() { const i = evenements.findIndex(e => e.id === evChoisi); if (i < 0) return; evenements.splice(i, 1); evChoisi = evenements.length ? evenements[Math.max(0, i - 1)].id : null; const v = V(); if (v) v.choisirRepere(evChoisi); change(); }
+const familles = (l, prefixe) => [...new Set(l.map(x => x.famille))].map(f => [f, trad(prefixe + f)]).sort((a, b) => (a[0] === "autres") - (b[0] === "autres") || (a[0] === "maquettes") - (b[0] === "maquettes") || a[1].localeCompare(b[1]));
+const choisirEffet = actuel => choisirDans({ titre: trad("creat.choisir_effet"), sorte: "effet", filtre: actuel ? (parEv["effet|" + actuel] || { famille: "" }).famille : "", filtres: [["", trad("atelier.toutes_categories")], ...familles(EV.effets, "creat.fx_")],
+  liste: f => EV.effets.filter(x => !f ? x.famille !== "maquettes" : x.famille === f).map(x => ({ nom: x.titre, valeur: x.nom, signe: "✦", actuel: x.nom === actuel, image: x.vignette || "", photo: [x, { effet: x.nom }] })) });
+const ecouter = s => { const v = V(); if (v && s) v.ecouter(s.banque, s.i); };
+const choisirSon = async actuel => { const v = await choisirDans({ titre: trad("creat.choisir_son"), sorte: "son", filtre: actuel ? (parEv["son|" + actuel] || { famille: "" }).famille : "", filtres: [["", trad("atelier.toutes_categories")], ...familles(EV.sons, "creat.son_")],
+  liste: f => EV.sons.filter(x => !f || x.famille === f).map(x => ({ nom: x.titre, valeur: x.nom, actuel: x.nom === actuel, son: x })),
+  tuile: (c, finir) => el("div", { className: "rangSon" + (c.actuel ? " actuel" : ""), title: c.valeur, onclick: () => finir(c.valeur) }, el("button", { textContent: "▶", title: trad("creat.ecouter"), onclick: e => { e.stopPropagation(); ecouter(c.son); } }), el("div", { textContent: c.nom }), el("small", { textContent: nombre(c.son.duree, 1) + " s" })) });
+  const w = V(); if (w) w.taire(); return v; };
+$("ajouterEffet").onclick = async () => { const n = await choisirEffet(); if (!n) return; const v = V(), p = v ? v.place() : { position: [0, 0], angle: 0 }; ajouterEv({ sorte: "effet", nom: n, position: [...p.position, 0], angle: 0, taille: 1, duree: null, point: "corps" }); };
+$("ajouterSon").onclick = async () => { const n = await choisirSon(); if (n) ajouterEv({ sorte: "son", nom: n, volume: 1, duree: null }); };
+$("ajouterPorte").onclick = () => {
+  const l = E.courante.pieces.filter(p => p.main), v = V(), c = v ? v.place().position : [0, 0];
+  if (!l.length) return dire(trad("creat.decor_sans_porte"));
+  // La plus proche du centre de l'image.
+  const p = l.reduce((x, y) => Math.hypot(x.place[0] - c[0], x.place[1] - c[1]) <= Math.hypot(y.place[0] - c[0], y.place[1] - c[1]) ? x : y);
+  ajouterEv({ sorte: "porte", piece: p.piece, ouverture: 100, duree: 1, bruit: true });
+};
+// Son du jeu qui va avec un effet (choix du logiciel, par famille ou par nom).
+const SONS_ASSORTIS = [[/campfire/, "CAMPFIRE_01", 1], [/explo|atomic|grenade$|artillery/, "EXPLOSION_01"], [/rain/, "RAIN", 1], [/shower/, "SHOWER_LOOP", 1], [/hose/, "FIRE_HOSE", 1], [/extinguisher/, "EXTINGUISHER_ON", 1], [/leaf|leaves/, "RPH_WIND_LEAVES", 1], [/wind_litter/, "RPH_WIND_LITTER", 1],
+  [/wind_sand/, "RPH_WIND_SAND", 1], [/bodyburn|burningman|run_on_fire/, "FIRE_STUNTMAN", 1], [/laser/, "SPACE_SHIP_LASERS"], [/muzzle/, "GUN_7"], [/glass/, "GLASS_SMASH_01"], [/electric/, "ELECTRICITY_01"], [/petrol_pour/, "PETROL_CAN_POUR"], [/feu|fire|blaze/, "FIRE_LOOP", 1]];
+const sonAssorti = e => { const s = SONS_ASSORTIS.find(x => x[0].test(e.nom)); return s && parEv["son|" + s[1]] ? { nom: s[1], boucle: !!s[2] } : null; };
+function dessinerEvenements() {
+  const box = $("evenements"); box.innerHTML = "";
+  if (!ev()) evChoisi = evenements.length ? evenements[0].id : null;
+  for (const e of [...evenements].sort((a, b) => debutEv(a) - debutEv(b))) {
+    const s = el("div", { className: "signe", textContent: signeEv(e) }), v = e.sorte === "effet" && (parEv["effet|" + e.nom] || {}).vignette;
+    if (v) { s.textContent = ""; s.style.backgroundImage = "url(\"" + v + "\")"; }
+    else if (e.sorte === "effet") Vignettes.demander(parEv["effet|" + e.nom], { effet: e.nom }, s);
+    const r = e.role && roles.find(x => x.id === e.role);
+    box.appendChild(el("div", { className: "tenu" + (e.id === evChoisi ? " choisi" : ""), onclick: () => choisirEv(e.id), ondblclick: () => { choisirEv(e.id, true); const w = V(); if (w) w.cadrerRepere(e.id); } }, s, el("div", {}, nomEv(e), el("small", { textContent: nombre(debutEv(e), 1) + " s" + (r ? " · " + r.nom : "") }))));
+  }
+  if (!evenements.length) box.appendChild(el("p", { className: "note", textContent: trad("creat.aucun_effet") }));
+  dessinerFicheEv();
+}
+function dessinerFicheEv() {
+  const box = $("ficheEvenement"), e = ev(); box.innerHTML = "";
+  if (!e) return;
+  const poser = f => v => { f(v); change(); dessinerFicheEv(); }, borne = (v, a, b) => Math.max(a, Math.min(b, v)), blocs = [];
+  roles.forEach(r => r.blocs.forEach((b, n) => blocs.push([b.id, r.nom + " · " + (n + 1) + ". " + titreBloc(b)])));
+  box.append(el("h2", { textContent: trad("creat.sorte_" + e.sorte) }));
+  // Quoi
+  if (e.sorte === "effet") box.append(ligne(trad("creat.fx_modele"), el("button", { textContent: nomEv(e), title: e.nom, onclick: async () => { const n = await choisirEffet(e.nom); if (n) poser(() => { e.nom = n; })(); } })));
+  else if (e.sorte === "son") box.append(ligne(trad("creat.fx_modele"), el("div", { className: "deux" }, el("button", { textContent: nomEv(e), title: e.nom, onclick: async () => { const n = await choisirSon(e.nom); if (n) poser(() => { e.nom = n; })(); } }), el("button", { textContent: "▶", title: trad("creat.ecouter"), onclick: () => ecouter(parEv["son|" + e.nom]) }))));
+  else {
+    const p = pieceEv(e);
+    box.append(ligne(trad("creat.porte_laquelle"), liste(E.courante.pieces.filter(x => x.main).map(x => [String(x.piece), nomPiece(x)]), p ? String(p.piece) : "", poser(v => { e.piece = +v; })), trad("creat.porte_repere_aide")),
+      ligne(trad("creat.porte_ouverture"), champNombre(e.ouverture, 10, poser(v => { e.ouverture = borne(v, -200, 200); })), trad("creat.porte_ouverture_aide")),
+      el("div", { className: "boutons" }, ...[[100, "creat.porte_ouvrir"], [-100, "creat.porte_autre_sens"], [0, "creat.porte_fermer"]].map(([v, t]) => el("button", { textContent: trad(t), disabled: e.ouverture === v, onclick: poser(() => { e.ouverture = v; }) }))));
+  }
+  // Quand
+  const lie = e.lien && trouverBloc(e.lien.bloc);
+  box.append(ligne(trad("creat.fx_quand"), liste([["", trad("creat.fx_instant")], ...blocs], lie ? e.lien.bloc : "", poser(id => {
+    if (id) { e.lien = { bloc: id, quand: (e.lien || {}).quand || "debut" }; e.delai = 0; } else { e.delai = debutEv(e); delete e.lien; } })), trad("creat.fx_quand_aide")));
+  if (lie) box.append(ligne("", liste([["debut", trad("creat.fx_au_debut")], ["fin", trad("creat.fx_a_la_fin")]], e.lien.quand, poser(v => { e.lien.quand = v; }))));
+  box.append(ligne(trad(lie ? "creat.fx_decalage" : "creat.fx_a"), champNombre(e.delai, 0.1, poser(v => { e.delai = +borne(v, lie ? -60 : 0, 600).toFixed(2); })), trad(lie ? "creat.fx_decalage_aide" : "creat.fx_a_aide")));
+  if (e.sorte === "porte") box.append(ligne(trad("creat.porte_duree"), champNombre(e.duree, 0.1, poser(v => { e.duree = borne(v, 0.1, 600); })), trad("creat.porte_duree_aide")),
+    ligne(trad("creat.porte_bruit"), el("label", {}, el("input", { type: "checkbox", checked: e.bruit, onchange: x => { e.bruit = x.target.checked; change(); } }), " " + trad("creat.porte_bruit_oui"))));
+  else {
+    const naturel = trad(e.sorte === "effet" ? "creat.fx_sans_fin" : "creat.son_une_fois");
+    box.append(ligne(trad("creat.duree"), el("div", { className: "deux" }, liste([["", naturel], ["1", trad("creat.fx_pendant")]], e.duree === null || e.duree === undefined ? "" : "1", poser(v => { e.duree = v ? 3 : null; })),
+      e.duree ? champNombre(e.duree, 0.5, poser(v => { e.duree = borne(v, 0.1, 600); })) : el("span")), trad(e.sorte === "effet" ? "creat.fx_duree_aide" : "creat.son_duree_aide")));
+    // Ou
+    const place = e.role ? e.role : e.sorte === "son" && !e.position ? "partout" : "";
+    box.append(ligne(trad("creat.fx_ou"), liste([...(e.sorte === "son" ? [["partout", trad("creat.son_partout")]] : []), ["", trad("creat.fx_decor")], ...roles.map(r => [r.id, trad("creat.fx_sur", { nom: r.nom })])], place, poser(v => {
+      const w = V(), q = w ? w.place() : { position: [0, 0] };
+      if (v === "partout") { delete e.role; delete e.position; } else if (v) { e.role = v; e.position = [0, 0, 0]; e.point = "corps"; } else { delete e.role; e.position = [...q.position, 0]; }
+      if (w) w.choisirRepere(e.id);
+    })), trad(e.sorte === "effet" ? "creat.fx_ou_aide" : "creat.son_ou_aide")));
+    if (e.sorte === "effet" && e.role) {
+      const r = roles.find(y => y.id === e.role), points = estEngin(r) ? [["corps", "milieu"], ["avant", "avant"], ["arriere", "arriere"], ["sol", "sous"]] : r && r.espece ? [["corps", "corps"], ["sol", "sol"]] : ["corps", "tete", "main_d", "main_g", "sol"].map(p => [p, p]);
+      box.append(ligne(trad(estEngin(r) ? "creat.fx_endroit" : "creat.fx_point"), liste(points.map(([p, t]) => [p, trad("creat.point_" + t)]), points.some(p => p[0] === e.point) ? e.point : "corps", poser(v => { e.point = v; }))));
+    }
+    if (e.position && (e.sorte === "effet" || !e.role)) {
+      const champ = (i, aide) => champNombre(e.position[i], 0.05, poser(v => { e.position[i] = borne(v, -200, 200); }), aide);
+      box.append(ligne(trad(e.role ? "creat.fx_ecart" : "creat.place_tenu"), el("div", { className: "trois" }, champ(0, e.role ? trad("creat.fx_devant") : "X (m)"), champ(1, e.role ? trad("creat.fx_gauche") : "Y (m)"), champ(2, trad("creat.hauteur"))), trad(e.role ? "creat.fx_ecart_aide" : "creat.fx_place_aide")));
+      if (!e.role) box.append(el("div", { className: "boutons" }, el("button", { textContent: trad("creat.devant_camera"), title: trad("creat.devant_camera_aide"), onclick: poser(() => { const v = V(); if (v) e.position = [...v.place().position, e.position[2]]; }) }), el("button", { textContent: trad("creat.fx_voir"), onclick: () => { const v = V(); if (v) v.cadrerRepere(e.id); } })));
+    }
+    if (e.sorte === "effet") box.append(ligne(trad("creat.fx_angle"), champNombre(e.angle || 0, 5, poser(v => { e.angle = ((v % 360) + 360) % 360; })), trad("creat.fx_angle_aide")), ligne(trad("creat.fx_taille"), champNombre(e.taille, 0.1, poser(v => { e.taille = borne(v, 0.05, 10); })), trad("creat.fx_taille_aide")));
+    else box.append(ligne(trad("creat.son_volume"), champNombre(Math.round(e.volume * 100), 10, poser(v => { e.volume = borne(v, 0, 400) / 100; })), trad("creat.son_volume_aide")));
+  }
+  const s = e.sorte === "effet" && sonAssorti(e), sorties = [];
+  if (e.sorte === "porte") sorties.push(el("button", { textContent: trad("creat.fx_voir"), onclick: () => { const v = V(); if (v) v.cadrerRepere(e.id); } }));
+  if (s) sorties.push(el("button", { textContent: trad("creat.son_assorti"), title: nomEv({ sorte: "son", nom: s.nom }), onclick: () => ajouterEv({ sorte: "son", nom: s.nom, volume: 1, delai: e.delai, ...(e.lien ? { lien: { ...e.lien } } : {}), ...(e.role ? { role: e.role } : { position: [...e.position] }),
+    duree: s.boucle ? e.duree || Math.max(1, +((resume ? resume.duree : 5) - debutEv(e)).toFixed(1)) : null }) }));
+  sorties.push(el("button", { textContent: trad("creat.dupliquer"), onclick: () => { const c = JSON.parse(JSON.stringify(e)); delete c.id; if (c.position && !c.role) c.position[0] += 0.5; ajouterEv(c); } }), el("button", { textContent: trad("creat.fx_retirer"), title: trad("creat.touche_suppr"), onclick: retirerEv }));
+  box.appendChild(el("div", { className: "boutons" }, ...sorties));
+}
+let muet = false; try { muet = localStorage.getItem("creatSonMuet") === "1"; } catch (e) {}
+function reglerSon() { $("sonScene").textContent = muet ? "🔇" : "🔊"; const v = V(); if (v) v.son(!muet); }
+$("sonScene").onclick = () => { muet = !muet; try { localStorage.setItem("creatSonMuet", muet ? "1" : "0"); } catch (e) {} reglerSon(); $("sonScene").blur(); };
+reglerSon();
+// Piste des evenements, sous celles des roles : sur plusieurs etages quand ils se chevauchent.
+function pisteEvenements(box, k, L) {
+  const zone = el("div", { className: "zone" }), etages = [];
+  for (const e of [...evenements].sort((a, b) => debutEv(a) - debutEv(b))) {
+    // Effet deja en cours quand la scene commence (debut negatif) : dessine depuis 0.
+    const t0 = debutEv(e), t = Math.max(0, t0), x = infoEv(e), sans = !x || x.duree === null || x.duree === undefined, d = sans ? Math.max(0.5, L - t) : x.duree + Math.min(0, t0), large = Math.max(d * k, 14);
+    let n = etages.findIndex(f => f <= t * k + 0.5); if (n < 0) n = etages.push(0) - 1;
+    etages[n] = t * k + large + 2;
+    const b = el("div", { className: "ev " + e.sorte + (sans ? " sansFin" : "") + (e.id === evChoisi ? " choisi" : ""), title: nomEv(e) + "\n" + nombre(t0, 1) + " s" + (e.lien ? "\n" + trad("creat.fx_lie") : ""), textContent: (e.lien ? "⛓ " : "") + signeEv(e) + " " + nomEv(e) });
+    b.style.left = t * k + "px"; b.style.top = 2 + n * 19 + "px"; b.style.width = large + "px";
+    const bord = el("span", { className: "bord", title: trad("creat.bord_aide") });
+    if (e.duree) b.appendChild(bord);
+    b.onpointerdown = p => p.button === 0 && tirerEv(p, e, b, p.target === bord, t0);
+    zone.appendChild(b);
+  }
+  const piste = el("div", { className: "piste evenements" }, el("div", { className: "etiquette", textContent: trad("creat.onglet_effets"), onclick: () => montrerOnglet("effets") }), zone);
+  piste.style.height = Math.max(24, 4 + etages.length * 19) + "px"; box.appendChild(piste);
+}
+function tirerEv(p, e, b, bord, t0) {
+  p.preventDefault(); document.activeElement && document.activeElement.blur();
+  const x0 = p.clientX, k = pxs(), delai = e.delai, duree = e.duree; let parti = false;
+  const bouger = q => {
+    if (!parti && Math.abs(q.clientX - x0) < 4) return;
+    parti = true; const d = Math.round((q.clientX - x0) / k * 10) / 10;
+    if (bord) { e.duree = Math.max(0.1, +(duree + d).toFixed(2)); b.style.width = Math.max(14, e.duree * k) + "px"; }
+    else { const v = Math.max(Math.min(0, -t0), d); e.delai = +(delai + v).toFixed(2); b.style.left = Math.max(0, t0 + v) * k + "px"; }
+  };
+  const fin = () => { removeEventListener("pointermove", bouger); removeEventListener("pointerup", fin); if (parti) { evChoisi = e.id; const v = V(); if (v) v.choisirRepere(e.id); change(); } else choisirEv(e.id, true); };
+  addEventListener("pointermove", bouger); addEventListener("pointerup", fin);
+}
+
+// ----- Catalogue des animations -----
+const sansAccent = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function infosAnim(f) {
+  const l = [f.d > 0.1 ? nombre(f.d, 1) + " s" : trad("creat.pose")];
+  if (f.b) l.push(trad("creat.en_boucle"));
+  if (f.v) { const m = Math.hypot(f.v[0], f.v[1]); if (m > 0.05) l.push(trad("creat.avance", { m: nombre(m, 1) })); if (Math.abs(f.v[2]) > 5) l.push(trad("creat.tourne", { a: nombre(Math.round(Math.abs(f.v[2]))) })); }
+  if (f.o) l.push(trad("creat.objet"));
+  if (f.a) l.unshift(...[...new Set(Object.values(f.a))].map(x => especeMod(x).nom ? trad("creat.avec_mod", { nom: especeMod(x).nom }) : trad("creat.avec_" + x))); else if (aPlusieurs(f)) l.unshift(trad("creat.a_n", { n: f.g.length }));
+  if (f.h && f.e !== "vehicule") l.push(trad("creat.coque_" + f.h[0]));
+  return l.join(" · ");
+}
+let limite = 150;
+// Animations du role choisi, les plus jouees par le jeu d'abord, gardees par espece (vehicule : par modele).
+const jouables = {}, sorteRole = a => !a ? "" : estEngin(a) ? a.mesh : a.espece || "";
+const listeRole = () => { const a = role(), k = sorteRole(a); return jouables[k] || (jouables[k] = C.animations.filter(f => pourRole(f, a)).sort((x, y) => y.u - x.u || (x.nom < y.nom ? -1 : 1))); };
+// Categories qui ont une animation pour ce role ; les filtres propres aux personnages disparaissent pour les autres.
+function remplirCategories() {
+  const s = $("categorie"), k = sorteRole(role()); if (s.dataset.sorte === "=" + k) return;
+  const garde = s.value, l = new Set(listeRole().map(f => f.c)); s.dataset.sorte = "=" + k; s.innerHTML = "";
+  s.append(el("option", { value: "", textContent: trad("atelier.toutes_categories") }), ...C.categories.filter(c => l.has(c.cle)).map(c => el("option", { value: c.cle, textContent: c.nom })));
+  s.value = l.has(garde) ? garde : ""; $("combien").hidden = $("sansObjet").parentNode.hidden = estEngin(role());
+}
+function trouver() {
+  const mots = sansAccent($("recherche").value).split(/[\s_]+/).filter(Boolean).map(m => [m, ...(C.synonymes[m] || "").split(" ").filter(Boolean)]);
+  const c = $("categorie").value, sans = $("sansObjet").checked;
+  const combien = $("combien").value;
+  const engin = estEngin(role());
+  return listeRole().filter(f => (!c || f.c === c) && (engin || (!sans || !f.o) && (!combien || (combien === "b" ? !!f.a : aPlusieurs(f) === (combien === "n")))) && mots.every(l => l.some(m => f.nom.includes(m) || f.t && sansAccent(f.t).includes(m))));
+}
+function ligneAnim(f) {
+  return el("div", { className: "anim" + (f.nom === montree ? " choisie" : ""), title: f.nom, draggable: true, onclick: () => montrerAnim(f.nom), ondblclick: () => ajouterBloc(f.nom),
+    ondragstart: e => { e.dataTransfer.setData("text/x-anim", f.nom); e.dataTransfer.effectAllowed = "copy"; } },
+    el("div", { className: "nom", textContent: nomAnim(f.nom) }), el("div", { className: "infos", textContent: infosAnim(f) }),
+    el("button", { textContent: "+", title: trad("creat.ajouter_aide"), onclick: e => { e.stopPropagation(); montrerAnim(f.nom); ajouterBloc(f.nom); }, ondblclick: e => e.stopPropagation() }));
+}
+function dessinerListe(haut) {
+  remplirCategories();
+  const box = $("liste"), garde = box.scrollTop, b = bloc(), libre = !$("recherche").value.trim() && !$("categorie").value && !$("combien").value; box.innerHTML = "";
+  // Suites naturelles du bloc choisi : celles du jeu, puis les animations dont la 1re pose ressemble a sa derniere.
+  if (b && libre) for (const [cle, titre] of [["s", "creat.suites_jeu"], ["p", "creat.suites_proches"]]) {
+    const list = (fiche(b)[cle] || []).map(i => C.animations[i]).filter(f => f && pourRole(f, role()) && (!$("sansObjet").checked || !f.o));
+    if (list.length) box.append(el("h2", { textContent: trad(titre), title: trad(titre + "_aide", { nom: titreBloc(b) }) }), ...list.slice(0, 8).map(ligneAnim));
+  }
+  const list = trouver();
+  box.append(el("h2", { textContent: trad("creat.animations", { n: list.length }) }), ...list.slice(0, limite).map(ligneAnim));
+  if (estEngin(role()) && !listeRole().length) box.appendChild(el("p", { className: "note", textContent: trad("creat.engin_sans_geste") }));
+  if (list.length > limite) box.appendChild(el("button", { id: "plusListe", textContent: trad("creat.afficher_plus"), onclick: () => { limite += 300; dessinerListe(); } }));
+  box.scrollTop = haut ? 0 : garde;
+}
+$("recherche").oninput = $("categorie").onchange = $("combien").onchange = $("sansObjet").onchange = () => { limite = 150; dessinerListe(true); };
+function montrerAnim(nom, discret) {
+  montree = nom; $("nomApercu").textContent = nomAnim(nom); $("nomApercu").title = nom; $("ajouterApercu").disabled = !roles.length;
+  try { const w = $("mannequin").contentWindow; if (w && w.mannequinPret) w.jouerMannequin(nom, placeDe(parNom[nom], role())); } catch (e) {}
+  if (!discret) document.querySelectorAll("#liste .anim").forEach(x => x.classList.toggle("choisie", x.title === nom));
+}
+$("ajouterApercu").onclick = () => montree && ajouterBloc(montree);
+// Mannequin de l'apercu : la tete et le costume du role choisi (sinon le premier acteur par defaut).
+let tenueMontree = "";
+const CADRES = { chien: [1.7, 1.2], cheval: [3.6, 2.7], vache: [3.2, 2.2] };      // largeur et hauteur montrees, en metres
+async function habiller() {
+  const a = role() || C.defauts[0];
+  // Animation montree que ce role ne peut pas jouer : l'apercu revient a son attente.
+  if (montree && !pourRole(parNom[montree], role())) { montree = null; $("nomApercu").textContent = $("nomApercu").title = ""; $("ajouterApercu").disabled = true; try { $("mannequin").contentWindow.jouerMannequin(null); } catch (e) {} }
+  $("apercu").classList.toggle("engin", estEngin(a));
+  if (estEngin(a)) { const i = imageObjet(parMesh[a.mesh]); $("photoModele").style.backgroundImage = i ? "url(\"" + i + "\")" : ""; return; }
+  const cle = JSON.stringify({ ...a, position: 0, angle: 0, blocs: 0, nom: 0, role: 0, id: 0 });
+  if (cle === tenueMontree) return;
+  tenueMontree = cle;
+  const { position, angle, blocs, nom, genre, id, role: r0, ...tenue } = a;
+  const r = a.espece ? { vue: { modeles: [a.mesh + "|anime"], corps: a.mesh, anime: true, defaut: modele(a).attente, cadre: especeMod(a.espece).cadre || CADRES[a.espece] } } : await post("/app/mannequin", { tete: a.tete, tenue });
+  for (let i = 0; i < 200; i++) { try { if ($("mannequin").contentWindow.mannequinPret) break; } catch (e) {} await new Promise(f => setTimeout(f, 100)); }
+  if (!r.vue || cle !== tenueMontree) return;
+  try { const w = $("mannequin").contentWindow; w.jouerMannequin(montree, placeDe(parNom[montree], role())); w.habillerMannequin(r.vue); } catch (e) {}
+}
+
+// ----- Ligne de temps -----
+const pxs = () => +$("zoom").value;
+const dureeScene = () => Math.max(1, resume ? resume.duree : 0, ...roles.map(a => a.blocs.reduce((s, b) => s + dureeBloc(b), debutRole(a))));
+function dessinerTemps() {
+  const box = $("pistes"), k = pxs(), L = dureeScene(), large = ETIQUETTE + (L + 4) * k; box.innerHTML = ""; box.style.width = large + "px";
+  const pas = [0.5, 1, 2, 5, 10, 20, 30, 60].find(p => p * k >= 45) || 120, regle = el("div", { className: "zone" });
+  for (let t = 0; t <= L + 4; t += pas) { const s = el("span", { textContent: nombre(t, pas < 1 ? 1 : 0) + " s" }); s.style.left = t * k + "px"; regle.appendChild(s); }
+  const r = el("div", { className: "piste regle" }, el("div", { className: "etiquette" }), regle);
+  regle.onpointerdown = e => { regle.setPointerCapture(e.pointerId); const aller = x => { const v = V(); if (v) v.aller((x.clientX - regle.getBoundingClientRect().left) / k); }; aller(e); regle.onpointermove = aller; regle.onpointerup = () => { regle.onpointermove = null; }; };
+  box.appendChild(r);
+  roles.forEach((a, i) => {
+    const puce = el("i"); puce.style.background = couleur(i);
+    const zone = el("div", { className: "zone" }); let t = debutRole(a);
+    zone.dataset.role = i;
+    a.blocs.forEach((b, j) => {
+      const vu = infoBloc(b) || {}, visee = bloc() && viseeDe(bloc());
+      const d = dureeBloc(b), f = fiche(b), e = el("div", { className: "bloc" + (i === choisi.role && b.id === choisi.bloc ? " choisi" : "") + (b.type ? " " + b.type : "") + (vu.note === "vide" ? " vide" : "") + (visee && visee.bloc === b ? " vise" : ""), title: titreBloc(b) + "\n" + nombre(t, 1) + " → " + nombre(t + d, 1) + " s" });
+      // Partie jouee avant le debut de la scene : pas dessinee.
+      const avant = Math.min(d, Math.max(0, -t)); e.dataset.avant = avant;
+      e.style.left = Math.max(0, t) * k + "px"; e.style.width = Math.max(b.type ? 16 : 6, (d - avant) * k - 1) + "px"; e.style.background = couleur(i);
+      e.append(el("div", { textContent: titreBloc(b) }), el("small", { textContent: nombre(d, 1) + " s" }));
+      // Geste a plusieurs : le temps ou l'on s'attend et ou les partenaires arrivent, avant le geste.
+      if (vu.geste > 0.05) { const m = el("span", { className: "venue" }); m.style.width = vu.geste * k + "px"; e.appendChild(m); }
+      const objetsDuBloc = resume && resume.objets[b.id];
+      if (objetsDuBloc && d * k > 26) e.appendChild(el("span", { className: "marqueObjet" + (objetsDuBloc.every(o => o.tenu) ? "" : " manque") }));
+      if (!b.type && !versPorte(b) && f.d > 0.1 && d > f.d + 0.05) {
+        if (b.boucle) { if (f.d * k > 5) for (let x = f.d; x < d - 0.05; x += f.d) if (x > avant) { const m = el("span", { className: "tours" }); m.style.left = (x - avant) * k + "px"; e.appendChild(m); } }
+        else { const m = el("span", { className: "tenue" }); m.style.width = (d - f.d) * k + "px"; e.appendChild(m); }
+      }
+      // Bord : duree d'une animation ou d'une attente fixe, vitesse d'un trajet ; ailleurs la duree se deduit.
+      const bord = el("span", { className: "bord", title: trad(b.type === "trajet" ? "creat.bord_trajet" : "creat.bord_aide") });
+      if (!b.type || b.type === "trajet" && b.points.length || b.type === "attente" && !visee0(b)) e.appendChild(bord);
+      e.onpointerdown = x => x.button === 0 && (x.target === bord ? tirerBord(x, i, b, e) : tirerBloc(x, i, b, e));
+      bord.ondblclick = x => { x.stopPropagation(); if (b.type === "trajet" && b.duree) return; if (b.type === "trajet") b.vitesse = b.animation ? 1 : C.vitesse; else b.duree = b.type ? 2 : null; change(); };
+      zone.appendChild(e);
+      const l = resume && resume.roles[i], q = l && l.find(y => y.id === b.id), note = q && (q.note === "cercle" || q.note === "vide" || q.note === "seul" || q.echange), p = note ? "fort" : j && q ? pasDeRaccord(q.ecart) : "";
+      if (p) { const m = el("span", { className: "raccordMarque " + p, textContent: "!", title: trad(note ? q.note === "seul" ? "creat.groupe_seul" : q.echange ? "creat.groupe_echange" : q.note === "vide" ? "creat.trajet_vide" : "creat.attente_cercle" : "creat.raccord_" + p) }); m.style.left = t * k + "px"; zone.appendChild(m); }
+      t += d;
+    });
+    zone.onclick = e => { if (e.target === zone) choisirRole(i); };
+    zone.ondragover = e => { if (e.dataTransfer.types.includes("text/x-anim")) { e.preventDefault(); marquer(i, rangSous(i, e.clientX)); } };
+    zone.ondragleave = () => marquer(-1);
+    zone.ondrop = e => { e.preventDefault(); marquer(-1); ajouterBloc(e.dataTransfer.getData("text/x-anim"), i, rangSous(i, e.clientX)); };
+    box.appendChild(el("div", { className: "piste" + (i === choisi.role ? " choisie" : "") }, el("div", { className: "etiquette", title: trad("creat.cadrer_aide"), onclick: () => choisirRole(i), ondblclick: () => { const v = V(); if (v) v.cadrer(i); } }, puce, a.nom), zone));
+  });
+  if (evenements.length) pisteEvenements(box, k, L);
+  box.append(el("div", { id: "tete" }), el("div", { id: "depot" }));
+}
+const visee0 = b => !!viseeDe(b);
+const zoneDe = i => document.querySelector(".zone[data-role=\"" + i + "\"]");
+// Rang ou tomberait un bloc lache a l'abscisse x de la piste d'un role (sans = bloc en cours de deplacement).
+function rangSous(i, x, sans) {
+  const t = (x - zoneDe(i).getBoundingClientRect().left) / pxs(); let d = debutRole(roles[i]), n = 0;
+  for (const b of roles[i].blocs) { const l = dureeBloc(b); if (b !== sans) { if (t < d + l / 2) return n; n++; } d += l; }
+  return n;
+}
+function marquer(i, rang, sans) {
+  const m = $("depot"); m.style.display = i < 0 ? "none" : "block";
+  if (i < 0) return;
+  let t = debutRole(roles[i]), n = 0; for (const b of roles[i].blocs) { if (b !== sans) { if (n === rang) break; n++; } t += dureeBloc(b); }
+  const p = zoneDe(i).parentNode; m.style.left = ETIQUETTE + Math.max(0, t) * pxs() - 1 + "px"; m.style.top = p.offsetTop + "px"; m.style.height = p.offsetHeight + "px";
+}
+function tirerBloc(e, i, b, bloc0) {
+  e.preventDefault(); document.activeElement && document.activeElement.blur();
+  const x0 = e.clientX, y0 = e.clientY; let parti = false, but = null;
+  const bouger = x => {
+    if (!parti && Math.hypot(x.clientX - x0, x.clientY - y0) < 5) return;
+    parti = true; bloc0.classList.add("tire"); but = null;
+    for (let r = 0; r < roles.length; r++) { const q = zoneDe(r).getBoundingClientRect(); if (x.clientY >= q.top && x.clientY < q.bottom) but = [r, rangSous(r, x.clientX, b)]; }
+    // Un geste a plusieurs reste dans la suite de son role : ses places se changent dans sa fiche.
+    if (but && but[0] !== i && (b.type === "groupe" || b.type === "partenaire" || !memeSorte(roles[i], roles[but[0]]))) but = null;
+    marquer(but ? but[0] : -1, but && but[1], b);
+  };
+  const fin = () => {
+    removeEventListener("pointermove", bouger); removeEventListener("pointerup", fin); marquer(-1);
+    if (!parti) return choisirBloc(i, b.id);
+    if (!but) return dessinerTemps();
+    roles[i].blocs.splice(roles[i].blocs.indexOf(b), 1); roles[but[0]].blocs.splice(but[1], 0, b);
+    choisi = { role: but[0], bloc: b.id }; const v = V(); if (v) v.choisir(but[0]); change(); habiller();
+  };
+  addEventListener("pointermove", bouger); addEventListener("pointerup", fin);
+}
+// Bord droit : duree du bloc, par 0,1 s ; elle s'arrete sur l'animation entiere (ou un nombre entier de tours en boucle).
+function tirerBord(e, i, b, bloc0) {
+  e.preventDefault(); e.stopPropagation();
+  const x0 = e.clientX, d0 = dureeBloc(b), f = fiche(b), k = pxs(), venue = versPorte(b) ? (infoBloc(b) || {}).geste || 0 : 0; let neuf = null;
+  const bouger = x => {
+    // Geste devant une porte : le temps d'y aller ne change pas.
+    let d = Math.max(0.1 + venue, Math.round((d0 + (x.clientX - x0) / k) * 10) / 10) - venue;
+    if (b.type === "trajet" && !b.animation) { const [bas, haut] = C.vitesses; d = Math.max(d0 * b.vitesse / haut, Math.min(d0 * b.vitesse / bas, d)); }
+    else if (b.type === "trajet" && !b.duree) { const p = (infoBloc(b) || {}).pivot || 0; d = Math.max(p + (d0 - p) * b.vitesse / 2, Math.min(p + (d0 - p) * b.vitesse / 0.5, d)); }
+    else if (!b.type && f.d > 0.1 && !x.shiftKey) { const n = Math.max(1, b.boucle ? Math.round(d / f.d) : 1); if (Math.abs(d - n * f.d) * k < 8) d = +(n * f.d).toFixed(2); }
+    d += venue; neuf = d; bloc0.style.width = Math.max(6, (d - (+bloc0.dataset.avant || 0)) * k - 1) + "px"; bloc0.querySelector("small").textContent = nombre(d, 1) + " s";
+  };
+  const fin = () => {
+    removeEventListener("pointermove", bouger); removeEventListener("pointerup", fin);
+    choisi = { role: i, bloc: b.id }; const v = V(); if (v) v.choisir(i);
+    if (neuf !== null && neuf !== d0 && b.type) {
+      const p = (infoBloc(b) || {}).pivot || 0;
+      // Vehicule : il accelere et freine, sa duree n'est que proche de celle demandee.
+      if (b.type === "trajet" && !b.animation) b.vitesse = +Math.max(C.vitesses[0], Math.min(C.vitesses[1], b.vitesse * d0 / Math.max(neuf, 0.1))).toFixed(2);
+      else if (b.type === "trajet" && b.duree) b.duree = Math.max(0.1, +(neuf - p).toFixed(2));
+      else if (b.type === "trajet") b.vitesse = Math.max(0.5, Math.min(2, +(b.vitesse * (d0 - p) / Math.max(neuf - p, 0.05)).toFixed(2))); else b.duree = neuf;
+      change();
+    } else if (neuf !== null && neuf !== d0) { neuf -= venue; b.duree = Math.abs(neuf - dureeNaturelle(f)) < 0.01 ? null : neuf; change(); } else dessiner();
+  };
+  addEventListener("pointermove", bouger); addEventListener("pointerup", fin);
+}
+$("zoom").oninput = dessinerTemps;
+$("defile").addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); $("zoom").value = pxs() * (e.deltaY < 0 ? 1.15 : 0.87); dessinerTemps(); }, { passive: false });
+$("jouer").onclick = () => { const v = V(); if (v) v.lecture(); $("jouer").blur(); };
+$("retour").onclick = () => { const v = V(); if (v) v.aller(0); };
+(function suivre() {
+  const v = document.body.dataset.page === "scene" ? V() : null, t = v ? v.temps() : 0, m = $("tete");
+  if (m) m.style.left = ETIQUETTE + t * pxs() + "px";
+  $("jouer").textContent = v && v.enLecture() ? trad("vue.pause") : trad("vue.lecture"); $("jouer").disabled = !v;
+  const trace = !!(v && v.dessine()); $("consigne").classList.toggle("montree", trace);
+  if (trace) { $("consigne").style.left = $("vue").offsetLeft + $("vue").offsetWidth / 2 + "px"; $("consigne").style.maxWidth = $("vue").offsetWidth - 40 + "px"; }
+  $("instant").textContent = nombre(t, 1) + " / " + nombre(v ? v.duree() : 0, 1) + " s";
+  requestAnimationFrame(suivre);
+})();
+
+// ----- Onglets, messages de la vue, clavier -----
+function montrerOnglet(nom) {
+  document.body.dataset.onglet = nom;
+  document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.onglet === nom));
+  try { $("vue").contentDocument.documentElement.dataset.onglet = nom; } catch (e) {}
+}
+document.querySelectorAll("#onglets button").forEach(b => b.onclick = () => montrerOnglet(b.dataset.onglet));
+addEventListener("message", e => {
+  if (e.source !== $("vue").contentWindow || !e.data) return;
+  if (e.data.machinima === "objets") choisirObjet().then(m => { const w = $("vue").contentWindow; if (m && w && w.ajouterObjet) w.ajouterObjet(m); });
+  else if (e.data.machinima === "role") { if (e.data.role !== choisi.role) { choisi = { role: e.data.role, bloc: null }; dessiner(); habiller(); montrerTrajet(); } }
+  else if (e.data.machinima === "repere") choisirEv(e.data.id);
+  else if (e.data.machinima === "repereDeplace") {
+    const x = evenements.find(y => y.id === e.data.id); if (!x || !x.position) return;
+    x.position = [...e.data.position.map(v => +v.toFixed(3)), e.data.monte === undefined ? x.position[2] : +e.data.monte.toFixed(3)];
+    if (x.sorte === "effet") x.angle = ((e.data.angle % 360) + 360) % 360;
+    change();
+  }
+  // Points d'un trajet poses ou tires dans la vue ; un trajet fini sans aucun point est retire.
+  else if (e.data.machinima === "trace") {
+    const t = trouverBloc(e.data.bloc); if (!t) return;
+    const pareil = JSON.stringify(t.bloc.points) === JSON.stringify(e.data.points);
+    t.bloc.points = e.data.points;
+    if (e.data.fini && !t.bloc.points.length && reprise && reprise.id === t.bloc.id) { t.bloc.points = reprise.points; reprise = null; change(); return; }
+    if (e.data.fini && !t.bloc.points.length) { roles[t.role].blocs.splice(t.rang, 1); if (choisi.bloc === t.bloc.id) choisi.bloc = null; change(); }
+    else if (!pareil) change();
+  }
+  else if (e.data.machinima === "roleDeplace" && roles[e.data.role]) { Object.assign(roles[e.data.role], { position: e.data.position.map(v => +v.toFixed(3)), angle: ((e.data.angle % 360) + 360) % 360 }); change(); }
+});
+function clavier(e) {
+  const t = e.target, saisie = t && (t.tagName === "INPUT" && !/^(range|checkbox)$/.test(t.type) || t.tagName === "SELECT" || t.tagName === "TEXTAREA");
+  if (document.body.dataset.page !== "scene" || document.querySelector("dialog[open]")) return;
+  if (e.ctrlKey && !e.altKey && lettreTouche(e) === "s") { e.preventDefault(); enregistrer(); return; }
+  // La lettre et non la touche (e.code) : Z n'est pas au meme endroit sur un clavier AZERTY.
+  const lettre = (e.key || "").toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !saisie && (lettre === "z" || lettre === "y")) { e.preventDefault(); reprendre(lettre === "y" || e.shiftKey ? "retablir" : "annuler"); return; }
+  if (saisie || e.ctrlKey || e.altKey || e.metaKey) return;
+  const v = V(); if (v && v.toucheTrace(e.code)) { e.preventDefault(); return; }
+  if (e.code === "Space") { e.preventDefault(); $("jouer").onclick(); }
+  else if (e.code === "Delete" && document.body.dataset.onglet === "effets") { e.preventDefault(); retirerEv(); }
+  else if (e.code === "Delete" && choisi.bloc) { e.preventDefault(); retirerBloc(); }
+}
+addEventListener("keydown", clavier);
+// La vue a le clavier des qu'on y clique : memes raccourcis.
+$("vue").addEventListener("load", () => { try { $("vue").contentWindow.addEventListener("keydown", clavier); } catch (e) {} });
+function dessiner() { for (const id of ["plusTrajet", "plusTour", "plusAttente"]) $(id).disabled = !role() || id === "plusTour" && estEngin(role()); dessinerRoles(); dessinerFicheRole(); dessinerFicheBloc(); dessinerTenus(); dessinerEvenements(); dessinerTemps(); dessinerListe(); $("ajouterApercu").disabled = !roles.length || !montree; }
+
+(async () => {
+  dire(trad("creat.chargement"));
+  [app, relook, C, E, objets] = await Promise.all(["/app/catalogue", "/app/relookage", "/createur/catalogue", "/createur/etat", "/app/objets"].map(u => fetch(u).then(r => r.json())));
+  C.animations.forEach(f => { parNom[f.nom] = f; });
+  C.allures.forEach(x => { x.nom = x.nom.toLowerCase(); });
+  objets.objets.forEach(o => { parMesh[o.mesh.toLowerCase()] = o; });
+  C.betes.forEach(x => { parModele[x.mesh] = x; });
+  $("combien").append(...[["", "creat.combien_tous"], ["1", "creat.combien_un"], ["n", "creat.combien_plusieurs"], ["b", "creat.combien_animal"]].map(([v, t]) => el("option", { value: v, textContent: trad(t) })));
+  // Effets et sons du jeu : lus pendant que la scene s'ouvre.
+  fetch("/createur/evenements").then(r => r.json()).then(r => { EV = r; for (const x of r.effets) parEv["effet|" + x.nom] = x; for (const x of r.sons) parEv["son|" + x.nom] = x; if (E && E.courante) { dessinerEvenements(); dessinerTemps(); } });
+  dire("");
+  // ?ouvrir= : scene d'un film a modifier (bouton Modifier de l'atelier).
+  const voulue = new URLSearchParams(location.search).get("ouvrir");
+  if (voulue && !E.courante) { const r = await post("/createur/ouvrir", { dossier: voulue }); if (r.erreur) dire(r.erreur); else E = r; }
+  if (E.courante) recevoir(E); else montrerBibliotheque();
+})();
+</script>
+<script src="/vignettes.js"></script>
+<script src="/aide.js"></script>
+</body>
+</html>

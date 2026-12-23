@@ -1,0 +1,7 @@
+{
+  "name": "the-movies-machinima",
+  "productName": "Machinimax",
+  "version": "1.0.0",
+  "description": "Fenetre de l'atelier (Electron) : film, scenes, vue 3D, banc de montage, StarMaker.",
+  "main": "main.js"
+}
