@@ -11,7 +11,9 @@ Supprimer un projet l'envoie a la Corbeille de Windows (recuperable).
 """
 import base64, ctypes, json, os, re, time
 
-PROJETS = os.path.join(os.path.expandvars(r"%USERPROFILE%"), "Documents", "Machinimax", "Projets")
+import dossiers
+
+PROJETS = os.path.join(dossiers.DOCUMENTS, "Projets")
 FICHIER = "projet.json"
 VIGNETTE = "vignette.jpg"
 # mods : dossiers des mods actifs au dernier enregistrement (mods.py) ; l'ouverture previent s'il en manque un.

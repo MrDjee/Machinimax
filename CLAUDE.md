@@ -12,7 +12,8 @@ The code comments, identifiers and most docs are in French. Keep that style in f
   the window opens in Edge.
 - Check: `python atelier.py --test` (starts the server, changes a film, no window).
 - `python langues.py fr` (or `en`) lists missing texts. `python jeu.py` shows which game folder is used.
-- `set MACHINIMA_JEU=<folder>` runs it on another installation of the game.
+- `set MACHINIMA_JEU=<folder>` runs it on another installation of the game; `set MACHINIMAX_DOCUMENTS=<folder>` uses another
+  Documents folder, for tests.
 - `python distribution/fabriquer.py --zip` rebuilds the complete folder and archive.
 
 Tests need the game with its expansion: nothing works without `MoviesSE.exe` and `Data\pak`.
@@ -39,7 +40,7 @@ File formats: see `docs/FORMATS.md`, then the docstring at the top of each modul
 
 ## Rules that avoid breaking things
 - **The game folder is read-only.** Mods live in `Documents\Machinimax\Mods`. User creations go to `Documents\Machinimax`, caches to
-  `%LOCALAPPDATA%\TheMoviesMachinima` (`dossiers.py`). Never write in the software's own folder.
+  `%LOCALAPPDATA%\TheMoviesMachinima` (`dossiers.py`, which asks Windows where Documents really is: it may be in OneDrive). Never write in the software's own folder.
 - **Never add game files** (textures, models, sounds, screenshots) to the repository; the only exception is the few README
   screenshots of the program in `docs/images`. Produce them on the user's computer instead.
 - Every path to the game goes through `jeu.py`: no fixed path, no assumed language.

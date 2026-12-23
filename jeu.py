@@ -24,6 +24,8 @@ data\\text\\<langue>\\ (FUN_009b5cd0) ; les voix dans data\\Audio\\<langue>\\. L
 """
 import json, os, string, time
 
+import dossiers
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGLAGE = os.path.join(HERE, "jeu.json")
 REGLAGE_UTILISATEUR = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "TheMoviesMachinima", "jeu.json")
@@ -243,7 +245,7 @@ def _poser(dossier):
 
 _poser(trouver_dossier())
 # Films et decors du joueur : dossier de Documents commun a toutes les installations du meme compte Windows.
-DOCUMENTS = os.path.expandvars(r"%USERPROFILE%\Documents\The Movies")
+DOCUMENTS = dossiers.dans_documents("The Movies")
 FILMS = os.path.join(DOCUMENTS, "Movies")
 
 

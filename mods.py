@@ -14,15 +14,15 @@ l'ordre l'emporte (l'ecran Mods le montre).
 
 Les fichiers du mod sont inscrits dans la table des fichiers du jeu (analyse_lib.pak_entries, comme les stars :
 nom -> (chemin absolu, 0, taille, taille)) ; msh.read et analyse_lib.read_entry les lisent par contenu(). Rien n'est
-jamais ecrit dans les archives du jeu. L'envoi d'un film au jeu (creer.py) lit les archives sans les mods : le jeu ne
-les connait pas.
+jamais ecrit dans les archives du jeu.
 """
 import base64, hashlib, io, json, math, os, re, threading, zipfile
 
+import dossiers as dossiers_machinimax       # dossiers() d'ici : la liste des mods
 import gltf_import
 import numpy as np
 
-DOCUMENTS = os.path.join(os.path.expandvars(r"%USERPROFILE%"), "Documents", "Machinimax")
+DOCUMENTS = dossiers_machinimax.DOCUMENTS
 RACINE = os.path.join(DOCUMENTS, "Mods")
 REGLAGES = os.path.join(DOCUMENTS, "mods.json")
 # Essais sur un autre dossier de mods (variable MACHINIMAX_MODS = dossier des mods ; reglages a cote, dans mods.json).
