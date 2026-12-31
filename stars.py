@@ -101,9 +101,8 @@ def liste():
 
 def inscrire(entries):
     """Ajoute les stars aux fichiers connus (comme une archive) : entries["ud_<dossier>"] = (chemin absolu, 0, taille,
-    taille). msh.read lit alors le fichier tel quel. Les stars effacees depuis sont retirees."""
-    for k in [k for k in entries if k.startswith("ud_")]:
-        del entries[k]
+    taille). msh.read lit alors le fichier tel quel. Les stars effacees depuis sont retirees (les autres restent en place : une
+    autre demande peut etre en train de les lire)."""
     noms = [s["tete"] for s in liste()]
     try:
         noms += ["ud_" + d for d in os.listdir(BROUILLON) if d.startswith("brouillon_")]
@@ -113,11 +112,15 @@ def inscrire(entries):
         noms += ["ud_" + d for d in os.listdir(CORBEILLE) if est_star("ud_" + d) and "ud_" + d not in noms]
     except OSError:
         pass
+    neuves = {}
     for nom in noms:
         p = chemin(nom)
         if os.path.isfile(p):
             taille = os.path.getsize(p)
-            entries[nom.lower()] = (p, 0, taille, taille)
+            neuves[nom.lower()] = (p, 0, taille, taille)
+    for k in [k for k in list(entries) if k.startswith("ud_") and k not in neuves]:
+        entries.pop(k, None)
+    entries.update(neuves)
     return entries
 
 

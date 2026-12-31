@@ -945,12 +945,15 @@ def prop_parts(mesh, entries, skinned=False):
     if parts:
         # Modele assemble : chaque morceau (la selle et le cheval partagent le meme squelette de 59 os).
         return [p for part in parts for p in prop_parts(part, entries, skinned)]
-    d, batches, index, binds, _ = prop_nodes(mesh, entries)
+    d, batches, index, binds, names = prop_nodes(mesh, entries)
     # Peau pour un objet d'un seul noeud (le bebe) ou pour un objet qui joue son animation d'attente (skinned) ; les
     # autres objets a plusieurs noeuds (voitures...) restent animes noeud par noeud.
     bones = prop_skeleton(d) if len(binds) == 1 or skinned else []
     # Morceaux montres ou caches selon le masque de l'objet (rotors d'helicoptere : commandes prophide_N, msh.hide_fields).
     masks = msh.hide_fields(d, batches, index) if not isinstance(d, msh.ModMsh) else [(0, 0)] * len(batches)
+    # Morceaux que l'utilisateur peut retirer (MORCEAUX_A_CHOIX) : caches par leur bit du masque.
+    choix = {i: MORCEAUX_A_CHOIX[(mesh.lower(), n)] for i, n in enumerate(names) if (mesh.lower(), n) in MORCEAUX_A_CHOIX}
+    masks = [(m[0], choix[n]) if n in choix else m for n, m in zip(index, masks)]
     parts = []
     for b, node, mask in zip(batches, index, masks):
         # Lot sans texture et de type 5 (msh "cache") : invisible, comme dans les decors (p_nomerge_rappel, repere des
@@ -979,9 +982,21 @@ def prop_parts(mesh, entries, skinned=False):
 # (chair_ca_) : meme matrice que lui, pose comprise apres la casse.
 MORCEAUX_SUIVEURS = {("p_chair_breaking.msh", "leg3"): "chair_ca_"}
 
+# Morceau d'un objet de scene que l'on peut retirer seul (propre au logiciel, demande de l'utilisateur le 2026-12-28) :
+# (objet, noeud) -> bit du masque qui le cache (msh.hide_fields, le jeu n'emploie pas le 16). p_ramp_roadworks (Car Leap,
+# 015_car_jump_hero) : le tremplin est le noeud "gravelbase" du meme objet que les barrieres et les cones. Choix propose par
+# creer.VARIANTES_ACCESSOIRES, pose par vue3d.prop_masks.
+MORCEAUX_A_CHOIX = {("p_ramp_roadworks.msh", "gravelbase"): 16}
+
+# Matrices de noeuds par objet : 30 comme les os d'un corps, plus si l'objet a plus de morceaux (64 au plus, la limite du
+# dessin, vue3d.html "uniform mat4 os[64]"). p_ramp_roadworks en a 38 : jusqu'au 2026-12-28 les 8 derniers etaient perdus
+# (tremplin invisible, une barriere suivait une lampe et une autre la voiture).
+def places_noeuds(binds):
+    return min(max(30, len(binds)), 64)
+
 
 def prop_frames(anim, mesh, entries, index=0, renomme=None):
-    """Pour chaque image, la matrice de chaque noeud de l'objet (30 places, comme les os). index : numero de l'objet
+    """Pour chaque image, la matrice de chaque noeud de l'objet (30 places, comme les os, ou plus : places_noeuds). index : numero de l'objet
     (setpropindexN), qui choisit sa piste quand plusieurs portent le meme nom (anm.extras)."""
     _, _, _, binds, names = prop_nodes(mesh, entries)
     data = msh.read(anim, entries)
@@ -1051,10 +1066,11 @@ def prop_frames(anim, mesh, entries, index=0, renomme=None):
             moved.append(i)
     # Objet a peau d'un seul noeud sans bloc a sa mesure : tous ses os suivent le noeud (sinon ses sommets restent au repos).
     rigid_skin = len(binds) == 1 and len(bones) > 1
+    places = places_noeuds(binds)
     frames, relatives = [], []
     for f in range(count):
         flat = []
-        for i in range(30):
+        for i in range(places):
             matrix = np.eye(4)
             if i in follow:
                 # MORCEAUX_SUIVEURS : la matrice du morceau suivi (meme deplacement que lui depuis le repos).
@@ -1104,11 +1120,11 @@ def prop_frames(anim, mesh, entries, index=0, renomme=None):
     if body is not None and frames:
         carrier = np.array(frames[0][body * 16:body * 16 + 16]).reshape(4, 4).T
         inverse = np.linalg.inv(carrier)
-        for i, name in enumerate(names[:min(len(binds), 30)]):
+        for i, name in enumerate(names[:min(len(binds), places)]):
             if i != body and i not in moved and name in tracks:
                 fixes[i] = (inverse @ np.array(frames[0][i * 16:i * 16 + 16]).reshape(4, 4).T).T.ravel().round(4).tolist()
     # Noeuds independants : chacun tourne autour de son origine de repos (tous celle du noeud 0 pour une peau rigide).
-    rest = [binds[0]] * 30 if rigid_skin else list(binds[:30])
+    rest = [binds[0]] * 30 if rigid_skin else list(binds[:places])
     return {"images": count, "matrices": frames, "cadence": cadence(anim, count, entries), "corps": body, "suivis": moved, "relatives": relatives, "fixes": fixes, **rest_fields(rest, [-1] * len(rest))}
 
 
@@ -1641,6 +1657,26 @@ def prop_tracks(timeline, meshes, entries, owners=None):
             if start <= t + 0.05:
                 current = set(rest[0]) if rest else {place}
         return current
+    # Plusieurs porteurs a la fois : l'objet est porte par le premier dont une animation a la piste du noeud qui porte sa place
+    # (carrosserie, placed_node : FUN_00a46cf0 pose l'objet sur ce noeud), meme si un autre anime une portiere avant lui.
+    # 035_coach_pull_up : les passagers n'ont que les portieres, le conducteur la caisse, les roues et l'attelage.
+    for k in known:
+        if not isinstance(known[k], list) or not any(len(rest[0]) > 1 for _, _, *rest in known[k] if rest):
+            continue
+        try:
+            lus = prop_nodes(meshes[k], entries)
+            place = placed_node(meshes[k], entries, lus)
+            corps = lus[4][place] if place is not None and place < len(lus[4]) else None
+        except (KeyError, TypeError, ValueError, IndexError, struct.error):
+            corps = None
+        if corps is None:
+            continue
+        for actor, steps in enumerate(timeline):
+            # Memes conditions que plus bas : porteur au debut du pas ou accroche pendant, et plusieurs porteurs a cet instant.
+            if any(len(holders_at(k, s["debut"])) > 1 and (actor in holders_at(k, s["debut"]) or any(p == actor and s["debut"] < start < s["fin"] for start, p, *_ in known[k]))
+                   and s["animation"] in entries and corps in anm_extras(msh.read(s["animation"], entries)) for s in steps):
+                primary[k] = actor
+                break
     # Les objets portes d'abord : ils prennent les noeuds *_ca_ de leur porteur avant les objets sans porteur.
     order = sorted(items, key=lambda k: k not in known)
     names = {}

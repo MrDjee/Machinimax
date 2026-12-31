@@ -87,14 +87,16 @@ Furniture, vehicles, plants: the [[atelier.onglet_objets]] tab places them in th
 # ambiance | Light, weather and atmosphere | Making a film
 The [[atelier.onglet_ambiance]] tab changes the mood of the open scene.
 ## The simple settings
-- [[vue.fond]]: what you see behind the set.
+- [[vue.fond]]: what you see behind the set. Click the picture to open the thumbnails, then click a backdrop: it appears in the view at once.
 - [[vue.meteo]]: rain, fog, storm, depending on the set.
 - [[vue.lumiere]]: day, night, depending on the set.
 - [[vue.filtre]]: an effect over the whole picture, visible with the film camera.
-- [[vue.sang]]: off at first. This setting applies to the whole software.
+- [[vue.sang]]: only appears in scenes where someone can be hit by a bullet. A bullet also leaves a mark on the clothes and drops on the ground, which stay until the end of the scene. Off at first. This setting applies to the whole software.
 ## Going further
 - [[vue.eclairage]] adjusts the light on the set and the actors.
 - [[vue.lp]]: [[vue.lp_ajout]] places a lamp where the view is, facing the same way.
+- A flashlight held by an actor (Sneak Flashlight scene, or Scene Creator) lights the scene. It is in the [[vue.lp]] list: strength, colour, reach, beam angle, visible beam… Untick [[vue.lp_allumee]] to turn it off.
+- Car headlights can also light the scene, best at night. They are off at first: choose [[vue.lp_phares]] in the same list and tick [[vue.lp_allumee]]. One group of settings covers both headlights of a vehicle.
 - [[vue.etalonnage]] adjusts brightness, contrast and colours.
 - Lighting you like can be saved as a preset and used again in another scene.
 
@@ -123,6 +125,8 @@ There are two ways to move in the 3D view.
 - {touche:W} {touche:A} {touche:S} {touche:D}: forward, left, back, right. {Shift}: faster.
 - The arrow keys move the view too. The letters shown here are those of your keyboard.
 - {touche:E} and {touche:Q}: up and down.
+- Hold the right button and turn the wheel: adjust the speed, from 5% to 300%, to place the camera precisely. Looking around with the mouse slows down too. It is shown at the bottom left of the view.
+- {L}: switch to slow speed, then back to the previous one.
 - [[vue.camjeu]] goes back to the scene's camera. So does {Esc}.
 ## The placement camera
 It is for working, like a plan seen from above. It is never part of the film.
@@ -223,13 +227,13 @@ The Scene Creator invents scenes: you place characters and chain their moves.
 - [[creat.ajouter_film]] adds it to the open film.
 - If you change it later, the workshop offers [[creat.mettre_a_jour]].
 ## Going further
-- [Moving the characters](createur-trajets): walk, run, turn, wait.
+- [Moving the characters](createur-trajets): walk, run, turn, wait, look.
 - [Props, effects and sounds](createur-effets): glasses, weapons, explosions, noises, doors.
 ## Limits
 - 12 characters, and 12 animals and vehicles per scene.
 
 # createur-trajets | Moving the characters | Creating your own scenes
-In the Scene Creator, three buttons under the view control movement.
+In the Scene Creator, four buttons under the view control movement and looks.
 ## Walk or run
 1. Choose a character and click [[creat.plus_trajet]].
 2. Click on the ground to draw the path.
@@ -238,6 +242,15 @@ In the Scene Creator, three buttons under the view control movement.
 ## Turn and wait
 - [[creat.plus_tour]] turns the character by an angle, or towards another role.
 - [[creat.plus_attente]] makes the character wait for a given time, or until another one acts.
+## Look at something
+1. Choose a character, place the playhead and click [[creat.plus_regard]].
+2. On the right, choose what to look at: a role, a prop, the camera. [[creat.regard_viser]] lets you click it in the view.
+3. Under the character's moves, drag the look bar to move it, drag its right edge to make it longer.
+- The character keeps playing its moves and follows the target if it moves.
+- A point of the set shows a marker in the view: drag one of its arrows to adjust it along an axis, or its ball to move it freely. [[creat.regard_point_voir]] ({C} key) brings it in front of you.
+- [[creat.regard_buste]]: untick the box if the hands must stay in place, on a steering wheel for example.
+- A part striped in orange: the target is too far behind and cannot be followed. Add [[creat.plus_tour]] before it.
+- Animals cannot look at a target, but they can be looked at.
 ## Moves with several people
 - A handshake or a kiss takes two characters. The block says who plays which part.
 - Tick "[[creat.venir_oui]]" so that they walk to each other instead of being there at once.
@@ -283,14 +296,16 @@ A mod adds or replaces items: props, animals, costumes, sets. It never changes t
 - {Ctrl+Z} and {Ctrl+Y}: undo and redo the camera ([[atelier.onglet_camera]] tab open).
 ## 3D view
 - {touche:W} {touche:A} {touche:S} {touche:D}: move. {touche:E} and {touche:Q}: up and down. {Shift}: faster.
+- Hold the right button and turn the wheel: adjust the speed. {L}: switch to slow and back.
 - {Esc}: back to the scene's camera.
 ## Placement camera
 - {T}: top view. {G}: grid. {M}: snap. {C}: frame what is selected. {R}: guides. {V}: film view.
 ## Scene Creator
 - {Space}: play or pause.
-- {Del}: remove the selected block, or the selected effect in the [[creat.onglet_effets]] tab.
+- {Del}: remove the selected block or look, or the selected effect in the [[creat.onglet_effets]] tab.
 - {Ctrl+S}: save. {Ctrl+Z} and {Ctrl+Y}: undo and redo.
 - While drawing a path: {Enter} finishes, {Backspace} removes a point.
+- While picking a target to look at: {Esc} cancels.
 ## Editing suite
 - {Space}: play or pause. {Home} and {End}: go to the start, to the end.
 - {←} and {→}: one frame back, forward.
@@ -323,6 +338,7 @@ A mod adds or replaces items: props, animals, costumes, sets. It never changes t
 - **Block**: a move in the timeline.
 - **Join**: the passage from one move to the next.
 - **Path**: the way a character follows.
+- **Look**: a moment when a character follows a target with its eyes.
 - **Prop**: an object held by a character.
 ## Mods
 - **Mod**: an add-on that completes or replaces items of the game.
@@ -341,8 +357,8 @@ A mod adds or replaces items: props, animals, costumes, sets. It never changes t
 - The mod may be off: open [[mods.titre]] and tick it.
 - The film still opens, with the game's items instead.
 ## I see no blood
-- The [[vue.sang]] option is off at first. It is in the [[atelier.onglet_ambiance]] tab.
-- Only some moves and some scenes have any.
+- The [[vue.sang]] option is off at first. It is in the [[atelier.onglet_ambiance]] tab, only in scenes where someone can be hit by a bullet.
+- In some scenes, a scene setting decides who is hit. If nobody is, a line under the option says so.
 ## My character jumps from one pose to another
 - In the Scene Creator, lengthen [[creat.fondu]] or choose a suggested follow-up. See [Scene Creator](createur).
 ## I am lost in the view

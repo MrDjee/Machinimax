@@ -3,7 +3,7 @@ import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import creer, langues, libelles, machinima_textes
+import creer, langues, libelles, machinima_textes, msh
 
 CAT = creer.CATALOGUE
 # Un acteur different par role principal du film (principal, second role, second role).
@@ -11,6 +11,22 @@ DEFAULT_ACTORS = [("head_m_white_man7.hd", "m_50s_2.cos"), ("head_f_white_lady7.
 
 
 GROUPS = CAT.get("groupes_costumes", {})
+
+
+SANS_CORPS = set()
+
+
+def retirer_costumes_sans_corps(entries):
+    """Retire de la liste les costumes dont le corps (nom de modele a l'octet 12 du .cos) manque dans les fichiers du jeu :
+    f_white, m_white, m_robot_tz2, m_war_fighter_1 (l'acteur n'aurait qu'une tete). Au demarrage de l'atelier, avec la table
+    des fichiers qu'il vient de lire ; relire_libelles les laisse ensuite de cote."""
+    for n in CAT["costumes"]:
+        if n in entries:
+            d = msh.read_raw(n, entries)
+            if d[12:d.find(b"\0", 12)].decode("latin1").lower() not in entries:
+                SANS_CORPS.add(n)
+    for nom in [k for k, n in COSTUME_NAMES.items() if n in SANS_CORPS]:
+        del COSTUME_NAMES[nom]
 
 
 def relire_libelles():
@@ -27,7 +43,7 @@ def relire_libelles():
     # Ordre du jeu (table a 0xE68C00 de MoviesSE.exe) : 0 texture de base, puis _bd, _bk, _rd, _db, _px.
     HAIR_COLORS = {DEFAULT: None, **{langues.t(f"libelle.cheveux_{i}"): i for i in range(6)}}
     EYE_COLORS = {DEFAULT: None, **{langues.t("libelle.couleur_n", n=i): i for i in range(12)}}
-    COSTUME_NAMES = {f"{libelles.costume(n, GROUPS.get(n, ''))}  ({n[:-4]})": n for n in CAT["costumes"]}
+    COSTUME_NAMES = {f"{libelles.costume(n, GROUPS.get(n, ''))}  ({n[:-4]})": n for n in CAT["costumes"] if n not in SANS_CORPS}
     # Onglets de la cosmetique, libelles et ordre de la salle du jeu (MAKE_UP_EYES_SHAPE, MAKE_UP_EYES_COLOR, MAKE_UP_LIPS,
     # MAKE_UP_BEARD, MAKE_UP_TATOO, MAKE_UP_NAILS, MAKE_UP_MASK) ; miniatures cos_<famille>_N_0 (FUN_009cfed0).
     MAKEUP = [(langues.t("libelle.onglet_maquillage"), "maquillage_yeux", "makeupshape", styles("eyes", 13)),

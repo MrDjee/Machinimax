@@ -213,6 +213,40 @@ def muzzle_point(mesh, entries):
     return [round(v, 5) for v in struct.unpack_from("<12f", d, i + 32)][9:12]
 
 
+# Sang des gestes ou un personnage recoit une balle (option "Sang" de la vue, 2026-12-29). LU dans les .fx des animations du
+# jeu : le son BODY_BULLET_HIT_01 marque l'image ou la balle touche le corps ; les commandes blood_cloud (meme image, a une ou
+# deux pres) et blood_splash (plus tard : le blesse perd son sang ou touche le sol) y sont aussi, mais le jeu ne les dessine plus.
+# DEDUIT : gestes de victimes d'un tir sans ce son (nom du geste, cri META_SEX_HIT, douleur du visage "agony", instant des
+# tirs des autres roles dans les scenes) : {animation : images de l'impact}.
+IMPACTS_DEDUITS = {"mgun_shot_dead": [1], "push_bb_shot": [1], "push_bb_shot_n45": [1], "gun_shot_react_mgun": [1, 13],
+                   "gun_shot_react_shotgun": [1], "death_fall_on_knee": [4], "m_victim_shot_2": [1], "zombie_shot_by_rocket2": [8],
+                   "draw_gun_shot": [1], "wes_fall3": [1], "wes_fall4": [1], "run_actn_fst_shot_bhnd": [1]}
+# Os touche (numeros du squelette des acteurs) : aucun fichier ne le donne. CHOISI : la poitrine, sauf si le nom du geste le dit.
+OS_TOUCHE = 3
+OS_IMPACT = {"wes_shot_stomach": 2, "wes_showdown_foot_shot": 23}
+
+
+def impacts(anim, entries):
+    """Impacts de balle d'une animation : [(image, "blood_cloud" ou "blood_splash", os)], dans l'ordre."""
+    nom = re.sub(r"\.anm$", "", (anim or "").lower())
+    evs = anim_events(anim, entries)
+    balles = sorted({max(1, f) for k, f, v in evs if k == "son" and v == "BODY_BULLET_HIT_01"} | set(IMPACTS_DEDUITS.get(nom, [])))
+    nuages = [f for k, f, v in evs if k == "commande" and v == "blood_cloud" and not any(abs(f - b) <= 3 for b in balles)]
+    gouttes = [f for k, f, v in evs if k == "commande" and v == "blood_splash"]
+    bone = OS_IMPACT.get(nom, OS_TOUCHE)
+    return sorted([(f, "blood_cloud", bone) for f in balles + nuages] + [(f, "blood_splash", bone) for f in gouttes])
+
+
+
+def par_balle(anim, entries):
+    """Vrai si la blessure de ce geste vient d'une balle (son BODY_BULLET_HIT_01, ou geste deduit) : la vue pose alors la trace
+    d'impact sur le corps. Ni le couteau de la douche (nuages de sang sans ce son), ni la roquette."""
+    nom = re.sub(r"\.anm$", "", (anim or "").lower())
+    if nom in IMPACTS_DEDUITS:
+        return nom != "zombie_shot_by_rocket2"
+    return any(k == "son" and v == "BODY_BULLET_HIT_01" for k, _, v in anim_events(anim, entries))
+
+
 _GROUPS = None
 
 

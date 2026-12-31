@@ -51,7 +51,8 @@ def prop(name, texts):
     stem = name[:-4].upper()
     text = texts.get(stem)
     car = name.startswith("P_Car_")
-    pretty = name[:-4].replace("P_Car_", langues.t("libelle.voiture") + " ").replace("p_", "").replace("_", " ")
+    # Prefixe p_ seulement (p_ramp_roadworks s'affichait "ramroadworks").
+    pretty = name[:-4].removeprefix("p_").replace("P_Car_", langues.t("libelle.voiture") + " ").replace("_", " ")
     return text if text and not car else pretty
 
 

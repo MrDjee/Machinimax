@@ -439,7 +439,7 @@ def convertir(vue, decor, court, figurants=True, decor_mod=None):
         elif suivi and vers.get(suivi.get("accessoire")):
             p["suivi"] = {**{k: v for k, v in suivi.items() if k in ("decalage",)}, "tenu": vers[suivi["accessoire"]]}
         plans.append(p)
-    scene["origine"] = {"scene": court, "camera": plans, "pas_decor": pas_decor, "sang": [{**e, "role": par_role[e["role"]]} for e in joue["effets"] if e.get("sang") and e.get("role") in par_role],
+    scene["origine"] = {"scene": court, "camera": plans, "pas_decor": pas_decor, "sang": [{**e, "role": par_role[e["role"]]} for e in joue["effets"] if e.get("sang") and not e.get("geste") and e.get("role") in par_role],
                         "altitudes": {ids[i]: s[0]["altitude"] for i, s in enumerate(brut["pas"][:len(pris)]) if s and s[0].get("altitude")}}
     if suivent:
         scene["origine"]["effets_engins"] = suivent

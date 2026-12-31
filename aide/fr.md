@@ -87,14 +87,16 @@ Meubles, véhicules, plantes : l'onglet [[atelier.onglet_objets]] les pose dans 
 # ambiance | Lumière, météo et ambiance | Faire un film
 L'onglet [[atelier.onglet_ambiance]] change l'atmosphère de la scène ouverte.
 ## Les réglages simples
-- [[vue.fond]] : ce qu'on voit derrière le décor.
+- [[vue.fond]] : ce qu'on voit derrière le décor. Clique sur l'image pour ouvrir les miniatures, puis sur une toile : elle se pose tout de suite dans la vue.
 - [[vue.meteo]] : pluie, brouillard, orage, selon le décor.
 - [[vue.lumiere]] : jour, nuit, selon le décor.
 - [[vue.filtre]] : un effet sur toute l'image, visible avec la caméra du film.
-- [[vue.sang]] : désactivé au départ. Le réglage vaut pour tout le logiciel.
+- [[vue.sang]] : ne paraît que dans les scènes où quelqu'un peut être touché par une balle. Une balle laisse aussi une trace sur le vêtement et des gouttes au sol, qui restent jusqu'à la fin de la scène. Désactivé au départ. Le réglage vaut pour tout le logiciel.
 ## Pour aller plus loin
 - [[vue.eclairage]] règle la lumière du décor et des acteurs.
 - [[vue.lp]] : [[vue.lp_ajout]] pose une lampe là où est la vue, tournée comme elle.
+- La lampe torche que tient un acteur (scène Sneak Flashlight, ou Scene Creator) éclaire la scène. Elle est dans la liste [[vue.lp]] : force, couleur, portée, ouverture, faisceau… Décoche [[vue.lp_allumee]] pour l'éteindre.
+- Les phares avant des voitures peuvent aussi éclairer, de préférence la nuit. Ils sont éteints au départ : choisis [[vue.lp_phares]] dans la même liste et coche [[vue.lp_allumee]]. Un seul réglage vaut pour les deux phares d'un véhicule.
 - [[vue.etalonnage]] règle la luminosité, le contraste et les couleurs.
 - Un éclairage réussi peut être enregistré comme préréglage, puis repris dans une autre scène.
 
@@ -123,6 +125,8 @@ La vue 3D a deux façons de se déplacer.
 - {touche:W} {touche:A} {touche:S} {touche:D} : avancer, aller à gauche, reculer, aller à droite. {Maj} : plus vite.
 - Les flèches du clavier déplacent aussi la vue. Les lettres affichées ici sont celles de ton clavier.
 - {touche:E} et {touche:Q} : monter et descendre.
+- Clic droit maintenu et molette : régler la vitesse, de 5 % à 300 %, pour placer la caméra finement. Le regard à la souris ralentit aussi. Elle s'affiche en bas à gauche de la vue.
+- {L} : passer en vitesse lente, puis revenir à la vitesse d'avant.
 - [[vue.camjeu]] revient à la caméra de la scène. {Échap} aussi.
 ## La caméra de placement
 Elle sert à travailler, comme un plan vu de haut. Elle ne fait jamais partie du film.
@@ -223,13 +227,13 @@ Le Scene Creator invente des scènes : tu places des personnages et tu enchaîne
 - [[creat.ajouter_film]] l'ajoute au film ouvert.
 - Si tu la modifies ensuite, l'atelier propose [[creat.mettre_a_jour]].
 ## Pour aller plus loin
-- [Déplacer les personnages](createur-trajets) : marcher, courir, se tourner, attendre.
+- [Déplacer les personnages](createur-trajets) : marcher, courir, se tourner, attendre, regarder.
 - [Accessoires, effets et sons](createur-effets) : verres, armes, explosions, bruits, portes.
 ## Les limites
 - 12 personnages, et 12 animaux et véhicules par scène.
 
 # createur-trajets | Déplacer les personnages | Créer ses scènes
-Dans le Scene Creator, trois boutons sous la vue règlent les déplacements.
+Dans le Scene Creator, quatre boutons sous la vue règlent les déplacements et les regards.
 ## Marcher ou courir
 1. Choisis un personnage et clique sur [[creat.plus_trajet]].
 2. Clique sur le sol pour tracer le chemin.
@@ -238,6 +242,15 @@ Dans le Scene Creator, trois boutons sous la vue règlent les déplacements.
 ## Se tourner et attendre
 - [[creat.plus_tour]] tourne le personnage d'un angle, ou vers un autre rôle.
 - [[creat.plus_attente]] le fait patienter un temps donné, ou jusqu'à ce qu'un autre personnage agisse.
+## Regarder quelque chose
+1. Choisis un personnage, place la tête de lecture et clique sur [[creat.plus_regard]].
+2. À droite, choisis ce qu'il regarde : un rôle, un accessoire, la caméra. [[creat.regard_viser]] permet de cliquer dessus dans la vue.
+3. Sous ses gestes, glisse la barre du regard pour le déplacer, tire son bord droit pour l'allonger.
+- Il continue ses gestes et suit la cible si elle bouge.
+- Un point du décor montre un repère dans la vue : tire une de ses flèches pour l'ajuster sur un axe, ou sa boule pour le déplacer librement. [[creat.regard_point_voir]] (touche {C}) l'amène devant toi.
+- [[creat.regard_buste]] : décoche la case si ses mains doivent rester en place, sur un volant par exemple.
+- Une partie rayée en orange : la cible est trop loin derrière lui, il ne peut pas la suivre. Ajoute [[creat.plus_tour]] avant.
+- Les animaux ne peuvent pas regarder une cible, mais on peut les regarder.
 ## Les gestes à plusieurs
 - Une poignée de main ou un baiser occupe deux personnages. Le bloc dit qui joue quelle place.
 - Coche « [[creat.venir_oui]] » pour qu'ils marchent l'un vers l'autre au lieu d'y être d'un coup.
@@ -283,14 +296,16 @@ Un mod ajoute ou remplace des éléments : objets, animaux, costumes, décors. I
 - {Ctrl+Z} et {Ctrl+Y} : annuler et rétablir la caméra (onglet [[atelier.onglet_camera]] ouvert).
 ## Vue 3D
 - {touche:W} {touche:A} {touche:S} {touche:D} : se déplacer. {touche:E} et {touche:Q} : monter et descendre. {Maj} : plus vite.
+- Clic droit maintenu et molette : régler la vitesse. {L} : passer en lent et revenir.
 - {Échap} : revenir à la caméra de la scène.
 ## Caméra de placement
 - {T} : vue de dessus. {G} : grille. {M} : aimant. {C} : cadrer ce qui est choisi. {R} : repères. {V} : vue du film.
 ## Scene Creator
 - {Espace} : lecture ou pause.
-- {Suppr} : enlever le bloc choisi, ou l'effet choisi dans l'onglet [[creat.onglet_effets]].
+- {Suppr} : enlever le bloc ou le regard choisi, ou l'effet choisi dans l'onglet [[creat.onglet_effets]].
 - {Ctrl+S} : enregistrer. {Ctrl+Z} et {Ctrl+Y} : annuler et rétablir.
 - Pendant le tracé d'un trajet : {Entrée} termine, {Retour arrière} enlève un point.
+- Pendant le choix d'une cible à regarder : {Échap} annule.
 ## Banc de montage
 - {Espace} : lecture ou pause. {Début} et {Fin} : aller au début, à la fin.
 - {←} et {→} : une image en arrière, en avant.
@@ -323,6 +338,7 @@ Un mod ajoute ou remplace des éléments : objets, animaux, costumes, décors. I
 - **Bloc** : un geste dans la ligne de temps.
 - **Raccord** : le passage d'un geste au suivant.
 - **Trajet** : le chemin suivi par un personnage.
+- **Regard** : un moment où un personnage suit une cible des yeux.
 - **Accessoire** : un objet tenu par un personnage.
 ## Les mods
 - **Mod** : un ajout qui complète ou remplace des éléments du jeu.
@@ -341,8 +357,8 @@ Un mod ajoute ou remplace des éléments : objets, animaux, costumes, décors. I
 - Le mod est peut-être désactivé : ouvre [[mods.titre]] et coche-le.
 - Le film s'ouvre quand même, avec les éléments du jeu à la place.
 ## Je ne vois pas de sang
-- L'option [[vue.sang]] est désactivée au départ. Elle est dans l'onglet [[atelier.onglet_ambiance]].
-- Seuls certains gestes et certaines scènes en ont.
+- L'option [[vue.sang]] est désactivée au départ. Elle est dans l'onglet [[atelier.onglet_ambiance]], seulement dans les scènes où quelqu'un peut être touché par une balle.
+- Dans certaines scènes, c'est un réglage de la scène qui décide qui est touché. Si personne ne l'est, une ligne le dit sous l'option.
 ## Mon personnage saute d'une pose à l'autre
 - Dans le Scene Creator, allonge [[creat.fondu]] ou choisis une suite proposée. Voir [Scene Creator](createur).
 ## Je suis perdu dans la vue

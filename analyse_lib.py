@@ -8,6 +8,23 @@ J = jeu.PAK
 M = jeu.FILMS
 
 
+class Table(dict):
+    """Table des fichiers du jeu. L'atelier repond a plusieurs demandes a la fois : parcourir la table pendant qu'une autre y
+    inscrit les stars ou les mods la faisait echouer ("dictionary changed size during iteration" : le Scene Creator restait
+    alors sur son chargement, 2026-12-28). Tout parcours se fait donc sur une copie, prise d'un coup."""
+    def __iter__(self):
+        return iter(list(dict.keys(self)))
+
+    def keys(self):
+        return list(dict.keys(self))
+
+    def values(self):
+        return list(dict.values(self))
+
+    def items(self):
+        return list(dict.items(self))
+
+
 def pak_entries(mods_actifs=True):
     # Extension d'une lettre permise : un nom de plus de 31 caracteres est coupe dans l'archive (rph_fire_wall_horizontal_slow.m,
     # le .mfx du mur de feu de fire_leave_room_run, que le jeu trouve en coupant le nom demande de la meme facon).
@@ -18,7 +35,7 @@ def pak_entries(mods_actifs=True):
     # (FUN_0099ab70 : Data\Textures\<nom du .msh>). Sans le point la regex ne gardait que "dds.dds" (en-tete faux, ignore) :
     # facade grise unie dans la vue. Ajoute aussi hat_pilot_fut_al_v00.msh.msh et apricot.tree_128.low ; aucun autre nom ne change.
     rx = re.compile(rb"[A-Za-z0-9_\-][A-Za-z0-9_\- .&'()+,!#$%@~=]*\.[A-Za-z0-9]{1,4}\0")
-    out = {}
+    out = Table()
     # Ordre du jeu (FUN_00a96360 : "*.*pak" dans data\Pak, ordre du disque NTFS, sans tenir compte de la casse : Addon_2704_0000,
     # Addon_2704_0001, meshscene0000, meshscene0001, MISC0000, PATCH1, premium..., TEX_...) : la PREMIERE archive qui contient un
     # fichier l'emporte. Verifie au debogueur : la scene fire du bar joue 003_fire.flm d'Addon_2704_0000 (fx_blaze,

@@ -35,6 +35,7 @@ class Atelier:
     def __init__(self):
         self.vue = vue3d.Vue(m.TEXT)
         self.entries = analyse_lib.pak_entries()
+        m.retirer_costumes_sans_corps(self.entries)
         # Distribution du film, comme la creation de film avancee du jeu : roles du film (principal, seconds roles...),
         # chacun avec son acteur ou None (pantin). Chaque scene relie ses roles a ces roles (liens).
         self.film = {"titre": "Mon film", "distribution": [dict(zip(("tete", "costume"), a)) for a in m.DEFAULT_ACTORS], "scenes": []}
@@ -441,13 +442,19 @@ class Atelier:
         decors = [d for d in creer.CATALOGUE["decors"] if set_id is not None and creer.CATALOGUE["decors"][d].get("setid") and m.set_id(d) == set_id]
         options = creer.prop_options(meta, decors[0] if len(decors) == 1 else None) or ["blank.msh"]
         # Comme le jeu : « Vide » en premier choix ; il ecrit blank.msh dans le film (vu dans un .trl du jeu).
-        out, seen = ([{"nom": "Vide", "valeur": "blank.msh"}] if "blank.msh" not in options else []), set()
+        out, seen = ([{"nom": langues.t("atelier.accessoire_vide"), "valeur": "blank.msh"}] if "blank.msh" not in options else []), set()
         # Un modele peut etre cite deux fois dans la categorie (bouquet : p_rose_dozen.msh) : un seul choix.
         for o in dict.fromkeys(options):
             text = libelles.prop(o, m.TEXT)
             text = text if text not in seen else f"{text} ({o[:-4]})"
             seen.add(text)
             out.append({"nom": text, "valeur": o})
+        for valeur, cle in creer.VARIANTES_ACCESSOIRES.get(meta.lower(), []):
+            deja = next((c for c in out if c["valeur"].lower() == valeur), None)
+            if deja:
+                deja["nom"] = langues.t(cle)
+            else:
+                out.append({"nom": langues.t(cle), "valeur": valeur})
         # Nouveaux animaux des mods (phase 5) : a la place de l'animal du jeu dont ils jouent les scenes.
         for a in mods.ANIMAUX_AJOUTES:
             if a["comme"] in options:
@@ -1343,7 +1350,12 @@ class Atelier:
             count = 0
             for s in self.film["scenes"]:
                 if s.get("decor") == decor:
-                    s["eclairage"] = json.loads(json.dumps(lighting)) if lighting else None
+                    # Lampes torches (vue3d.html torchesScene) : propres a chaque scene, elles gardent leurs reglages.
+                    torches = (s.get("eclairage") or {}).get("torches")
+                    new = {k: v for k, v in json.loads(json.dumps(lighting or {})).items() if k != "torches"}
+                    if torches:
+                        new["torches"] = torches
+                    s["eclairage"] = new or None
                     count += 1
             self.vue.version += 1
             result["scenes"] = count

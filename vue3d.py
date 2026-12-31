@@ -7,9 +7,10 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import acteurs, analyse_lib, creer, effets, export_video, flm, gltf_import, journal, langues, libelles, machinima_textes, memoire_disque, meteo, mods, msh, stars
+import acteurs, analyse_lib, creer, effets, export_video, flm, gltf_import, journal, langues, libelles, machinima_textes, memoire_disque, meteo, mods, msh, phares, stars
 
 _SANS_MODELE_MOD = threading.local()
+_DECORS = None        # modeles des decors du jeu (Vue.est_decor)
 
 
 # Pantin d'un role sans acteur : le mannequin de bois du jeu (woodenman.msh, texture woody.dds, cite par MoviesSE.exe),
@@ -480,6 +481,25 @@ def role_name(roles, r):
 
 
 _TACHES = {}
+# Decors sans aucun sol a eux : le jeu pose dessous, en mode film, un carre de sable (MoviesSE.exe FUN_00a00660, LU 2026-12-30) :
+# shadaw_fp.msh etire de _fp_min a _fp_max du .inf (FUN_00a00830), texture land_sand00.dds repetee tous les 12 m (FUN_009e56f0), puis
+# carte de lumiere lf<version>_<decor>.dds (materiau 9 : DESTCOLOR / SRCCOLOR, soit sable x carte x 2 = l'eclairage peint du decor
+# dans la vue). Le jeu le fait pour tout decor qui a une carte lf ; ici seulement la rue Far West (ciel a la place du sol) : mesure
+# sur les scenes de tous les decors, les autres ont leur plancher et le sable ne depasserait qu'autour du plateau (terre et sable
+# du terrain caches a la demande de l'utilisateur, voir dirt_patch).
+SOLS_SABLE = ("set_wwstreet.msh",)
+
+
+def lot_sable(bornes, carte):
+    """Le carre de sable, sous la forme d'un lot de decor (msh.batches). Recoit l'ombre des acteurs : propre au logiciel."""
+    x0, y0, x1, y1 = bornes
+    coins = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], dtype=np.float64)
+    raw = np.zeros((4, 8), dtype=np.uint16)
+    raw[:, 3:6] = (32768, 32768, 65535)
+    return {"material": "land_sand00.dds", "alpha": False, "kind": 0x1F0, "cache": False, "raw": raw, "indices": np.array([0, 1, 2, 0, 2, 3], dtype=np.uint16),
+            "positions": np.column_stack((coins, np.zeros(4))).astype("<f4"), "uvs": (coins / 12).astype("<f4"),
+            "lightmap": carte, "uv2": np.array([(0, 0), (1, 0), (1, 1), (0, 1)], dtype="<f4"),
+            "rendu": {"melange": False, "decoupe": False, "double": False, "couleur": None, "profondeur": True, "sans_eclairage": False, "recoit_ombre": True}}
 
 
 def dirt_patch(texture, entries):
@@ -528,6 +548,7 @@ class Vue:
         self.scene = None
         self.mesh = None
         self._decors_mods = None
+        self.renommages = {}      # (animation, objet, indice >= 1000) -> noeud a lire sous un autre nom (/piste)
         self.flm = None
         self.token = 0
         # Banc de montage : l'etat d'une autre scene du film se calcule en prenant sa place un instant (state_for) ; le
@@ -633,6 +654,14 @@ class Vue:
                 elif url.path == "/sprite":
                     data = vue.sprite(name)
                     self.reply(data, "image/png") if data else self.reply(b"", status=404)
+                elif url.path == "/impact_balle.png":
+                    # Trace de balle sur le corps (image de l'utilisateur) : lue a chaque demande ; fichier absent = pas de trace.
+                    chemin = os.path.join(os.path.dirname(os.path.abspath(__file__)), "interface", "impact_balle.png")
+                    data = open(chemin, "rb").read() if os.path.isfile(chemin) else None
+                    self.reply(data, "image/png") if data else self.reply(b"", status=404)
+                elif url.path == "/fond/miniature":
+                    data = vue.backdrop_thumbnail(name)
+                    self.reply(data, "image/jpeg") if data else self.reply(b"", status=404)
                 elif url.path == "/texture":
                     data = vue.texture(name)
                     self.reply(data, "application/octet-stream") if data else self.reply(b"", status=404)
@@ -723,8 +752,10 @@ class Vue:
         return [{"debut": -1000.0, "cacher": 13, "etat": True}] if self.dome() else []
 
     def open(self, scene, mesh, flm, browser=True):
-        self.scene, self.mesh, self.flm = scene, mesh, flm
-        self.token += 1
+        # Pas pendant le calcul d'un etat (/etat, state_for) : il lirait la moitie de l'une et la moitie de l'autre scene.
+        with self.lock:
+            self.scene, self.mesh, self.flm = scene, mesh, flm
+            self.token += 1
         if browser:
             webbrowser.open(self.url())
 
@@ -791,7 +822,7 @@ class Vue:
 
     def state(self):
         s = self.scene or {}
-        return {"decor": (self.decor_mod() or {}).get("mesh") or self.mesh, "scene": s.get("scene"), "objets": s.get("objets", []), "animations_objets": self.auto_list(s), "camera": s.get("camera"), "jeton": self.token, "fond": self.backdrop(), "dome": self.dome(), "fonds": self.backdrops(), "projection": self.backdrop()[:-4] + ".msh" if self.backdrop()[:-4] + ".msh" in self.entries else None, "ambiance": self.ambience(), "lumiere_acteurs": self.actor_light(), "lumiere": self.safe_lighting(), "meteo": self.weather(), "sol": self.ground(), "filtres": self.overlays(), "filtre": self.overlay(), "etalonnage": s.get("etalonnage"), "eclairage": s.get("eclairage"), "filtre_images": self.overlay_frames(self.overlay()), "montage": s.get("montage"), **self.cast()}
+        return {"decor": (self.decor_mod() or {}).get("mesh") or self.mesh, "scene": s.get("scene"), "objets": s.get("objets", []), "animations_objets": self.auto_list(s), "camera": s.get("camera"), "jeton": self.token, "fond": self.backdrop(), "dome": self.dome(), "fonds": self.backdrops(), "fond_decor": self.default_backdrop(), "projection": self.backdrop()[:-4] + ".msh" if self.backdrop()[:-4] + ".msh" in self.entries else None, "ambiance": self.ambience(), "lumiere_acteurs": self.actor_light(), "lumiere": self.safe_lighting(), "meteo": self.weather(), "sol": self.ground(), "filtres": self.overlays(), "filtre": self.overlay(), "etalonnage": s.get("etalonnage"), "eclairage": s.get("eclairage"), "filtre_images": self.overlay_frames(self.overlay()), "montage": s.get("montage"), **self.cast()}
 
     def cast(self):
         """Acteurs a leur point de depart et trajets de la scene."""
@@ -930,6 +961,10 @@ class Vue:
                     return None
                 for start, who, held in events:
                     track.append((start, where(who), [p for p in map(where, held) if p is not None]))
+                # Objet fixe a plusieurs porteurs (diligence) dont aucun ne l'anime pendant la prise : la regle du porteur unique,
+                # plus bas, reste la bonne.
+                if k >= fixed_from and k in owners and not any(self.anime_objet(meshes[k], (timeline + dummies)[p]) for p in {p for _, _, held in track for p in held}):
+                    continue
                 if any(place is not None for _, place, _ in track):
                     owners[k] = track
             # Accessoire sans animation propre et accroche a personne pendant cette prise (flm.without_own_animation) : le
@@ -1006,7 +1041,7 @@ class Vue:
                     if step.get("animation") in ajouts and not step.get("fondu"):
                         step["fondu"] = ajouts[step["animation"]]
             out = {"acteurs": actors, "pantins": puppets, "pantins_visibles": shown, "animaux": beasts, "roles": [role_name(roles, r) for r in range(len(roles))], "chemins": paths, "departs_connus": len(starts), "animations": acteurs.scene_animations(self.flm, self.entries), "deroulement": timeline, "duree": duration, "pistes_decor": acteurs.set_tracks(set_steps, self.mesh, self.entries) + acteurs.actor_set_tracks(timeline + played + [b["pas"] for b in beasts], self.mesh, self.entries), "camera_jeu": shots, "curseurs": self.slider_view(settings), "accessoires": self.prop_masks(self.prop_rests(acteurs.prop_tracks(timeline + played + [b["pas"] for b in beasts], self.moving_props(), self.entries, owners)), set_steps, absent),
-                    "masque_decor": self.dome_mask() + [m for m in set_steps if "cacher" in m and "objet" not in m], "effets": self.effects(set_steps),
+                    "masque_decor": self.dome_mask() + [m for m in set_steps if "cacher" in m and "objet" not in m], "effets": self.effects(set_steps), "sang_possible": self.sang_possible(),
                     "defilement_fond": [m for m in set_steps if "defile" in m],
                     "filtre_camera": sorted([m for m in set_steps if "filtre" in m], key=lambda m: m["debut"]),
                     # Altitude globale de la scene (flm set_global_altitude) : ajoutee a la hauteur des acteurs et objets marques.
@@ -1092,7 +1127,7 @@ class Vue:
                         prop["cache_avant"] = round(st["debut"] + moved / (30 * (clip.get("cadence") or 1)), 3)
             # Exception propre au logiciel (PISTES_RENOMMEES) : numero propre a l'objet (indice >= 1000, sans effet sur les
             # pistes numerotees, anm.extras) qui fait servir par /piste la piste d'un autre nom pour son noeud.
-            self.renommages = {}
+            # Jamais vide ici : le banc et l'export calculent toutes les scenes du film avant de demander leurs pistes.
             for prop in out["accessoires"]:
                 choix = PISTES_RENOMMEES.get((self.decor_id(), (self.scene or {}).get("scene")), {}).get(prop["objet"])
                 if choix:
@@ -1197,6 +1232,9 @@ class Vue:
                             lit += [{"debut": start, "fin": stop, "nom": effect, "noeud": node, "point": m} for m in found]
                 if lit:
                     prop["moteurs"] = lit
+            self.cigarettes_jetees(out["accessoires"])
+            self.roues_continues(out["accessoires"])
+            self.attelage_fluide(out)
             self.prop_effects(out["accessoires"])
             # Bruitages de la prise (banc de montage, export) : evenements son des animations.
             try:
@@ -1218,6 +1256,305 @@ class Vue:
             import traceback
             traceback.print_exc()
             return {"acteurs": [], "pantins": [], "roles": [], "chemins": [], "departs_connus": 0, "animations": [], "deroulement": [], "duree": 0, "pistes_decor": [], "camera_jeu": [], "curseurs": [], "accessoires": [], "masque_decor": self.dome_mask(), "defilement_fond": [], "filtre_camera": []}
+
+    def image_au_sol(self, animation, mesh, indice=0):
+        """Cigarette jetee par une animation : (image ou elle touche le sol, image ou elle ne bouge plus, cadence), ou None. Au
+        sol : ses deux bouts (noeud, et 8 cm plus loin sur son axe z) a moins de 5 cm. Si elle remonte ensuite de plus de 10 cm,
+        2e valeur = l'image ou elle est le plus a plat entre les deux ; sinon None (sa piste est bonne jusqu'au bout)."""
+        cle = (animation, mesh.lower(), indice)
+        if not hasattr(self, "_au_sol"):
+            self._au_sol = {}
+        if cle not in self._au_sol:
+            out = None
+            try:
+                clip = acteurs.prop_frames(animation, mesh, self.entries, indice)
+                bouts = [(m[14], m[14] + 0.08 * m[10]) for m in clip["matrices"]]
+                touche = next((n for n, b in enumerate(bouts) if max(b) < 0.05), None)
+                if touche is not None:
+                    monte = next((n for n in range(touche, len(bouts)) if max(bouts[n]) > 0.1), None)
+                    plat = None if monte is None else min(range(touche, monte), key=lambda n: max(abs(b) for b in bouts[n]))
+                    out = (touche, plat, 30 * (clip.get("cadence") or 1))
+            except (KeyError, ValueError, IndexError, StopIteration, struct.error, TypeError):
+                pass
+            self._au_sol[cle] = out
+        return self._au_sol[cle]
+
+    def cigarettes_jetees(self, props, scene_du_jeu=True):
+        """Cigarette jetee par terre (exception propre au logiciel, demande de l'utilisateur le 2026-12-30). Dans les fichiers du
+        jeu, lean_wall_smoke_out la fait remonter de 41 cm une fois au sol, et le porteur ne la lache jamais : elle revient dans sa
+        bouche des qu'une animation suivante a une piste de cigarette (highnoon_standoff2 : walk_cowboy_fast). Ici elle reste au
+        sol : pas "au_sol" = instant ou la vue la fige ; scenes du jeu : ses pas d'apres sont retires et elle est "lachee" a la fin
+        du sien. Aucune scene du jeu n'en rallume une autre. Scene Creator : la suite est celle que l'utilisateur a choisie."""
+        for prop in props:
+            try:
+                if "cigarette_ca_" not in acteurs.prop_nodes(prop["mesh"], self.entries)[4]:
+                    continue
+            except (KeyError, ValueError, IndexError, struct.error, TypeError):
+                continue
+            for n, step in enumerate(prop.get("pas") or []):
+                sol = self.image_au_sol(step["animation"], prop["mesh"], prop.get("indice", 0) or 0) if step.get("animation") else None
+                if not sol:
+                    continue
+                touche, plat, rythme = sol
+                instant = lambda image: round(step["debut"] + (image / rythme * 30 - (step.get("image") or 0)) / (30 * (step.get("vitesse") or 1)), 3)
+                # Geste coupe avant la chute : la cigarette n'est pas jetee.
+                if instant(touche) > step["fin"]:
+                    continue
+                if plat is not None:
+                    step["au_sol"] = instant(plat)
+                if scene_du_jeu:
+                    del prop["pas"][n + 1:]
+                    prop["lache"] = prop["jetee"] = step["fin"]
+                    break
+
+    def piste_roues(self, animation, mesh, indice=0):
+        """Ce qu'il faut d'une piste pour ses roues (roues_continues) : matrices des morceaux, cadence, carrosserie, morceaux suivis."""
+        cle = (animation, mesh.lower(), indice)
+        if not hasattr(self, "_pistes_roues"):
+            self._pistes_roues = {}
+        if cle not in self._pistes_roues:
+            try:
+                clip = acteurs.prop_frames(animation, mesh, self.entries, indice)
+                m = np.array(clip["matrices"], dtype=float)
+                self._pistes_roues[cle] = {"m": m.reshape(len(m), -1, 4, 4).transpose(0, 1, 3, 2), "cadence": clip.get("cadence") or 1, "corps": clip.get("corps"),
+                                           "suivis": set(clip.get("suivis") or []), "relatives": bool(clip.get("relatives"))}
+            except (KeyError, ValueError, IndexError, StopIteration, struct.error, TypeError):
+                self._pistes_roues[cle] = None
+        return self._pistes_roues[cle]
+
+    def attelage_fluide(self, out):
+        """Diligence : depart et arret sans a-coup de vitesse (exception propre au logiciel, demande de l'utilisateur le 2026-12-30).
+        Dans les fichiers du jeu, l'animation de depart finit a 0,7 m/s et la suivante roule a 1,33 m/s des sa 1re image
+        (coach_pull_away a 1,8 s) ; a l'arret, 1,33 -> 0,73 (coach_pull_up a 3,2 s). Ici, tout l'attelage (diligence, cocher,
+        passagers, chevaux) lit ses animations sur une meme courbe de temps, calculee pour que la vitesse monte (ou descende) en
+        ligne droite et rejoigne la position du jeu au bout de la rampe : sabots et roues restent d'accord avec le sol, et rien ne
+        change avant ni apres. "rythme" = [[instant de la scene, instant lu dans les animations], ...] (vue3d.html auRythme)."""
+        for prop in out.get("accessoires") or []:
+            pas = [s for s in prop.get("pas") or [] if s.get("animation") and s.get("deplacement")]
+            if len(pas) < 2 or "stagecoach" not in prop["mesh"].lower():
+                continue
+            try:
+                noms = [n or "" for n in acteurs.prop_nodes(prop["mesh"], self.entries)[4]]
+            except (KeyError, ValueError, IndexError, struct.error, TypeError):
+                continue
+            pistes = [self.piste_roues(s["animation"], prop["mesh"], prop.get("indice", 0) or 0) for s in pas]
+            if "stagecoach_ca_" not in noms or any(p is None for p in pistes):
+                continue
+            caisse, instants, lieux = noms.index("stagecoach_ca_"), [], []
+            for s, p in zip(pas, pistes):
+                c, sn, n = math.cos(s["cap"]), math.sin(s["cap"]), len(p["m"])
+                for f in range(n):
+                    t = s["debut"] + f / 30 / p["cadence"]
+                    if t > s["fin"] + 1e-6 or (instants and t <= instants[-1]):
+                        continue
+                    x, y = (p["m"][f][caisse] @ np.array([-3.08, 0.02, 0.55, 1.0]))[:2] + np.array(s["deplacement"][:2]) * f / max(n - 1, 1)
+                    instants.append(t)
+                    lieux.append((s["position"][0] + c * x - sn * y, s["position"][1] + sn * x + c * y))
+            lieux = np.array(lieux)
+            course = lieux[-1] - lieux[0]
+            if len(lieux) < 10 or np.linalg.norm(course) < 1:
+                continue
+            avance = (lieux - lieux[0]) @ (course / np.linalg.norm(course))
+            grille = np.arange(instants[0], instants[-1], 1 / 120)
+            X = np.interp(grille, instants, avance)
+            vitesse = lambda t0, t1: float(np.interp(t1, grille, X) - np.interp(t0, grille, X)) / (t1 - t0)
+            rythme = []
+            for s, suivant in zip(pas, pas[1:]):
+                j = suivant["debut"]
+                if s["animation"] == suivant["animation"] or j - 0.1 < grille[0] or j + 0.15 > grille[-1]:
+                    continue
+                v0, v1 = vitesse(j - 0.1, j), vitesse(j + 0.02, j + 0.12)
+                if abs(v1 - v0) < 0.3 or min(v0, v1) < 0.1:
+                    continue
+                part, haut = v1 > v0, max(v0, v1)
+                # Cote lent : instant ou la diligence est encore (ou deja) arretee, dans l'animation de depart ou d'arret.
+                lents = [t for t in grille if (s["debut"] <= t < j if part else j < t < suivant["fin"] - 0.05) and vitesse(t, t + 0.05) < 0.03 * haut]
+                if not lents:
+                    continue
+                arret = max(lents) + 0.02 if part else min(lents)
+                # Cote rapide : bout de la rampe, la ou la distance d'une vitesse en ligne droite egale celle du jeu.
+                bout = None
+                essais = [t for t in grille if (j < t < min(j + 0.7, grille[-1] - 0.1) if part else s["debut"] + 0.1 < t < j)]
+                for t in essais if part else reversed(essais):
+                    v = vitesse(t, t + 0.08) if part else vitesse(t - 0.08, t)
+                    faite = abs(float(np.interp(t, grille, X) - np.interp(arret, grille, X)))
+                    if abs(t - arret) * v / 2 <= faite:
+                        bout = t
+                        break
+                if bout is None or bout == (essais[0] if part else essais[-1]):
+                    continue
+                ts = np.linspace(min(arret, bout), max(arret, bout), max(8, int(abs(bout - arret) * 60)))
+                xa, xb = np.interp(ts[[0, -1]], grille, X)
+                k = (ts - ts[0]) / (ts[-1] - ts[0])
+                voulu = xa + (xb - xa) * (k * k if part else 1 - (1 - k) ** 2)
+                dedans = (grille >= ts[0]) & (grille <= ts[-1])
+                g = np.concatenate([[ts[0]], grille[dedans], [ts[-1]]])
+                x = np.maximum.accumulate(np.interp(g, grille, X)) + np.arange(len(g)) * 1e-9
+                lu = np.interp(voulu, x, g)
+                lu[0], lu[-1] = ts[0], ts[-1]
+                rythme += [[round(float(a), 4), round(float(b), 4)] for a, b in zip(ts, lu)]
+            if not rythme or any(b[0] <= a[0] for a, b in zip(rythme, rythme[1:])):
+                continue
+            prop["rythme"] = rythme
+            # Le reste de l'attelage : ceux dont une animation commence aux memes instants et avance de la meme distance.
+            marques = [(s["debut"], float(np.hypot(*s["deplacement"][:2]))) for s in pas if np.hypot(*s["deplacement"][:2]) > 0.2]
+            for h in [*(out.get("acteurs") or []), *(out.get("pantins") or []), *(out.get("animaux") or [])]:
+                siens = [(s["debut"], float(np.hypot(*s["deplacement"][:2]))) for s in h.get("pas") or [] if s.get("deplacement")]
+                if marques and all(any(abs(a - t) < 0.05 and abs(d - e) < 0.05 for t, e in siens) for a, d in marques):
+                    h["rythme"] = rythme
+
+    def roues_continues(self, props):
+        """Roues des vehicules sans saut d'une animation a la suivante (exception propre au logiciel, demande de l'utilisateur le
+        2026-12-30, coach_pull_away). Chaque animation du jeu a ses angles de roue : au raccord (1,8 s : 20 degres) ou quand la meme
+        animation recommence (148 degres), la roue sautait. Ici elle repart de l'angle ou elle etait : prop["tours"] = pour chaque roue
+        [morceau, centre, axe (0 = x, 1 = y), [[instant, angle ajoute]...]], deux points au meme instant = changement de piste.
+        Diligence qui avance dans le decor : la roue tourne de la distance que parcourt son centre (les pistes s'arretaient de tourner
+        avant 1,8 s et l'arriere tournait 30 % trop vite). Decor qui defile (036) : la diligence n'avance pas, sa piste est gardee.
+        Voiture qui accelere roues immobiles (car_stunt_crash_street et _hit, 2 s avant le choc : 0 a 13 m/s, aucun tour dans le
+        fichier du jeu ; demande de l'utilisateur le 2026-12-30) : la roue tourne aussi de la distance parcourue (elancees)."""
+        def tour(d, u):
+            # Part de la rotation d autour de l'axe u du modele (braquage et cahots laisses de cote).
+            return math.atan2(d[0, 2] - d[2, 0], d[0, 0] + d[2, 2]) if u == 1 else math.atan2(d[2, 1] - d[1, 2], d[1, 1] + d[2, 2])
+
+        for prop in props:
+            pas = prop.get("pas") or []
+            try:
+                noeuds = acteurs.prop_nodes(prop["mesh"], self.entries)
+            except (KeyError, ValueError, IndexError, struct.error, TypeError):
+                continue
+            noms = [n or "" for n in noeuds[4][:len(noeuds[3])]]
+            roues = [i for i, n in enumerate(noms) if "wheel" in n and "steering" not in n]
+            if len(roues) < 2 or not pas:
+                continue
+            indice = prop.get("indice", 0) or 0
+            diligence = "stagecoach_ca_" in noms
+            piste = lambda s: self.piste_roues(s["animation"], prop["mesh"], indice) if s.get("animation") else None
+            tous = [s for s in [*pas, *(prop.get("autres") or []), *(prop.get("propres") or [])] if piste(s)]
+            if not tous:
+                continue
+            a_corps = any(piste(s)["corps"] is not None for s in tous)
+            principal = lambda t: next((s for s in reversed(pas) if s["debut"] <= t and piste(s)), None)
+
+            def image(s, t):
+                """Image (fractionnaire) de la piste a l'instant t, comme sample dans vue3d.html."""
+                c, n = piste(s), len(piste(s)["m"])
+                f = ((s.get("image") or 0) + max(0.0, t - s["debut"]) * 30 * (s.get("vitesse") or 1)) * c["cadence"]
+                return f % max(n - 1, 1) if s.get("trajet") else min(n - 1, f)
+
+            def source(i, t):
+                """Pas dont la vue prend la roue i a l'instant t (vue3d.html drawProp, portesAutres, keepParts)."""
+                choix = None
+                for s in tous if a_corps else [s for s in pas if piste(s)]:
+                    c = piste(s)
+                    if s["debut"] <= t and i in c["suivis"] and (c["relatives"] or not a_corps) and (choix is None or s["debut"] >= choix["debut"]):
+                        choix = s
+                return choix or principal(t)
+
+            def pose(s, i, f):
+                """Rotation de la roue par rapport a la caisse, image f."""
+                c = piste(s)
+                m = c["m"][int(round(f))]
+                b = noms.index("stagecoach_ca_") if diligence else c["corps"]
+                return m[i][:3, :3] if b is None else m[b][:3, :3].T @ m[i][:3, :3]
+
+            def lieu(s, i, f, centre):
+                """Centre de la roue dans le decor, et direction de son essieu, image f."""
+                c = piste(s)
+                m, k = c["m"][f], min(1.0, f / max(len(c["m"]) - 1, 1))
+                autour = lambda a: np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+                r = autour(s["cap"])
+                p = np.array(s["position"], dtype=float)
+                if s.get("deplacement"):
+                    p = p + r @ np.array(s["deplacement"][:3]) * k
+                    # Comme dans la vue : l'objet tourne avec le deplacement (voiture qui reste sur place quand l'acteur pivote).
+                    r = autour(s["cap"] + (s["deplacement"][3] if len(s["deplacement"]) > 3 else 0) * k)
+                elif s.get("suivante"):
+                    p = p + (np.array(s["suivante"], dtype=float) - p) * k
+                return p + r @ (m[i] @ np.array([*centre, 1.0]))[:3], r @ m[i][:3, 1 if diligence else 0]
+
+            def elancees(s):
+                """Images ou la voiture accelere sans qu'aucune roue tourne : impossible roues bloquees, c'est un oubli du fichier.
+                Freinage roues bloquees (skid_stop), glissade de cote et voiture en l'air : laisses tels quels. Seuils CHOISIS."""
+                c = piste(s)
+                if diligence or c["corps"] is None or s.get("trajet") or "cap" not in s:
+                    return set()
+                if "elan" not in c or c["elan"][0] != (s.get("deplacement"), s["cap"]):
+                    siennes = [i for i in roues if i in c["suivis"]]
+                    n, bloquee = len(c["m"]) - 1, []
+                    centres = {i: np.array(noeuds[3][i], dtype=float)[:3, 3] for i in siennes}
+                    for f in range(n if siennes else 0):
+                        i = siennes[-1]
+                        (p0, e0), (p1, _) = lieu(s, i, f, centres[i]), lieu(s, i, f + 1, centres[i])
+                        d = p1 - p0
+                        va, travers = abs(float(d[0] * e0[1] - d[1] * e0[0])), abs(float(d[0] * e0[0] + d[1] * e0[1]))
+                        fixe = all(abs(tour(pose(s, i, f).T @ pose(s, i, f + 1), 0)) < math.radians(0.5) for i in siennes)
+                        bloquee.append(va if fixe and va > 0.005 and travers < 0.2 * va + 0.005 and abs(p0[2] - s["position"][2] - centres[i][2]) < 0.15 else None)
+                    images, f = set(), 0
+                    while f < n and bloquee:
+                        g = f
+                        while g < n and bloquee[g] is not None:
+                            g += 1
+                        course = bloquee[f:g]
+                        if len(course) >= 6 and sum(course) > 0.5 and np.mean(course[-3:]) > 1.3 * np.mean(course[:3]):
+                            images |= set(range(f, g))
+                        f = g + 1
+                    c["elan"] = ((s.get("deplacement"), s["cap"]), images)
+                return c["elan"][1]
+
+            tours = []
+            for i in roues:
+                centre = [round(float(v), 4) for v in np.array(noeuds[3][i], dtype=float)[:3, 3]]
+                axe = 1 if diligence else 0
+                # Diligence qui roule vraiment : ses pistes font tourner la roue (plus de 30 degres) et avancer la caisse (plus d'1 m).
+                # Garee (coach_exit), le "deplacement" est celui de l'acteur, et la roue ne tourne pas.
+                avance = False
+                if diligence:
+                    roule = [s for s in pas if piste(s) and i in piste(s)["suivis"]]
+                    vire = sum(abs(tour(pose(s, i, f).T @ pose(s, i, f + 1), axe)) for s in roule for f in range(len(piste(s)["m"]) - 1))
+                    va = sum(float(np.linalg.norm((lieu(s, i, len(piste(s)["m"]) - 1, centre)[0] - lieu(s, i, 0, centre)[0])[:2])) for s in roule)
+                    # Au galop (coach_pull_away_fast) elle ferait 40 a 50 degres par image : avec ses rayons, elle paraitrait arretee ou
+                    # a reculons. Le jeu l'a ralentie expres (16 degres) : sa vitesse est gardee, sans les sauts. Limite CHOISIE.
+                    vite = max((float(np.linalg.norm((lieu(s, i, f + 1, centre)[0] - lieu(s, i, f, centre)[0])[:2])) for s in roule for f in range(len(piste(s)["m"]) - 1)), default=0)
+                    avance = vire > 0.5 and va > 1.0 and vite / max(centre[2], 0.1) < math.radians(12)
+                instants = {s["debut"] for s in tous if s["debut"] >= pas[0]["debut"]}
+                for s in tous:
+                    if s.get("trajet"):
+                        boucle = (len(piste(s)["m"]) - 1) / (30 * piste(s)["cadence"] * (s.get("vitesse") or 1))
+                        instants |= {round(s["debut"] + n * boucle, 4) for n in range(1, int((s["fin"] - s["debut"]) / max(boucle, 0.1)) + 1)}
+                points, ajout, avant = [], 0.0, None
+                instants = sorted(instants)
+                for n, t in enumerate(instants):
+                    s = source(i, t)
+                    if s is None:
+                        continue
+                    if avant is not None:
+                        points.append([t, ajout])
+                        fin = image(avant, t - 1e-4)
+                        ajout += tour(pose(s, i, image(s, t)).T @ pose(avant, i, fin), axe)
+                        ajout = (ajout + math.pi) % (2 * math.pi) - math.pi
+                    points.append([t, ajout])
+                    suite = instants[n + 1] if n + 1 < len(instants) else s["fin"]
+                    roulees = range(len(piste(s)["m"])) if avance else elancees(s)
+                    if roulees and i in piste(s)["suivis"]:
+                        f, pas_image = int(round(image(s, t))), 1 / (30 * piste(s)["cadence"] * (s.get("vitesse") or 1))
+                        dernier = min(len(piste(s)["m"]) - 1, int(math.ceil(image(s, suite - 1e-4))))
+                        while f < dernier:
+                            (p0, e0), (p1, _) = lieu(s, i, f, centre), lieu(s, i, f + 1, centre)
+                            d = p1 - p0
+                            if f in roulees:
+                                ajout += float(np.dot([-d[1], d[0], 0.0], e0)) / max(centre[2], 0.1) - tour(pose(s, i, f).T @ pose(s, i, f + 1), axe)
+                            f += 1
+                            points.append([round(s["debut"] + (f / piste(s)["cadence"] - (s.get("image") or 0)) / (30 * (s.get("vitesse") or 1)), 4), ajout])
+                        # La derniere image deborde du pas (fin entre deux images) : la valeur au moment exact du changement.
+                        if len(points) > 1 and points[-1][0] > suite:
+                            (t0, a0), (t1, a1) = points[-2:]
+                            ajout = a0 + (a1 - a0) * (suite - t0) / max(t1 - t0, 1e-6)
+                            points[-1] = [suite, ajout]
+                    avant = s
+                if max((abs(a) for _, a in points), default=0) > 0.005:
+                    tours.append([i, centre, axe, [[t, round(a, 4)] for t, a in points]])
+            if tours:
+                prop["tours"] = tours
 
     def prop_effects(self, props):
         """Tirs et fumee de cigarette des accessoires tenus, d'apres les evenements des animations de leurs pas."""
@@ -1261,7 +1598,27 @@ class Vue:
                     for kind, frame, value in effets.anim_events(step.get("animation"), self.entries):
                         if kind == "fumee" and (frame > 0 or again or (n == 0 and step["debut"] <= 0)):
                             events.append([round(step["debut"] + frame * 0.1, 3), value == 0])
+                # Cigarette jetee (cigarettes_jetees) dont l'animation n'a pas d'evenement d'arret (wes_showd_hero_stub, qui l'ecrase
+                # pourtant du pied) : elle ne fume plus une fois le geste fini.
+                if prop.get("jetee") is not None and sorted(events)[-1:] and sorted(events)[-1][1]:
+                    events.append([prop["jetee"], False])
                 prop["fumee"] = sorted(events)
+
+    def sang_possible(self):
+        """Un role de la scene peut-il etre touche par une balle, avec n'importe lequel de ses reglages ? D'apres les gestes et les
+        commandes de sang cites par la scene : la vue montre alors l'option "Sang", meme si personne n'est touche avec les reglages
+        du moment. Les figurants n'ont pas de reglage : leur sang est deja dans les effets de la prise, ou n'y sera jamais."""
+        try:
+            for s in flm.strings(msh.read(self.flm, self.entries)):
+                s = s.lower()
+                if s in ("blood_cloud", "blood_splash"):
+                    return True
+                suite = flm.Sequence(s, self.entries) if s.endswith(".seq") and s in self.entries else None
+                if any(effets.impacts(a, self.entries) for a in (suite.clips + suite.extras if suite else [s] if s.endswith(".anm") else [])):
+                    return True
+        except (KeyError, ValueError, TypeError, IndexError, struct.error, zlib.error):
+            pass
+        return False
 
     def poser_flashs(self, timeline):
         """Flash d'appareil photo (FUN_00a05bb0 : commande "flash_photo" d'un .fx d'animation -> FUN_00a04fc0) : a l'image de
@@ -1341,6 +1698,7 @@ class Vue:
             if p["place"]:
                 x, y, h, cap = p["place"]
                 p["place"] = [x, y, round(h + (msh.floor_at(floor, x, y) if floor is not None else 0.0), 3), round(math.radians(cap), 5)]
+        self.cigarettes_jetees(props, False)
         self.prop_effects(props)
         animaux = []
         for n, a in betes:
@@ -1378,7 +1736,8 @@ class Vue:
         except (KeyError, ValueError, TypeError, IndexError, struct.error):
             import traceback
             traceback.print_exc()
-        effets_scene += [{**s, "role": numeros[s["role"]]} for s in origine.get("sang") or [] if s["role"] in numeros]
+        # Commandes de sang de la scene du jeu ; celles des gestes reviennent d'elles-memes (scene_sounds).
+        effets_scene += [{"debut": s["debut"], "sang": s["sang"], "os": effets.OS_TOUCHE, "role": numeros[s["role"]]} for s in origine.get("sang") or [] if s["role"] in numeros]
         engins = {a["id"]: len(plan.get("tenus") or []) + n for n, a in betes if a["espece"] == "vehicule"}
         effets_scene += [{**e, "vehicule": engins[e["vehicule"]]} for e in origine.get("effets_engins") or [] if e["vehicule"] in engins]
         plans = []
@@ -1450,6 +1809,7 @@ class Vue:
                 if not anim or not anim.endswith(".anm"):
                     continue
                 events = [(f, v) for k, f, v in effets.anim_events(anim, self.entries) if k == "son" and v] + [(s["temps"] * 10, s) for s in des_mods.get(anim, [])]
+                events += [(f, {"impact": sorte, "os": bone, "balle": sorte == "blood_cloud" and effets.par_balle(anim, self.entries)}) for f, sorte, bone in effets.impacts(anim, self.entries)]
                 if not events:
                     continue
                 fin = step.get("fin")
@@ -1516,6 +1876,11 @@ class Vue:
                 spec = extra[n] if n < len(extra) else None
                 femme = str((spec or {}).get("costume", "")).lower().startswith("f_")
                 for t, name, step in instants(steps, total):
+                    if isinstance(name, dict) and "impact" in name:
+                        # Balle recue (effets.impacts) : sang de ce personnage, dessine si l'option de la vue est active.
+                        if kind != "animal":
+                            out.setdefault("effets", []).append({"debut": t, "sang": name["impact"], "os": name["os"], "role": out["acteurs" if kind == "acteur" else "pantins"][n]["numero"], "geste": True, **({"balle": True} if name["balle"] else {})})
+                        continue
                     if isinstance(name, dict) and "sang" in name:
                         noms_os = [b[0].lower() for b in acteurs.animal_skeleton(beasts[n]["mesh"], self.entries)] if kind == "animal" else []
                         if name["os"].lower() in noms_os:
@@ -1542,6 +1907,11 @@ class Vue:
                     elif name.startswith("META_"):
                         continue
                     ajoute(t, name, [kind, n], step.get("position"), kind + str(n))
+        # Une commande de sang de la scene et l'impact du geste qu'elle accompagne (0,1 a 0,3 s d'ecart ; 0,7 s dans zombie_kill,
+        # commande au debut de zombie_getting_shot) : une seule fois, a l'instant du geste.
+        touches = [e for e in out.get("effets", []) if e.get("geste")]
+        if touches:
+            out["effets"] = [e for e in out["effets"] if not e.get("sang") or e.get("geste") or "role" not in e or not any(g["role"] == e["role"] and -0.6 <= g["debut"] - e["debut"] <= 1.0 for g in touches)]
         for prop in out.get("accessoires", []):
             try:
                 nodes = [x.lower() for x in acteurs.prop_nodes(prop["mesh"], self.entries)[4]]
@@ -1581,6 +1951,10 @@ class Vue:
                     available.add(n)
             if f"{stem}_{choice}.dds" in self.entries:
                 swap[name] = f"{stem}_{choice}.dds"
+        # Carre de sable (SOLS_SABLE) : sa carte lf0_ suit la meme version.
+        sable = (self.mesh or "").lower()[3:-4]
+        if (self.mesh or "").lower() in SOLS_SABLE and f"lf{choice}{sable}.dds" in self.entries:
+            swap[f"lf0{sable}.dds"] = f"lf{choice}{sable}.dds"
         return {"choix": choice, "versions": sorted(available), "remplace": swap}
 
     def weather(self):
@@ -1598,6 +1972,34 @@ class Vue:
         except (KeyError, ValueError, TypeError, OSError, struct.error, zlib.error):
             return {"choix": 4, "versions": [], "remplace": {}}
 
+    def sol_sable(self, name):
+        """Morceau de sol en sable d'un decor (SOLS_SABLE), pret pour la vue, ou None."""
+        carte = f"lf0{name[3:-4]}.dds"
+        if name not in SOLS_SABLE or carte not in self.entries or "land_sand00.dds" not in self.entries:
+            return None
+        try:
+            b = lot_sable(self.bornes_lumiere(name), carte)
+        except (KeyError, ValueError, TypeError, OSError, struct.error, zlib.error):
+            return None
+        return {**msh.light_fields(b), "noeud": None, "terrain": False, "materiau": b["material"], "toile": False, "fond_defile": False, "alpha": False,
+                "positions": b["positions"].ravel().round(4).tolist(), "uvs": b["uvs"].ravel().round(4).tolist(), "indices": b["indices"].tolist(), "montre_si": 0, "cache_si": 0}
+
+    def bornes_lumiere(self, mesh):
+        """Rectangle [x0, y0, x1, y1] de la carte de lumiere d'un decor : points _fp_min / _fp_max de son .inf, sinon ses sommets."""
+        lo = hi = None
+        inf = mesh.lower()[:-4] + ".inf"
+        if inf in self.entries:
+            d = msh.read(inf, self.entries)
+            for key in (b"_fp_min\0", b"_fp_max\0"):
+                i = d.find(key)
+                if i >= 12:
+                    xy = list(struct.unpack_from("<2f", d, i - 12))
+                    lo, hi = (xy, hi) if key.startswith(b"_fp_min") else (lo, xy)
+        if lo is None or hi is None:
+            pos = np.concatenate([b["positions"] for b in msh.load(mesh, self.entries)])
+            lo, hi = (lo or pos.min(0)[:2].tolist()), (hi or pos.max(0)[:2].tolist())
+        return [round(float(v), 4) for v in (*lo, *hi)]
+
     def actor_light(self):
         """Lumiere des acteurs et des objets (MoviesSE.exe FUN_00976f50) : texture LightMap\\lf<version>_<decor sans "set">.dds
         (version = lumiere de la scene, comme lm_), projetee de dessus (FUN_009dd8d0) : u = (x - x0) / (x1 - x0), v = (y - y0) /
@@ -1610,19 +2012,8 @@ class Vue:
             name = next((n for n in (f"lf{choice}{rest}.dds", f"lf0{rest}.dds") if n in self.entries), None)
             if not name:
                 return None
-            lo = hi = None
-            if stem + ".inf" in self.entries:
-                d = msh.read(stem + ".inf", self.entries)
-                for key in (b"_fp_min\0", b"_fp_max\0"):
-                    i = d.find(key)
-                    if i >= 12:
-                        xy = list(struct.unpack_from("<2f", d, i - 12))
-                        lo, hi = (xy, hi) if key.startswith(b"_fp_min") else (lo, xy)
-            if lo is None or hi is None:
-                pos = np.concatenate([b["positions"] for b in msh.load(self.mesh, self.entries)])
-                lo, hi = (lo or pos.min(0)[:2].tolist()), (hi or pos.max(0)[:2].tolist())
             img = acteurs.dds_image(name, self.entries).convert("RGB")
-            return {"texture": name, "bornes": [round(float(v), 4) for v in (*lo, *hi)], "largeur": img.size[0], "hauteur": img.size[1],
+            return {"texture": name, "bornes": self.bornes_lumiere(self.mesh), "largeur": img.size[0], "hauteur": img.size[1],
                     "rgb": np.asarray(img, dtype=np.uint8).ravel().tolist()}
         except (KeyError, ValueError, TypeError, OSError, struct.error, zlib.error):
             return None
@@ -1642,6 +2033,10 @@ class Vue:
         chosen = (self.scene or {}).get("fond")
         if chosen and chosen.lower() + ".dds" in self.entries:
             return chosen.lower() + ".dds"
+        return self.default_backdrop()
+
+    def default_backdrop(self):
+        """Fond du decor (catalogue)."""
         for info in creer.CATALOGUE["decors"].values():
             if (info.get("mesh") or "").lower() == (self.mesh or "").lower():
                 return ((info.get("fond") or "bd_sky") + ".dds").lower()
@@ -1673,15 +2068,42 @@ class Vue:
         return out or [name]
 
     def backdrops(self):
-        """Fonds proposes : peints (bd_), projections arriere qui defilent (bd_f_ : plusieurs plans dans un .msh)."""
+        """Fonds proposes, avec leur nom du jeu (textes BD_*) et leur groupe : "fond" (peints), "aerien" (bd_pax_*_v00, vues
+        du ciel), "projection" (bd_f_ : plusieurs plans dans un .msh, qui defilent), "calque" (sans nom dans le jeu : plans
+        des vues du ciel et images seules des projections). Un fond ajoute par un mod reste avec les fonds peints."""
         if not hasattr(self, "_backdrops"):
             out = []
-            for name in sorted(k[:-4] for k in self.entries if k.startswith("bd_") and k.endswith(".dds") and k != "bd_canvas.dds"):
+            for name in sorted(k[:-4] for k in self.entries if k.startswith("bd_") and k.endswith(".dds") and k not in ("bd_canvas.dds", "bd_thumb.dds")):
                 rear = name.startswith("bd_f_") and name + ".msh" in self.entries
-                label = name[5 if rear else 3:].replace("_", " ")
-                out.append({"valeur": name, "nom": langues.t("vue.projection_nom", nom=label) if rear else label, "projection": rear})
-            self._backdrops = sorted(out, key=lambda b: (b["projection"], b["nom"]))
+                known = machinima_textes.lookup(self.texts, name.upper())
+                group = "projection" if rear else "aerien" if known and name.startswith("bd_pax_") else "fond" if known or os.path.isabs(self.entries[name + ".dds"][0]) else "calque"
+                out.append({"valeur": name, "nom": known or name[5 if name.startswith("bd_f_") else 3:].replace("_", " ").capitalize(), "projection": rear, "groupe": group})
+            order = ("fond", "aerien", "projection", "calque")
+            self._backdrops = sorted(out, key=lambda b: (order.index(b["groupe"]), b["nom"].lower()))
         return self._backdrops
+
+    def backdrop_thumbnail(self, name):
+        """Miniature JPEG 320 x 128 d'un fond, tiree de sa texture. L'image entiere est resserree en largeur (1024 x 256 ->
+        2,5 pour 1), comme les vignettes th_bd_* du jeu (128 x 64) ; une texture moins large est coupee en hauteur. Un
+        calque transparent est pose sur du gris. None si ce n'est pas un fond."""
+        if not name.startswith("bd_") or name + ".dds" not in self.entries:
+            return None
+
+        def draw():
+            im = acteurs.dds_image(name + ".dds", self.entries)
+            w, h = im.size
+            if w < 2.5 * h:
+                cut = round(w / 2.5)
+                im = im.crop((0, (h - cut) // 2, w, (h - cut) // 2 + cut))
+            im = im.resize((320, 128), Image.LANCZOS)
+            base = Image.new("RGBA", im.size, (70, 75, 86, 255))
+            out = io.BytesIO()
+            Image.alpha_composite(base, im).convert("RGB").save(out, "JPEG", quality=88)
+            return out.getvalue()
+        try:
+            return self.memoire(("miniature_fond", name), draw)
+        except (KeyError, ValueError, OSError, struct.error, zlib.error):
+            return None
 
     def slider_view(self, settings):
         """Curseurs de la scene avec les textes du jeu : nom (SLD_*) et nom de chaque cran (FLT_*), comme l'ecran du montage."""
@@ -1725,6 +2147,14 @@ class Vue:
         if not n or value is None or "sld_blue_ground" not in self.flm_names():
             return None
         return f"blue_ground_v{max(0, min(n - 1, int(float(value) * n))):02d}.dds"
+
+    def anime_objet(self, mesh, steps):
+        """Vrai si une de ces animations fait bouger un morceau de l'objet (pistes *_ca_)."""
+        try:
+            nodes = set(acteurs.prop_nodes(mesh, self.entries)[4])
+        except (KeyError, ValueError, IndexError, struct.error, TypeError):
+            return False
+        return any(st.get("animation") in self.entries and nodes & set(acteurs.anm_extras(msh.read(st["animation"], self.entries))) for st in steps)
 
     def prop_owners(self, order, settings):
         """Pour chaque accessoire (numero dans la scene), la place dans le deroulement (cast + roles libres) du role qui le porte."""
@@ -1983,6 +2413,10 @@ class Vue:
         # la voiture reste ou elle s'est garee ; un pistolet (sans ce bit) retourne a sa place propre.
         if placed is not None:
             p["noeud_place"] = placed
+            # Phares avant (phares.py) : la vue y accroche deux projecteurs.
+            feux = phares.phares(p["mesh"], self.entries)
+            if feux:
+                p["phares"] = feux
         fixed = [i for i, name in enumerate(names[:30]) if name in FIXED_PARTS]
         if fixed:
             p["morceaux_fixes"] = fixed
@@ -2026,6 +2460,10 @@ class Vue:
             indices = {}
         for prop in props:
             prop["masque"] = [m for m in set_steps if "objet" in m and m["objet"] == prop["objet"]]
+            # Variante "<modele>|sans_..." (creer.VARIANTES_ACCESSOIRES) : son morceau a choix est cache toute la scene.
+            if "|" in (chosen.get(str(prop["objet"])) or ""):
+                prop["masque"] += [{"debut": -1000.0, "cacher": bit, "etat": True, "objet": prop["objet"]}
+                                   for (mesh, _), bit in acteurs.MORCEAUX_A_CHOIX.items() if mesh == prop["mesh"].lower()]
             # Numero de l'objet (setpropindexN) : il choisit sa piste parmi celles du meme nom (2e bouteille du jongleur).
             if indices.get(prop["objet"]):
                 prop["indice"] = indices[prop["objet"]]
@@ -2039,7 +2477,7 @@ class Vue:
         out = []
         for i, meta in enumerate(info.get("accessoires", [])):
             options = creer.prop_options(meta, self.decor_id())
-            mesh = (chosen.get(str(i)) or (options[0] if options else "")).lower()
+            mesh = (chosen.get(str(i)) or (options[0] if options else "")).lower().partition("|")[0]
             # « Vide » : pas d'objet (place gardee pour la numerotation des accessoires).
             out.append("" if mesh == "blank.msh" else mesh)
         # Puis les objets fixes du .flm (diligence, renes...), toujours leur modele : numerotes apres les accessoires.
@@ -2122,12 +2560,12 @@ class Vue:
 
     def geometry(self, name):
         """Modele (parts en JSON) ; garde en memoire, et sur le disque (memoire_disque) sauf les tetes de stars (ud_,
-        modifiables dans le StarMaker) et les visages d'expression (une centaine par prise). Le decor ouvert a ses noeuds
-        en plus : la cle dit si le modele est celui du decor."""
+        modifiables dans le StarMaker) et les visages d'expression (une centaine par prise). Un decor a ses noeuds en plus
+        (portes, defilement, sol de sable), qu'il soit ouvert ou non : voir est_decor."""
         if name in self.meshes:
             return self.meshes[name]
         disque = "ud_" not in name and not re.search(r"\|\d+:[\d.]+(\+\d+:[\d.]+)*$", name)
-        cle = (name, name == (self.mesh or "").lower() or name == (self.decor_mod() or {}).get("mesh"))
+        cle = (name, self.est_decor(name) or self._decor_mod_de(name) is not None)
         if disque:
             data = memoire_disque.lire("modele", cle)
             if data is not None:
@@ -2138,6 +2576,23 @@ class Vue:
             memoire_disque.ecrire("modele", cle, data)
         return data
 
+    @staticmethod
+    def est_decor(name):
+        """Le modele est-il celui d'un decor du jeu ? D'apres son nom seul, jamais d'apres la scene ouverte : le banc de montage et
+        l'export d'un film chargent les decors de toutes ses scenes (2026-12-31 : les autres decors y perdaient leurs portes,
+        le defilement du fond, le sol de sable, et montraient les taches de terre)."""
+        global _DECORS
+        if _DECORS is None:
+            _DECORS = frozenset(d["mesh"].lower() for d in creer.CATALOGUE["decors"].values())
+        return name in _DECORS
+
+    def _decor_mod_de(self, cle):
+        """Nouveau decor d'un mod d'apres le nom de son modele (mods.decors_ajoutes), scene ouverte ou non ; sinon None."""
+        if self._decors_mods is None:
+            self._decors_mods = {d["mesh"]: d for d in mods.decors_ajoutes(self.entries)}
+        d = self._decors_mods.get(cle)
+        return d if d and creer.CATALOGUE["decors"].get(d["base"], {}).get("mesh") and mods.modele_de(cle, self.entries) else None
+
     def decor_mod(self):
         """Nouveau decor d'un mod (phase 3 du modding) de la scene ouverte : {mesh, base, place, sol...} de mods.decors_ajoutes,
         si la scene le demande (champ "decor_mod") et qu'il est pose sur le decor du jeu ouvert ; sinon None. Le jeu, lui, recoit
@@ -2145,11 +2600,8 @@ class Vue:
         cle = ((self.scene or {}).get("decor_mod") or "").lower()
         if not cle:
             return None
-        if self._decors_mods is None:
-            self._decors_mods = {d["mesh"]: d for d in mods.decors_ajoutes(self.entries)}
-        d = self._decors_mods.get(cle)
-        base = creer.CATALOGUE["decors"].get(d["base"], {}).get("mesh", "") if d else ""
-        return d if d and base.lower() == (self.mesh or "").lower() and mods.modele_de(cle, self.entries) else None
+        d = self._decor_mod_de(cle)
+        return d if d and creer.CATALOGUE["decors"][d["base"]]["mesh"].lower() == (self.mesh or "").lower() else None
 
     def sol_mesh(self):
         """Nom du sol de marche des acteurs : decor du jeu, ou decor de mod (son objet "sol", sinon sol plat ; "sol": "base" dans
@@ -2181,12 +2633,11 @@ class Vue:
         chemin = mods.modele_de(base, self.entries)
         if not chemin:
             return None
-        # Nouveau decor de mod de la scene ouverte : pose sur le decor du jeu, dont les morceaux servent de reference.
-        neuf = self.decor_mod() if suite == "" else None
-        neuf = neuf if neuf and neuf["mesh"] == base else None
-        decor = base == (self.mesh or "").lower() or neuf is not None
+        # Nouveau decor de mod : pose sur le decor du jeu, dont les morceaux servent de reference.
+        neuf = self._decor_mod_de(base) if suite == "" else None
+        decor = self.est_decor(base) or neuf is not None
         mode = "decor" if decor else "objet" if suite == "objet" else "plat"
-        reference, noeuds, jeu_nom = None, None, (self.mesh or "").lower() if neuf else base
+        reference, noeuds, jeu_nom = None, None, creer.CATALOGUE["decors"][neuf["base"]]["mesh"].lower() if neuf else base
         # Vignette d'un nouveau decor ("|apercu") ou decor ouvert : l'objet sol n'est jamais dessine.
         sans_sol = suite == "apercu" or neuf is not None
         if jeu_nom.endswith(".msh") and jeu_nom in self.entries:
@@ -2211,7 +2662,8 @@ class Vue:
             return None
         if not parts:
             return None
-        self.meshes[name] = json.dumps(parts).encode()
+        sable = self.sol_sable(name) if neuf is None else None
+        self.meshes[name] = json.dumps([sable, *parts] if sable else parts).encode()
         return self.meshes[name]
 
     def _geometry(self, name):
@@ -2254,6 +2706,10 @@ class Vue:
                     parts = acteurs.prop_parts(name.split("|")[0], self.entries)
                 elif name.endswith("|anime"):
                     parts = acteurs.prop_parts(name.split("|")[0], self.entries, skinned=True)
+                elif "|sans_" in name:
+                    # Variante d'un accessoire (creer.VARIANTES_ACCESSOIRES), pour sa vignette : le modele sans son morceau a choix.
+                    bits = {bit for (mesh, _), bit in acteurs.MORCEAUX_A_CHOIX.items() if mesh == name.split("|")[0]}
+                    parts = [p for p in acteurs.prop_parts(name.split("|")[0], self.entries) if p["cache_si"] not in bits]
                 # D'apres le premier element du nom : celui du corps (costume|tete|...) et de la coiffure
                 # (coiffure|couleur|tete|age) contiennent aussi ".hd|".
                 elif name.split("|")[0].endswith(".cos"):
@@ -2278,7 +2734,7 @@ class Vue:
                 else:
                     # "<decor>|noeuds" : le decor du jeu avec ses noeuds sans etre ouvert (export .glb : ses portes restent a part).
                     complet, name = name, name.partition("|")[0]
-                    ouvert = name == (self.mesh or "").lower() or complet.endswith("|noeuds")
+                    ouvert = self.est_decor(name)
                     # Un decor garde le numero de noeud de chaque lot : ses portes s'animent (acteurs.set_tracks).
                     if ouvert:
                         batches, index, _, _ = acteurs.set_nodes(name, self.entries)
@@ -2297,7 +2753,7 @@ class Vue:
                         node_names = acteurs.set_nodes(name, self.entries)[3]
                         masks = [(m[0], 4) if index[i] is not None and index[i] < len(node_names) and node_names[index[i]] == "door_sa_" else m for i, m in enumerate(masks)]
                     # Les lots a peau d'un decor a squelette sont dans le modele "<decor>|peau".
-                    skin = name == (self.mesh or "").lower() == complet and bool(acteurs.set_skeleton(name, self.entries))
+                    skin = ouvert and complet == name and bool(acteurs.set_skeleton(name, self.entries))
                     # Lots qui suivent le defilement du fond de la scene (MoviesSE.exe FUN_009deb10 : bit 0x20000 pour la 1re texture
                     # du modele dont le nom commence par bd_ ; decalage applique par FUN_00a71490, seulement au decor).
                     scrolled = first_backdrop(msh.read(name, self.entries)) if ouvert else None
@@ -2310,9 +2766,13 @@ class Vue:
                     land = msh.land_batches(msh.read(name, self.entries), batches) if ouvert else set()
                     digits = msh.position_digits([b["positions"] for b in batches])
                     # Lots plats superposes a la meme hauteur (msh.coplanar_ranks) : rang pour departager leur profondeur (choix de la vue).
-                    ranks = msh.coplanar_ranks(batches)
+                    # Sol en sable du mode film (SOLS_SABLE), avant tout le reste comme dans le jeu ; pas dans la reference d'un mod.
+                    sable = self.sol_sable(name) if ouvert and complet == name and not getattr(_SANS_MODELE_MOD, "actif", False) else None
+                    ranks = msh.coplanar_ranks([lot_sable(self.bornes_lumiere(name), None), *batches])[1:] if sable else msh.coplanar_ranks(batches)
                     parts = [{**msh.light_fields(b), "noeud": node, "terrain": i in land and bool(b["rendu"].get("melange")) and dirt_patch(b["material"], self.entries), "materiau": b["material"], "toile": b["material"].startswith("bd_") and not name.startswith("bd_"), "fond_defile": b["material"] == scrolled and not b["kind"] & 0x800, "alpha": b["alpha"], "positions": b["positions"].ravel().round(digits).tolist(), "uvs": b["uvs"].ravel().round(4).tolist(),
                           "indices": b["indices"].tolist(), "montre_si": mask[0], "cache_si": mask[1], **({"rang_sol": ranks[i]} if ranks[i] else {})} for i, (b, node, mask) in enumerate(zip(batches, index, masks)) if not b["cache"] and not (skin and b["kind"] & 0x10000)]
+                    if sable:
+                        parts.insert(0, sable)
                     name = complet
             except (ValueError, TypeError, IndexError, KeyError, OSError, zlib.error, struct.error):
                 parts = []
@@ -2352,13 +2812,13 @@ class Vue:
             blood = re.fullmatch(r"(blood_cloud|blood_splash) (-?\d+) (-?\d+) (\S+):(\d+)", m["effet"])
             if blood:
                 # Sang (option de la vue, absent du jeu) : role touche = role de cette (sous-)scene a ce rang de joueur.
-                kind, bone, force, scene_name, rank = blood.groups()
+                kind, _, _, scene_name, rank = blood.groups()
                 names = [self.flm] + flm.sub_scenes(self.flm, self.entries)
                 sub = names.index(scene_name) if scene_name in names else -1
                 roles = flm.role_list(self.flm, self.entries)
                 role = next((r for r, info in enumerate(roles) if info["sous_scene"] == sub and info["joueur"] == int(rank)), None)
                 if role is not None:
-                    out.append({"debut": m["debut"], "sang": kind, "os": int(bone), "force": int(force), "role": role})
+                    out.append({"debut": m["debut"], "sang": kind, "os": effets.OS_TOUCHE, "role": role})
                 continue
             fire = re.match(r"fire v3\((-?\d+),(-?\d+),(-?\d+)\)(?:.*?scale:(-?\d+))?", m["effet"])
             if fire:

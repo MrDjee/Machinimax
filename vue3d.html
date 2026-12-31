@@ -87,6 +87,21 @@
   /* Pas la regle des canvas de la vue (pose en absolu au milieu) : la roue reste a sa place dans le panneau. */
   #lpRoue { position: static; transform: none; top: auto; aspect-ratio: auto; max-height: none; width: 160px; height: 160px; cursor: crosshair; touch-action: none; flex: none; } .roueLigne { gap: 12px; }
   .apercuTeinte { display: block; width: 64px; height: 30px; border-radius: 4px; border: 1px solid #555b68; margin-bottom: 6px; } #lpHex { width: 84px; font-family: monospace; }
+  /* Choix de la toile de fond (2026-12-29) : miniatures par-dessus le panneau, la vue reste entiere et montre le fond choisi. */
+  #fondScene { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 4px 8px 4px 4px; text-align: left; }
+  #fondScene img { width: 95px; height: 38px; border-radius: 2px; flex: none; background: #15171c; } #fondScene img.sans { visibility: hidden; }
+  #fondScene span { flex: 1; min-width: 0; line-height: 1.25; }
+  #choixFonds { position: absolute; right: 0; top: 0; bottom: 0; width: 340px; box-sizing: border-box; background: #22252c; z-index: 6; display: flex; flex-direction: column; }
+  #choixFonds[hidden], html.plein #choixFonds, html.atelier:not([data-onglet=ambiance]) #choixFonds { display: none; }
+  html.atelier #choixFonds { top: 38px; }
+  #choixFonds header { padding: 10px 10px 8px; border-bottom: 1px solid #333844; } #choixFonds header > div { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #choixFonds header h2 { margin: 0; flex: 1; }
+  #grilleFonds { flex: 1; overflow-y: auto; padding: 0 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; align-content: start; }
+  #grilleFonds h3 { grid-column: 1 / -1; margin: 12px 0 0; font-size: 12px; font-weight: 600; color: #b8bfca; } #grilleFonds p { grid-column: 1 / -1; margin: 14px 0; }
+  #grilleFonds button { display: block; min-width: 0; padding: 0; background: none; border: 0; text-align: left; font-size: 12px; line-height: 1.25; color: #cfd5df; }
+  #grilleFonds button img { display: block; width: 100%; aspect-ratio: 5 / 2; box-sizing: border-box; border: 2px solid transparent; border-radius: 4px; background: #15171c; margin-bottom: 3px; }
+  #grilleFonds button:hover img { border-color: #6c7482; } #grilleFonds button.choisi img { border-color: #5b9cff; } #grilleFonds button.choisi { color: #fff; }
+  #grilleFonds button:focus-visible { outline: 2px solid #9fc5ff; outline-offset: 2px; }
   #lampes { width: 100%; box-sizing: border-box; background: #15171c; border: 1px solid #454a55; min-height: 26px; max-height: 128px; overflow: auto; margin-top: 4px; }
   .lampeLigne { display: flex; align-items: center; gap: 7px; padding: 3px 6px; cursor: pointer; white-space: nowrap; }
   .lampeLigne:hover { background: #262a33; } .lampeLigne.choisie { background: #3a4252; }
@@ -100,6 +115,9 @@
   #repFormat { height: auto; margin-top: 0; }
   #bandeauLibre span { color: #9fc5ff; font-weight: 600; }
   #libreCle { background: #5b9cff; border-color: #5b9cff; color: #fff; }
+  /* Vitesse de deplacement (2026-12-30) : en bas a gauche, au-dessus de l'aide, visible tant qu'elle n'est pas a 100 %. */
+  #vitesseVue { position: absolute; bottom: 8px; left: 10px; height: auto; margin: 0; width: auto; padding: 4px 12px; background: #000c; border: 1px solid #f0c040; border-radius: 4px; color: #ffe08a; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 5; }
+  #vitesseVue[hidden] { display: none; }
   #camjeu { display: none; }
   #aide { position: absolute; left: 10px; bottom: 8px; padding: 4px 8px; background: #000a; border-radius: 4px; pointer-events: none; }
   #charge { position: absolute; left: 10px; top: 8px; padding: 4px 8px; background: #000a; border-radius: 4px; pointer-events: none; }
@@ -192,6 +210,7 @@
   <div id="aide" data-t="vue.aide"></div>
   <div id="bandeauLibre" hidden><span data-t="vue.libre_titre"></span><button id="libreCle" data-t="vue.tl_cle_ici" data-t-title="vue.cam_cle_ici_aide"></button><button id="libreRetour" data-t="vue.libre_retour" data-t-title="vue.libre_retour_aide"></button></div>
   <div id="bandeauPlacement" hidden><span data-t="vue.placement_titre"></span><button id="placementDessus" data-t="vue.placement_dessus" data-t-title="vue.placement_dessus_aide"></button><button id="placementGrille" data-t="vue.placement_grille" data-t-title="vue.placement_grille_aide"></button><button id="placementAimant" data-t="vue.placement_aimant" data-t-title="vue.placement_aimant_aide"></button><select id="placementPas" data-t-title="vue.placement_pas_aide"><option value="0.1">10 cm</option><option value="0.25">25 cm</option><option value="0.5">50 cm</option><option value="1">1 m</option><option value="2">2 m</option></select><button id="placementReperes" data-t="vue.placement_reperes" data-t-title="vue.placement_reperes_aide"></button><button id="placementIncrustation" data-t="vue.placement_incrustation" data-t-title="vue.placement_incrustation_aide"></button><button id="placementRetour" data-t="vue.placement_retour" data-t-title="vue.placement_retour_aide"></button></div>
+  <button id="vitesseVue" hidden data-t-title="vue.vitesse_aide"></button>
   <div id="incrustation" hidden data-t-title="vue.placement_incrustation_clic"><canvas width="384" height="216"></canvas><span data-t="vue.placement_incrustation_titre"></span></div></div>
 <!-- Barre de lecture sous l'image (atelier recentre, 2026-11-11) : lecture, temps, camera du jeu, roles non attribues,
      plein cadre ; en dessous, la ligne d'etat (messages de la vue, avancement de l'export). -->
@@ -236,12 +255,13 @@
   <h2 data-t="vue.reglages_scene"></h2>
   <div id="curseurs"></div>
   <h2 data-t="vue.ambiance"></h2>
-  <div class="ligne"><label data-t="vue.fond"></label><select id="fondScene" style="height:auto"></select></div>
+  <div class="ligne"><label data-t="vue.fond"></label><button id="fondScene" data-t-title="vue.fond_choisir"><img alt=""><span></span></button></div>
   <div class="ligne" data-t-title="vue.filtre_aide"><label data-t="vue.filtre"></label><select id="filtreScene" style="height:auto"></select></div>
   <div class="ligne" data-t-title="vue.meteo_aide"><label data-t="vue.meteo"></label><select id="meteo" style="height:auto"></select></div>
   <div class="ligne" id="ligneLumiere" style="display:none"><label data-t="vue.lumiere"></label><select id="lumiere" style="height:auto"></select></div>
-  <div class="ligne" data-t-title="vue.sang_aide"><label data-t="vue.sang"></label><select id="sang" style="height:auto"><option value="0" data-t="vue.sang_off"></option><option value="0.5" data-t="vue.sang_faible"></option><option value="1" data-t="vue.sang_normal"></option><option value="2" data-t="vue.sang_fort"></option></select></div>
-  <div class="ligne"><label data-t="vue.sang_couleur"></label><select id="sangCouleur" style="height:auto"><option value="fx_blood.dds" data-t="vue.rouge"></option><option value="fx_blood_green.dds" data-t="vue.vert"></option><option value="fx_blood_black.dds" data-t="vue.noir"></option></select></div>
+  <div class="ligne" id="ligneSang" style="display:none" data-t-title="vue.sang_aide"><label data-t="vue.sang"></label><select id="sang" style="height:auto"><option value="0" data-t="vue.sang_off"></option><option value="0.5" data-t="vue.sang_faible"></option><option value="1" data-t="vue.sang_normal"></option><option value="2" data-t="vue.sang_fort"></option></select></div>
+  <div class="ligne" id="ligneSangCouleur" style="display:none"><label data-t="vue.sang_couleur"></label><select id="sangCouleur" style="height:auto"><option value="fx_blood.dds" data-t="vue.rouge"></option><option value="fx_blood_green.dds" data-t="vue.vert"></option><option value="fx_blood_black.dds" data-t="vue.noir"></option></select></div>
+  <div id="sangPersonne" style="display:none;opacity:.65;font-size:12px;margin:2px 0 6px" data-t="vue.sang_personne"></div>
   <h2 data-t="vue.eclairage" data-t-title="vue.eclairage_aide"></h2>
   <div class="sousTitre" data-t="vue.ecl_decor" data-t-title="vue.ecl_decor_aide"></div>
   <div class="ligne"><label data-t="vue.ecl_force"></label><input id="eclDecorForce" type="range" min="0" max="2" step="0.05"><span id="eclDecorForceVal" class="valEcl"></span></div>
@@ -259,7 +279,8 @@
   <div id="lampes" data-t-title="vue.lp_gizmo_aide"></div>
   <div class="ligne boutonsLampes"><button id="lampeAjout" data-t="vue.lp_ajout" data-t-title="vue.lp_ajout_aide"></button><button id="lampePlacer" data-t="vue.lp_placer" data-t-title="vue.lp_placer_aide"></button><button id="lampeDuplique" data-t="vue.lp_duplique"></button><button id="lampeRetire" data-t="vue.lp_retire"></button></div>
   <div id="blocLampe">
-   <div class="ligne"><label data-t="vue.lp_type"></label><select id="lpType"></select></div>
+   <div class="ligne" id="ligneAllumee" data-t-title="vue.lp_allumee_aide"><label><input id="lpAllumee" type="checkbox"> <span data-t="vue.lp_allumee"></span></label></div>
+   <div class="ligne" id="ligneType"><label data-t="vue.lp_type"></label><select id="lpType"></select></div>
    <div class="ligne"><label data-t="vue.ecl_force"></label><input id="lpForce" type="range" min="0" max="10" step="0.1"><span id="lpForceVal" class="valEcl"></span></div>
    <div class="ligne" data-t-title="vue.lp_couleur_libre_aide"><label><input id="lpCouleurLibre" type="checkbox"> <span data-t="vue.lp_couleur_libre"></span></label></div>
    <div class="ligne" id="ligneKelvin" data-t-title="vue.ecl_kelvin_aide"><label data-t="vue.ecl_kelvin"></label><input id="lpKelvin" type="range" min="1800" max="12000" step="100"><span id="lpKelvinVal" class="valEcl"></span></div>
@@ -275,8 +296,8 @@
    <div class="ligne"><label data-t="vue.lp_effet"></label><select id="lpEffet"></select></div>
    <div class="ligne" data-t-title="vue.lp_temps_aide"><label data-t="vue.lp_temps"></label><input id="lpDebut" type="number" min="0" step="0.1"><span data-t="vue.lp_a"></span><input id="lpFin" type="number" min="0" step="0.1"></div>
    <div class="ligne"><label data-t="vue.lp_fondu"></label><input id="lpFondu" type="number" min="0" max="10" step="0.1"></div>
-   <div class="ligne" data-t-title="vue.lp_attache_aide"><label data-t="vue.lp_attache"></label><select id="lpAttache"></select></div>
-   <div class="ligne" data-t-title="vue.lp_vise_aide"><label data-t="vue.lp_vise"></label><select id="lpVise"></select></div>
+   <div class="ligne" id="ligneAttache" data-t-title="vue.lp_attache_aide"><label data-t="vue.lp_attache"></label><select id="lpAttache"></select></div>
+   <div class="ligne" id="ligneVise" data-t-title="vue.lp_vise_aide"><label data-t="vue.lp_vise"></label><select id="lpVise"></select></div>
   </div>
   <div class="sousTitre" data-t="vue.eclp_titre" data-t-title="vue.eclp_aide"></div>
   <div class="ligne" data-t-title="vue.preset_aide"><label data-t="vue.preset"></label><select id="eclPresets" style="height:auto"></select></div>
@@ -354,6 +375,10 @@
   <button id="exportvideo" style="width:100%;margin:0 0 6px" data-t-title="vue.exportvideo_aide" data-t="atelier.exporter_scene"></button>
  </div>
 </div>
+<div id="choixFonds" hidden>
+ <header><div><h2 data-t="vue.fond_choisir"></h2><button id="fermerFonds" data-t="vue.fond_fermer"></button></div><input id="chercheFond" type="text" data-t-ph="vue.fond_cherche"></header>
+ <div id="grilleFonds"></div>
+</div>
 <script>
 "use strict";
 // Scene Creator (createur.html, 2026-12-21) : la scene ouverte est une scene creee, sans camera ni roles du jeu. Les textes
@@ -374,7 +399,18 @@ let chargementsEnCours = 0;
 // Nombre total de demandes lancees (fetch et images) : le prechargement de la lecture sait qu'une passe n'a plus rien demande.
 let demandesLancees = 0;
 { const fetch0 = window.fetch.bind(window);
-  window.fetch = (...args) => { chargementsEnCours++; demandesLancees++; return fetch0(...args).finally(() => { chargementsEnCours--; }); }; }
+  // Finie quand le contenu est lu, pas quand la reponse commence : entre les deux, un gros decor n'est pas encore la, et la mesure
+  // de l'exposition prenait une image presque noire (scene trop claire apres un chargement lent, 2026-12-28). Contenu jamais lu
+  // (simple envoi) : finie a la reponse. Ce qui suit la lecture se fait dans la foulee, avant toute image.
+  window.fetch = (...args) => {
+    chargementsEnCours++; demandesLancees++;
+    let fini = false, lu = false; const finir = () => { if (!fini) { fini = true; chargementsEnCours--; } };
+    return fetch0(...args).then(r => {
+      for (const m of ["json", "arrayBuffer", "text", "blob"]) { const lire = r[m].bind(r); r[m] = () => { lu = true; const p = lire(); p.then(finir, finir); return p; }; }
+      setTimeout(() => { if (!lu) finir(); }, 0);
+      return r;
+    }, e => { finir(); throw e; });
+  }; }
 // Images calculees par le serveur (visages, costumes, cheveux gris : textures .png) : chargees par des balises image, pas
 // par fetch ; comptees a part, pour la roue de chargement seulement (l'export garde sa propre attente).
 let imagesEnCours = 0;
@@ -519,7 +555,11 @@ const VS = `attribute vec3 p; attribute vec2 t; attribute vec3 n; attribute vec2
 void main(){ om = 0.0; gl_Position = m * vec4(p, 1.0); v = t + decale; u = l; q = (tr * vec4(n, 0.0)).xyz; pm = (tr * vec4(p, 1.0)).xyz; }`;
 const FS = `precision mediump float; uniform vec3 lumDecor, lumCle, lumDir, lumAppoint, lumAmb; uniform float lumPlafond;
 uniform vec4 lpPos[8], lpCol[8], lpDir[8], lpCone[8]; uniform float lpN;
-uniform vec3 lfBrut; uniform vec4 lpOmbre[8]; uniform mat4 lpOmbreM[12]; uniform sampler2D lpOmbreTex0, lpOmbreTex1; uniform vec4 profLampe; uniform float brillance; uniform sampler2D degrade; uniform vec3 camDir; uniform sampler2D s; uniform sampler2D lum; uniform float avecLum; uniform vec3 teinte; uniform vec3 ambiance; uniform float ombre; uniform float seuil; uniform sampler2D envi; uniform float force; uniform float masque; uniform sampler2D masqueTex; uniform float masqueAutre; uniform float melange; uniform vec3 oeil; uniform float reflMode; uniform sampler2D lfTex; uniform vec4 lfBornes; uniform float eau; uniform sampler2D bosse; uniform vec4 eauMat; uniform vec4 eauDec; uniform float lumObjet; uniform float sansEclairage; uniform vec3 regard; uniform vec3 lfCouleur; uniform float modeOmbre; uniform vec4 silhouette; uniform vec4 ombreBornes; uniform sampler2D ombreTex; uniform float ombreBas; varying float om; varying vec2 v; varying vec2 u; varying vec3 q; varying vec3 pm;
+uniform vec3 lfBrut; uniform vec4 lpOmbre[8]; uniform mat4 lpOmbreM[12]; uniform sampler2D lpOmbreTex0, lpOmbreTex1; uniform vec4 profLampe; uniform float brillance; uniform sampler2D degrade; uniform vec3 camDir; uniform sampler2D s; uniform sampler2D lum; uniform float avecLum; uniform vec3 teinte; uniform vec3 ambiance; uniform float ombre; uniform float seuil; uniform sampler2D envi; uniform float force; uniform float masque; uniform sampler2D masqueTex; uniform float masqueAutre; uniform float melange; uniform vec3 oeil; uniform float reflMode; uniform sampler2D lfTex; uniform vec4 lfBornes; uniform float eau; uniform sampler2D bosse; uniform vec4 eauMat; uniform vec4 eauDec; uniform float lumObjet; uniform float sansEclairage; uniform vec3 regard; uniform float modeOmbre; uniform vec4 silhouette; uniform vec4 ombreBornes; uniform sampler2D ombreTex; uniform float ombreDeux; uniform vec3 ombreBande; uniform vec4 ombreBornes2; uniform sampler2D ombreTex2; uniform float ombreBas; varying float om; varying vec2 v; varying vec2 u; varying vec3 q; varying vec3 pm;
+uniform float lfPoint;
+// Carte lf (lumiere peinte du decor, vue de dessus) au point dessine, comme le jeu (FUN_009dd8d0 : coordonnees = position de
+// chaque sommet) ; sans carte ou LUMIERE_CORPS = false : couleur unique lfBrut, lue sous le noeud de l'acteur.
+vec3 lfIci() { return lfPoint > 0.5 ? texture2D(lfTex, (pm.xy - lfBornes.xy) / (lfBornes.zw - lfBornes.xy)).rgb : lfBrut; }
 // Projecteurs (etape 2, logiciel, 2026-12-19) : lpPos = position et sorte (1 ponctuel, 2 spot, 3 direction), lpCol = couleur x
 // force et portee (m), lpDir = direction du faisceau, lpCone = cosinus du bord et du coeur du cone. Lumiere ajoutee a celle du
 // jeu : decroit jusqu'a zero a la portee ((1 - d / portee)^2). Surface sans normale : 0,6.
@@ -578,18 +618,28 @@ void main(){
     // Eclairage reglable (logiciel, 2026-12-19) : le jeu pose ce reflet sans lumiere ; ici il suit la lumiere de la scene,
     // rapportee a celle du jeu au meme point (rapport 1 sans reglage : image du jeu). Avant, dans une scene tres sombre, le
     // reflet restait clair : meches grises, chevelure qui flottait seule dans le noir.
-    vec3 nb = normalize(q), ve = normalize(oeil + vec3(0.0, 0.0, 1e-4));
-    vec3 ici = min(lumAmb + lumCle * max(dot(nb, lumDir), 0.0) + lumAppoint * max(dot(nb, ve), 0.0), vec3(lumPlafond)) * lfCouleur * 2.0 + (lpN > 0.5 ? lampes(q) : vec3(0.0));
-    vec3 jeu = min(vec3(0.376 + max(dot(nb, normalize(vec3(0.3763, -0.4929, 0.7845))), 0.0)) + vec3(0.439, 0.439, 0.502) * max(dot(nb, ve), 0.0), vec3(1.0)) * lfBrut * 2.0;
+    vec3 nb = normalize(q), ve = normalize(oeil + vec3(0.0, 0.0, 1e-4)), lf0 = lfIci();
+    vec3 ici = min(lumAmb + lumCle * max(dot(nb, lumDir), 0.0) + lumAppoint * max(dot(nb, ve), 0.0), vec3(lumPlafond)) * lf0 * lumDecor * 2.0 + (lpN > 0.5 ? lampes(q) : vec3(0.0));
+    vec3 jeu = min(vec3(0.376 + max(dot(nb, normalize(vec3(0.3763, -0.4929, 0.7845))), 0.0)) + vec3(0.439, 0.439, 0.502) * max(dot(nb, ve), 0.0), vec3(1.0)) * lf0 * 2.0;
     gl_FragColor = vec4(sp.rgb * clamp(ici / max(jeu, vec3(0.05)), 0.0, 4.0), sp.a * texture2D(degrade, vec2(g, 0.5)).a); return; }
   vec4 c = texture2D(s, v); if (c.a < seuil) discard;
+#ifdef IMPACTS
+  // Traces de balle (option Sang) : image projetee sur le vetement au point touche, dans la pose de repos (elle suit donc les plis
+  // du corps), d'un seul cote, jusqu'a impC.w m du centre (0 = pas de trace). Couleurs deja multipliees par l'alpha.
+  for (int i = 0; i < 6; i++) { if (impC[i].w <= 0.0) break; vec3 d = pr - impC[i].xyz; float av = dot(d, normalize(cross(impU[i], impV[i])));
+    vec2 w = vec2(dot(d, impU[i]), dot(d, impV[i])) + 0.5; vec4 t = texture2D(impTex, w);
+    if (av > 0.0 && av < impC[i].w && w.x > 0.0 && w.x < 1.0 && w.y > 0.0 && w.y < 1.0) { c.rgb = c.rgb * (1.0 - t.a) + (impVert > 1.5 ? t.rgb * 0.12 : impVert > 0.5 ? t.grb * vec3(1.0, 0.85, 1.0) : t.rgb); } }
+#endif
   // Ombre des acteurs (MoviesSE.exe, voir drawShadowReceivers) : 2 = silhouette tracee (teinte du sommet), 1 = lot du decor
   // qui la recoit, projection verticale u = (x - x0) x 59 / (60 dx), v = (y - y0) x 59 / (60 dy).
   if (modeOmbre > 1.5) { gl_FragColor = vec4(vec3(om), 1.0); return; }
   // Ombre d'un personnage en hauteur (propre au logiciel, demande de l'utilisateur 2026-11-14 ; le jeu la pose sur le sol
   // quelle que soit la hauteur) : effacee la ou la surface qui la recoit est a plus de 0,5 m sous le point le plus bas du
   // personnage (ombreBas), disparue a 1,5 m. Un saut ordinaire garde son ombre, une passerelle sous ses pieds aussi.
+  // Ombre deja couverte par celle d'un vehicule (passager, cocher) : la plus sombre des deux, au lieu de leur produit.
   if (modeOmbre > 0.5) { float sh = texture2D(ombreTex, (pm.xy - ombreBornes.xy) * ombreBornes.zw).r;
+    if (ombreBande.y > 0.0 && (pm.z - ombreBande.x > ombreBande.y || ombreBande.x - pm.z > ombreBande.z)) discard;
+    if (ombreDeux > 0.5) sh = min(1.0, sh / max(texture2D(ombreTex2, (pm.xy - ombreBornes2.xy) * ombreBornes2.zw).r, 0.05));
     gl_FragColor = vec4(vec3(mix(sh, 1.0, smoothstep(0.5, 1.5, ombreBas - pm.z))), 1.0); return; }
   // Eau (D3DTOP_BUMPENVMAP, FUN_009911b0 type 0x16) : relief lu a la position monde x 0,2, couleur de l'eau a la position x 0,02 decalee
   // par le relief tourne (matrice eauMat), alpha de la texture a ses coordonnees.
@@ -610,7 +660,7 @@ void main(){
     if (sansEclairage > 0.5) lit = vec3(1.0);
     // Carte lf en 2e etage de texture (FUN_009911b0, materiaux 3 et 5) : COLOROP = (drapeau +0x80 & 1) | 4, drapeau pose a 1
     // par FUN_00976f50 au chargement de la carte -> 5 = MODULATE2X : texture x lumiere x lf x 2 (lu, remplace 1,3 estime).
-    e = lit * lfCouleur * 2.0; }
+    e = lit * lfIci() * lumDecor * 2.0; }
   vec3 rgb = c.rgb * (e + (lpN > 0.5 ? lampes(q) * (1.0 - sansEclairage) : vec3(0.0))) * teinte; float k = 0.0;
   // Reflet : 2e passe du jeu (FUN_00a6c6e0 -> FUN_009911b0), melangee en alpha normal par-dessus le morceau.
   // reflMode 2 (type 0x11, texture de masque) : alpha = reflet x masque ; 1 (type 0x10, decor avec carte lf) : alpha = reflet,
@@ -622,8 +672,8 @@ void main(){
     if (melange > 0.5) { float A = 1.0 - (1.0 - c.a) * (1.0 - k); gl_FragColor = vec4((col * k + rgb * c.a * (1.0 - k)) / max(A, 0.0001), A); return; }
     rgb = mix(rgb, col, k); }
   gl_FragColor = vec4(rgb, melange > 0.5 ? c.a : 1.0); }`;
-const SVS = `attribute vec3 p; attribute vec2 t; attribute vec3 n; attribute vec2 l; attribute vec4 o; attribute vec4 w; uniform mat4 m; uniform mat4 tr; uniform mediump float ombre; uniform float sol; uniform vec3 ombreBoite; uniform mat4 os[64]; varying float om; varying vec2 v; varying vec2 u; varying vec3 q; varying vec3 pm;
-void main(){ vec4 a = vec4(p, 1.0); vec4 r = (os[int(o.x)] * a) * w.x + (os[int(o.y)] * a) * w.y + (os[int(o.z)] * a) * w.z + (os[int(o.w)] * a) * w.w;
+const SVS = `attribute vec3 p; attribute vec2 t; attribute vec3 n; attribute vec2 l; attribute vec4 o; attribute vec4 w; uniform mat4 m; uniform mat4 tr; uniform mediump float ombre; uniform float sol; uniform vec3 ombreBoite; uniform mat4 os[64]; varying float om; varying vec2 v; varying vec2 u; varying vec3 q; varying vec3 pm; varying vec3 pr;
+void main(){ pr = p; vec4 a = vec4(p, 1.0); vec4 r = (os[int(o.x)] * a) * w.x + (os[int(o.y)] * a) * w.y + (os[int(o.z)] * a) * w.z + (os[int(o.w)] * a) * w.w;
   vec4 d = vec4(n, 0.0); vec4 b = (os[int(o.x)] * d) * w.x + (os[int(o.y)] * d) * w.y + (os[int(o.z)] * d) * w.z + (os[int(o.w)] * d) * w.w;
   vec4 g = tr * vec4(r.xyz, 1.0); pm = g.xyz;
   // Ombre (FUN_009a0760) : chaque sommet est projete sur le plan du sol de l'acteur (+0xc4) le long de la direction
@@ -644,7 +694,9 @@ function program(vs, fs) {
   gl.linkProgram(pr);
   return pr;
 }
-const prog = program(VS, FS), line = program(LVS, LFS), skin = program(SVS, FS);
+const prog = program(VS, FS), line = program(LVS, LFS), skin = program(SVS, `#define IMPACTS
+precision mediump float; varying vec3 pr; uniform vec4 impC[6]; uniform vec3 impU[6], impV[6]; uniform float impVert; uniform sampler2D impTex;
+` + FS);
 // Sol plat du decor (triangles horizontaux entre deux hauteurs) et quad plein ecran au fond : pour drawVehicles.
 const solProg = program(`attribute vec3 p; uniform mat4 m; varying float z; void main(){ z = p.z; gl_Position = m * vec4(p, 1.0); }`,
   `precision mediump float; uniform vec2 bande; varying float z; void main(){ if (z < bande.x || z > bande.y) discard; gl_FragColor = vec4(0.0); }`);
@@ -768,6 +820,7 @@ function lireProfondeur(dem, proche, w, h) {
 function lirePipette(proche, w, h) {
   const dem = PIPETTE.demande; PIPETTE.demande = null;
   const d = lireProfondeur(dem, proche, w, h);
+  if (dem.regard) return pointRegarde(dem.regard, d);
   // Rien sous le clic : l'infini, 100 m.
   appliquerPipette(Math.max(0.3, Math.min(100, d === null ? 100 : d)));
 }
@@ -777,6 +830,12 @@ function appliquerPipette(d) {
   if (p && p.pdc && p.pdc.acteur !== undefined && p.pdc.acteur !== null) { delete p.pdc.acteur; jeuCam = false; modifierCamera(); }
   vue.mapLibre = +d.toFixed(2); majCurseursVue();
   say(trad("vue.pdc_pipette_fait", { d: nombre(d, d < 10 ? 2 : 1) }));
+}
+// Scene Creator, cible d'un regard : un clic sur un role le donne, ailleurs le point du decor clique (20 m si rien n'est dessine la).
+function viserRegard(oui) { PIPETTE.regard = !!oui; if (typeof canvas !== "undefined") canvas.style.cursor = oui ? "crosshair" : ""; if (oui) { playing = false; window.focus(); } }
+function pointRegarde(r, d) {
+  const loin = (d === null ? 20 : borner(d, 0.2, 100)) / Math.max(0.05, dot(r.d, r.f));
+  direCreateur({ machinima: "regardCible", point: r.p.map((v, i) => +(v + r.d[i] * loin).toFixed(3)) });
 }
 function armerPipette(oui) {
   PIPETTE.arme = oui; $("flouPipette").classList.toggle("actif", oui); document.documentElement.classList.toggle("pipette", oui);
@@ -967,6 +1026,9 @@ function expositionAuto() {
   const cle = etalCle();
   if (state.etalAuto && state.etalAuto.cle === cle) return;
   if (chargementsEnCours || imagesEnCours || performance.now() < (state.etalEssai || 0)) return;
+  // Pas de decor, pas de mesure.
+  const decor = models[state.decor.toLowerCase()];
+  if (!decor || !decor.ready && !decor.failed) return;
   const garde = { t: sceneTime, jeuCam, preview, playing }, avant = demandesLancees;
   let somme = 0, n = 0;
   const histo = new Float64Array(256);
@@ -1029,7 +1091,59 @@ function lumiereScene() {
   const h = (c.haut ?? LUM_JEU.haut) * Math.PI / 180;
   const dir = c.az === undefined && c.haut === undefined && !c.camera ? norm([0.3763, -0.4929, 0.7845]) : [Math.cos(h) * Math.cos(az), Math.cos(h) * Math.sin(az), Math.sin(h)];
   return { decor, cle, dir, appoint: [0.439, 0.439, 0.502].map(x => x * fa), amb: [0.376, 0.376, 0.376].map(x => x * fm), plafond: Math.max(1, fc),
-    lampes: uniformesLampes(E.lampes || []) };
+    lampes: uniformesLampes(ETAL.mesure || !state ? [] : toutesLampes()) };
+}
+// ===== Lampe torche allumee (logiciel, 2026-12-28) =====
+// Dans le jeu la lampe torche que tient un acteur (sneak_torch, police_search) n'eclaire jamais. Ici elle porte un projecteur,
+// allume par defaut : meme reglages que les projecteurs, gardes dans state.eclairage.torches[rang de l'accessoire] ; eteinte =
+// true l'eteint. Place : la vitre du modele, dans la pose de l'objet (drawProp sans dessin), a chaque image ; pas d'objet
+// dessine, pas de lumiere. Vitre (rayon 3 cm) et axe lus dans p_flashlight.msh et p_flashlight_on.msh (le cone de verre allume,
+// plus dessine, part de x = -0,306 vers -x) ; reglages de depart choisis a l'oeil.
+const TORCHES = { "p_flashlight.msh": { vitre: [-0.312, 0, 0.028], axe: [-1, 0, 0] } };
+TORCHES["p_flashlight_on.msh"] = TORCHES["p_flashlight.msh"];
+const RAYON_VITRE = 0.03;
+const TORCHE_DEPART = { type: "spot", kelvin: 4300, force: 4, portee: 14, ouverture: 32, douceur: 0.55, faisceau: 0.7, halo: 0.35, ombre: true, ombreFlou: 0.3 };
+const cleTorche = p => String(p.objet ?? 0);
+// Phares avant des vehicules (logiciel, 2026-12-28) : meme principe, deux projecteurs par vehicule (phares.py : p.phares, places et
+// axe dans le repere du modele, pose de la carrosserie), un seul jeu de reglages pour les deux. Eteints au depart (choix de
+// l'utilisateur : au realisateur de decider, selon qu'il tourne de jour ou de nuit). Reglages de depart choisis a l'oeil.
+const PHARES_DEPART = { type: "spot", kelvin: 3800, force: 3, portee: 25, ouverture: 38, douceur: 0.6, faisceau: 0.08, halo: 0.6, ombreFlou: 0.3, eteinte: true };
+const genreTorche = p => TORCHES[(p.mesh || "").toLowerCase()] ? "torche" : p.phares ? "phares" : "";
+function torchesScene() {
+  if (!state || !state.accessoires) return [];
+  const cles = genre => [...new Set(state.accessoires.filter(p => genreTorche(p) === genre).map(cleTorche))];
+  const torches = cles("torche"), phares = cles("phares").filter(c => !torches.includes(c));
+  if (!torches.length && !phares.length) return [];
+  const gardees = (state.eclairage || {}).torches || {}, depart = state.torchesDepart || (state.torchesDepart = {});
+  return [...torches.map((c, i) => {
+    const l = gardees[c] || depart[c] || (depart[c] = { ...TORCHE_DEPART });
+    l.torche = c; l.nom = trad(torches.length > 1 ? "vue.lp_torche_n" : "vue.lp_torche", { n: i + 1 });
+    return l;
+  }), ...phares.map((c, i) => {
+    const l = gardees[c] || depart[c] || (depart[c] = { ...PHARES_DEPART });
+    l.torche = c; l.phares = true; l.nom = trad(phares.length > 1 ? "vue.lp_phares_n" : "vue.lp_phares", { n: i + 1 });
+    return l;
+  })];
+}
+// Projecteurs places, puis lampes torches des acteurs.
+function toutesLampes() { return [...((state.eclairage || {}).lampes || []), ...torchesScene()]; }
+// Vitre et axe de la lampe torche dans le monde a l'instant t ; null : pas dans la scene a cet instant. Phares : milieu des deux,
+// et leurs deux places (paire).
+function poseTorche(cle, t) {
+  for (const p of state.accessoires || []) {
+    const T = TORCHES[(p.mesh || "").toLowerCase()] || p.phares;
+    if (!T || cleTorche(p) !== cle) continue;
+    const keep = sceneTime, pose = p.pose, last = p.dernier, capture = propCapture, en = p.enPiste;
+    sceneTime = t; propCapture = [];
+    let b;
+    try { drawProp(p, null); b = propCapture[0]; } finally { sceneTime = keep; propCapture = capture; p.pose = pose; p.dernier = last; p.enPiste = en; }
+    if (!b) continue;
+    const n = p.phares ? p.noeud_place || 0 : 0, os = b.os && b.os.length >= (n + 1) * 16 ? b.os.slice(n * 16, n * 16 + 16) : (b.os || identity).slice(0, 16);
+    const m = mul(b.poseFixe.matrice || placeMatrix(b.position, b.poseFixe.angle || 0), os), a = T.axe;
+    const place = v => [0, 1, 2].map(i => m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i]), paire = p.phares ? T.points.map(place) : null;
+    return { paire, p: paire ? paire[0].map((x, i) => (x + paire[1][i]) / 2) : place(T.vitre), d: norm([0, 1, 2].map(i => m[i] * a[0] + m[4 + i] * a[1] + m[8 + i] * a[2])) };
+  }
+  return null;
 }
 // ===== Projecteurs (etape 2, logiciel, 2026-12-19) =====
 // lampe = { nom, type: "point" | "spot" | "soleil", position, direction, kelvin, force, portee (m), ouverture (degres), douceur
@@ -1043,6 +1157,7 @@ function yeuxActeur(a, t) {
 }
 // Ou est la lampe a l'instant t (position, direction), attachee a un acteur ou non.
 function placeLampe(l, t) {
+  if (l.torche !== undefined) return poseTorche(l.torche, t) || { p: [0, 0, 0], d: [0, 0, -1], absente: true };
   let p = l.position || [0, 0, 2], d = norm(l.direction || [0, 0, -1]);
   const A = l.attache !== undefined && l.attache !== null ? state.acteurs[l.attache] : null, C = A && l.locale ? capActeur(A, t) : null;
   if (C) { const r = v => tournerZ(v, C.cap); p = r(l.locale).map((x, i) => x + C.p[i]); d = norm(r(l.dirLocale || [1, 0, 0])); }
@@ -1052,6 +1167,7 @@ function placeLampe(l, t) {
 }
 // Force a l'instant t : allumage (debut, fin, fondu) et effet (flamme, neon, tele, gyrophare : meme tirage partout, d'apres le nom).
 function forceLampe(l, t) {
+  if (l.eteinte) return { m: 0 };
   const d = l.debut ?? 0, f = l.fin ?? Infinity, fo = Math.max(0, l.fondu || 0);
   if (t < d || t > f) return { m: 0 };
   let m = fo > 0 ? Math.min(1, (t - d) / fo, f === Infinity ? 1 : (f - t) / fo) : 1, teinte = null, tour = 0;
@@ -1064,22 +1180,36 @@ function forceLampe(l, t) {
   return { m: Math.max(0, m), teinte, tour };
 }
 function uniformesLampes(lampes) {
-  const n = Math.min(LAMPES_MAX, lampes.length), u = { n: 0, lpPos: new Float32Array(32), lpCol: new Float32Array(32), lpDir: new Float32Array(32), lpCone: new Float32Array(32),
-    lpOmbre: new Float32Array(32), ombreM: new Float32Array(12 * 16), ombres: [], lpFx: new Float32Array(32), fx: false };
+  const n = lampes.length, u = { n: 0, lpPos: new Float32Array(32), lpCol: new Float32Array(32), lpDir: new Float32Array(32), lpCone: new Float32Array(32),
+    lpOmbre: new Float32Array(32), ombreM: new Float32Array(12 * 16), ombres: [], lpFx: new Float32Array(32), fx: false, phares: [] };
   for (let k = 0; k < 8; k++) u.lpOmbre[k * 4] = -1;
+  const voulues = [];
   for (let i = 0; i < n; i++) {
     const l = lampes[i], F = forceLampe(l, sceneTime);
     if (!F.m || !(l.force > 0)) continue;
-    let { p, d } = placeLampe(l, sceneTime);
+    const q = placeLampe(l, sceneTime);
+    if (!q.absente) voulues.push({ l, F, d: q.d, places: q.paire || [q.p] });
+  }
+  // Plus de lumieres que de places : les derniers vehicules n'ont qu'un projecteur, au milieu de leurs phares.
+  let trop = voulues.reduce((s, x) => s + x.places.length, 0) - LAMPES_MAX;
+  for (let i = voulues.length - 1; i >= 0 && trop > 0; i--) {
+    const x = voulues[i];
+    if (x.places.length > 1) { x.places = [x.places[0].map((v, j) => (v + x.places[1][j]) / 2)]; x.double = 1.7; trop--; }
+  }
+  for (const { l, F, d: axe, places, double } of voulues) for (let p of places) {
+    if (u.n >= LAMPES_MAX) break;
+    let d = axe;
     if (F.tour) d = norm(tournerZ(d, F.tour));
     // Couleur : libre (roue, l.teinte) ou temperature en kelvins.
-    const k = u.n++, col = (l.teinte || teinteKelvin(l.kelvin || 3200)).map((x, j) => x * (F.teinte ? F.teinte[j] : 1) * l.force * F.m);
+    const k = u.n++, col = (l.teinte || teinteKelvin(l.kelvin || 3200)).map((x, j) => x * (F.teinte ? F.teinte[j] : 1) * l.force * F.m * (double || 1));
     const type = l.type === "soleil" ? 3 : l.type === "point" ? 1 : 2, demi = Math.max(1, Math.min(170, l.ouverture || 50)) / 2 * Math.PI / 180;
     u.lpPos.set([...p, type], k * 4); u.lpCol.set([...col, l.portee || 10], k * 4); u.lpDir.set([...d, 0], k * 4);
     u.lpCone.set([Math.cos(demi), Math.cos(demi * (1 - Math.max(0, Math.min(0.95, l.douceur ?? 0.3)))), 0, 0], k * 4);
-    u.lpFx.set([Math.max(0, l.faisceau || 0), Math.max(0, l.halo || 0), l.reflet === "anamorphique" ? 2 : l.reflet ? 1 : 0, 0], k * 4);
+    u.lpFx.set([Math.max(0, l.faisceau || 0), Math.max(0, l.halo || 0), l.reflet === "anamorphique" ? 2 : l.reflet ? 1 : 0, l.torche !== undefined && !l.phares ? RAYON_VITRE : 0], k * 4);
+    u.phares[k] = !!l.phares;
     if (l.faisceau > 0 || l.halo > 0 || l.reflet) u.fx = true;
-    if (l.ombre && u.ombres.length < OMBRE_LAMPES_MAX) {
+    // Phares : une ombre pour les deux, ou aucune.
+    if (l.ombre && u.ombres.length < OMBRE_LAMPES_MAX - (places.length > 1 && p === places[0] ? 1 : 0) && (p === places[0] || u.lpOmbre[(k - 1) * 4] >= 0)) {
       const carte = u.ombres.length, O = matricesOmbre(l, p, d);
       O.faces.forEach((m, f) => u.ombreM.set(m, (carte * 6 + f) * 16)); O.carte = carte; u.ombres.push(O);
       u.lpOmbre.set([carte, O.decal, 1 + 2.5 * (l.ombreFlou ?? 0.3), O.biais], k * 4);
@@ -1235,14 +1365,20 @@ void main() {
       float t0 = 0.0, t1 = min(tMax, 40.0);
       if (P.w < 2.5) { vec3 oc = oeil - P.xyz; float b = dot(oc, dir), c = dot(oc, oc) - C.w * C.w, hh = b * b - c;
         if (hh <= 0.0) t1 = -1.0; else { hh = sqrt(hh); t0 = max(-b - hh, 0.0); t1 = min(-b + hh, tMax); } }
-      if (P.w > 1.5 && P.w < 2.5 && t1 > t0 && !dansCone(oeil, dir, P.xyz, D.xyz, lpCone[i].x, t0, t1)) t1 = -1.0;
+      // Lampe torche (F.w = rayon de sa vitre, 2026-12-30) : le faisceau visible part de toute la vitre (sommet du cone derriere elle)
+      // et garde sa clarte jusqu'a elle : la lumiere y est plus serree. Avant, il naissait d'un point et restait invisible sur 50 cm (0,36 = dosage choisi a l'oeil : meme faisceau qu'avant a partir de 1 m).
+      vec3 S = P.xyz; if (F.w > 0.0) { S -= D.xyz * F.w * lpCone[i].x / sqrt(max(1.0 - lpCone[i].x * lpCone[i].x, 1e-4));
+        float dv = dot(dir, D.xyz), av = dot(P.xyz - oeil, D.xyz);
+        if (abs(dv) > 1e-5) { if (dv > 0.0) t0 = max(t0, av / dv); else t1 = min(t1, av / dv); } else if (av > 0.0) t1 = -1.0; }
+      if (P.w > 1.5 && P.w < 2.5 && t1 > t0 && !dansCone(oeil, dir, S, D.xyz, lpCone[i].x, t0, t1)) t1 = -1.0;
       if (t1 > t0) {
         // Pas egaux sur la seule portion eclairable du rayon (sphere de portee, cone du spot).
         float pas = (t1 - t0) / 40.0, acc = 0.0;
         for (int k = 0; k < 40; k++) { vec3 x = oeil + dir * (t0 + (float(k) + j) * pas); vec3 L; float att = 1.0;
           if (P.w > 2.5) L = -D.xyz;
           else { vec3 dv = P.xyz - x; float d = length(dv); L = dv / max(d, 1e-4); float q = clamp(1.0 - d / C.w, 0.0, 1.0); att = q * q;
-            if (P.w > 1.5) att *= smoothstep(lpCone[i].x, lpCone[i].y, dot(-L, D.xyz)); }
+            if (F.w > 0.0) { vec3 s = x - S; float h = max(dot(s, D.xyz), 1e-3); att *= smoothstep(lpCone[i].x, lpCone[i].y, h / length(s)) * sqrt(1.0 + 0.36 / (h * h)); }
+            else if (P.w > 1.5) att *= smoothstep(lpCone[i].x, lpCone[i].y, dot(-L, D.xyz)); }
           if (att > 0.0 && lpOmbre[i].x > -0.5) att *= ombreEn(x, P, C, lpOmbre[i]);
           acc += att * 0.96 / pow(1.04 - 0.4 * dot(L, dir), 1.5) * pas; }
         // Adouci vers le haut : dans le faisceau, face a la lampe, l'image ne part pas au blanc.
@@ -1275,14 +1411,14 @@ void main(){ vec3 c = texture2D(img, v).rgb * 0.25;
   c += (texture2D(img, v + vec2(px.x, 0.0)).rgb + texture2D(img, v - vec2(px.x, 0.0)).rgb + texture2D(img, v + vec2(0.0, px.y)).rgb + texture2D(img, v - vec2(0.0, px.y)).rgb) * 0.125;
   c += (texture2D(img, v + px).rgb + texture2D(img, v - px).rgb + texture2D(img, v + vec2(px.x, -px.y)).rgb + texture2D(img, v + vec2(-px.x, px.y)).rgb) * 0.0625;
   gl_FragColor = vec4(c, 0.0); }`);
-function effetsLampesVoulus() { if (ETAL.mesure || !state) return false; return ((state.eclairage || {}).lampes || []).some(l => l.faisceau > 0 || l.halo > 0 || l.reflet); }
+function effetsLampesVoulus() { if (ETAL.mesure || !state) return false; return toutesLampes().some(l => !l.eteinte && (l.faisceau > 0 || l.halo > 0 || l.reflet)); }
 function passeEffetsLumiere(eye, target, roll, fov, proche, w, h, viewProj) {
   const L = LUM && LUM.lampes;
   if (!L || !L.fx || !ETAL.actif || !ETAL.profAttache) return;
   const V = lookAt(eye, target, roll), r = [V[0], V[4], V[8]], u = [V[1], V[5], V[9]], f = [-V[2], -V[6], -V[10]];
   // Place de chaque lampe sur l'image (x, y de -1 a 1), sa profondeur le long de la vue, et sa presence (spot tourne vers la
   // camera, lampe dans l'image ou juste au bord). Soleil : point a 300 m a l'oppose de sa direction.
-  const ecran = new Float32Array(32);
+  const ecran = new Float32Array(32), fx = Float32Array.from(L.lpFx);
   for (let k = 0; k < L.n; k++) {
     const type = L.lpPos[k * 4 + 3], D = [L.lpDir[k * 4], L.lpDir[k * 4 + 1], L.lpDir[k * 4 + 2]];
     const P = type > 2.5 ? eye.map((x, i) => x - D[i] * 300) : [L.lpPos[k * 4], L.lpPos[k * 4 + 1], L.lpPos[k * 4 + 2]];
@@ -1290,7 +1426,13 @@ function passeEffetsLumiere(eye, target, roll, fov, proche, w, h, viewProj) {
     if (hh[3] <= 1e-5 || z <= 0.05) continue;
     const x = hh[0] / hh[3], y = hh[1] / hh[3];
     let pres = Math.max(0, Math.min(1, (1.3 - Math.max(Math.abs(x), Math.abs(y))) / 0.3));
-    if (type > 1.5 && type < 2.5) { const c0 = L.lpCone[k * 4], c1 = L.lpCone[k * 4 + 1], t = Math.max(0, Math.min(1, (dot(D, norm(sub(eye, P))) - c0) / Math.max(1e-4, c1 - c0))); pres *= t * t * (3 - 2 * t); }
+    if (type > 1.5 && type < 2.5) { const c0 = L.lpCone[k * 4], c1 = L.lpCone[k * 4 + 1], t = Math.max(0, Math.min(1, (dot(D, norm(sub(eye, P))) - c0) / Math.max(1e-4, c1 - c0))); pres *= t * t * (3 - 2 * t);
+      // Phare de vehicule : sa vitre allumee se voit aussi de trois quarts, moins fort (jusqu'a 80 degres de l'axe) ; halo plus
+      // petit au loin (pleine taille a 7 m). A l'oeil.
+      if (L.phares[k]) {
+        const s = Math.max(0, Math.min(1, (dot(D, norm(sub(eye, P))) - 0.17) / 0.6)), bord = Math.max(0, Math.min(1, (1.3 - Math.max(Math.abs(x), Math.abs(y))) / 0.3));
+        pres = Math.max(pres, bord * 0.6 * s * s * (3 - 2 * s)); fx[k * 4 + 1] *= Math.max(0.2, Math.min(1.3, 7 / z));
+      } }
     ecran.set([x, y, z, pres], k * 4);
   }
   const X = imageFlou("fxDemi", Math.max(1, w >> 1), Math.max(1, h >> 1), true);
@@ -1300,7 +1442,8 @@ function passeEffetsLumiere(eye, target, roll, fov, proche, w, h, viewProj) {
   const U = n => gl.getUniformLocation(fxProg, n);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ETAL.profTex);
   gl.uniform1i(U("prof"), 0); gl.uniform1i(U("lpOmbreTex0"), 8); gl.uniform1i(U("lpOmbreTex1"), 9);
-  for (const k of ["lpPos", "lpCol", "lpDir", "lpCone", "lpOmbre", "lpFx"]) gl.uniform4fv(U(k), L[k]);
+  for (const k of ["lpPos", "lpCol", "lpDir", "lpCone", "lpOmbre"]) gl.uniform4fv(U(k), L[k]);
+  gl.uniform4fv(U("lpFx"), fx);
   gl.uniform4fv(U("lpEcran"), ecran); gl.uniformMatrix4fv(U("lpOmbreM"), false, L.ombreM); gl.uniform1f(U("lpN"), L.n);
   gl.uniform3fv(U("oeil"), eye); gl.uniform3fv(U("camF"), f); gl.uniform3fv(U("camR"), r); gl.uniform3fv(U("camU"), u);
   const tx = Math.tan(fov / 2); gl.uniform2f(U("tanV"), tx, tx / (w / h));
@@ -1361,10 +1504,11 @@ function ancrerLampe(l) {
 // Projecteur sous la souris (son etoile a moins de 14 pixels) : rang, ou -1.
 function lampeSousSouris(e) {
   let best = -1, near = 14;
-  ((state.eclairage || {}).lampes || []).forEach((l, i) => { const s = screenOf(placeLampe(l, sceneTime).p); if (s) { const d = Math.hypot(s[0] - e.clientX, s[1] - e.clientY); if (d < near) { near = d; best = i; } } });
+  toutesLampes().forEach((l, i) => { const q = placeLampe(l, sceneTime), places = q.absente ? [] : q.paire || [q.p]; for (const p of places) { const s = screenOf(p), d = s ? Math.hypot(s[0] - e.clientX, s[1] - e.clientY) : near; if (d < near) { near = d; best = i; } } });
   return best;
 }
-// Le projecteur choisi quand son gizmo est la (onglet Ambiance), sinon null : il passe avant l'objet choisi.
+// Le projecteur choisi quand son gizmo est la (onglet Ambiance), sinon null : il passe avant l'objet choisi. Pas de gizmo pour
+// une lampe torche : elle suit la main de l'acteur.
 function lampeGizmo() { return lampesVisibles() ? ((state.eclairage || {}).lampes || [])[lampeChoisie] || null : null; }
 // Cible du gizmo : { position, lampe, visee (bout du faisceau, poignee d'orientation) } ou l'objet choisi.
 function cibleGizmo() {
@@ -1373,20 +1517,26 @@ function cibleGizmo() {
   const { p, d } = placeLampe(l, sceneTime), s = Math.max(0.3, Math.hypot(...sub(p, vue.p)) * 0.14);
   return { position: p, lampe: l, dir: d, visee: l.type !== "point" && (l.vise === undefined || l.vise === null) ? p.map((x, i) => x + d[i] * s * 1.9) : null };
 }
+let torchesMontrees = "";
 function drawLampes(viewProj) {
-  const lampes = (state.eclairage || {}).lampes || [];
+  const lampes = toutesLampes(), cles = lampes.filter(l => l.torche !== undefined).map(l => l.torche).join();
+  // Lampe torche arrivee ou partie (accessoire change, autre reglage de la scene) : liste refaite.
+  if (cles !== torchesMontrees) { torchesMontrees = cles; if (majLampes) majLampes(); }
   if (!lampes.length) return;
   gl.useProgram(line);
   gl.uniformMatrix4fv(gl.getUniformLocation(line, "m"), false, viewProj);
   const ap = gl.getAttribLocation(line, "p");
   lampes.forEach((l, i) => {
-    const { p, d } = placeLampe(l, sceneTime), F = forceLampe(l, sceneTime), lines = [], s = i === lampeChoisie ? 0.22 : 0.12;
+    const { p: milieu, d, absente, paire } = placeLampe(l, sceneTime), F = forceLampe(l, sceneTime), lines = [], s = i === lampeChoisie ? 0.22 : 0.12;
+    if (absente) return;
+    for (const p of paire || [milieu]) {
     for (const ax of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) lines.push(p.map((x, j) => x - ax[j] * s), p.map((x, j) => x + ax[j] * s));
     if (l.type !== "point") {
       const dd = F.tour ? norm(tournerZ(d, F.tour)) : d, r0 = norm(Math.abs(dd[2]) > 0.95 ? cross(dd, [1, 0, 0]) : cross(dd, [0, 0, 1])), u0 = cross(r0, dd);
       const lg = l.type === "soleil" ? 1.5 : Math.min(3, (l.portee || 10) * 0.25), t = l.type === "soleil" ? 0.08 : Math.tan(Math.min(80, (l.ouverture || 50) / 2) * Math.PI / 180);
       const bout = [0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return p.map((x, j) => x + (dd[j] + (r0[j] * Math.cos(a) + u0[j] * Math.sin(a)) * t) * lg); });
       for (let k = 0; k < 4; k++) lines.push(l.type === "soleil" ? p.map((x, j) => x + (r0[j] * Math.cos(k * Math.PI / 2) + u0[j] * Math.sin(k * Math.PI / 2)) * t * lg) : p, bout[k], bout[k], bout[(k + 1) % 4]);
+    }
     }
     // Sa couleur ; eteint a cet instant : la meme, assombrie. Le projecteur choisi a une etoile plus grande et son gizmo.
     const coul = couleurLampe(l, i).map(x => F.m > 0 ? x : x * 0.4);
@@ -1426,7 +1576,7 @@ function fillEclairage() {
     c.az = Math.round(((c.camera ? az - r : az + r) + 540) % 360 - 180);
     maj(); enregistrer();
   };
-  $("eclJeu").onclick = () => { const l = (state.eclairage || {}).lampes; state.eclairage = l && l.length ? { lampes: l } : null; maj(); enregistrer(); $("eclJeu").blur(); };
+  $("eclJeu").onclick = () => { const { lampes: l, torches } = state.eclairage || {}, e = { ...(l && l.length ? { lampes: l } : {}), ...(torches ? { torches } : {}) }; state.eclairage = Object.keys(e).length ? e : null; maj(); enregistrer(); $("eclJeu").blur(); };
   maj();
   fillLampes(enregistrer);
 
@@ -1465,6 +1615,8 @@ function fillEclairage() {
       e.lampes = e.lampes.filter(l => !fixes.includes(l)); laisses = fixes.length;
     }
     if (e.lampes && !e.lampes.length) delete e.lampes;
+    // Prereglage sans lampe torche : celles de la scene gardent leurs reglages (eteintes, elles le restent).
+    if (!e.torches && (state.eclairage || {}).torches) e.torches = state.eclairage.torches;
     state.eclairage = Object.keys(e).length ? e : null; lampeChoisie = -1;
     maj(); if (majLampes) majLampes(); enregistrer();
     if (p.etalonnage && rafraichirEtalonnage) { state.etalonnage = p.etalonnage; rafraichirEtalonnage(); }
@@ -1485,20 +1637,32 @@ function fillEclairage() {
 }
 function fillLampes(enregistrer) {
   const liste = () => { const E = state.eclairage || (state.eclairage = {}); return E.lampes || (E.lampes = []); };
-  const choisie = () => ((state.eclairage || {}).lampes || [])[lampeChoisie];
+  const choisie = () => toutesLampes()[lampeChoisie];
+  // Cartes d'ombre deja prises par ce qui passe avant la lampe l : projecteurs places, puis lampes torches, puis phares (2 par vehicule).
+  const rangOmbre = l => l.phares ? 2 : l.torche !== undefined ? 1 : 0;
+  const ombresPrises = l => toutesLampes().filter(x => x !== l && x.ombre && !x.eteinte && rangOmbre(x) <= rangOmbre(l)).reduce((s, x) => s + (x.phares ? 2 : 1), 0);
+  // Lampe torche : ses reglages de depart entrent dans l'eclairage de la scene au premier changement.
+  const envoyer = enregistrer;
+  enregistrer = () => {
+    const l = choisie();
+    if (l && l.torche !== undefined) { const E = state.eclairage || (state.eclairage = {}), { nom, ...garde } = l; (E.torches || (E.torches = {}))[l.torche] = garde; }
+    return envoyer();
+  };
   const roles = (sel, vide) => { sel.innerHTML = ""; sel.appendChild(new Option(trad(vide), "")); state.acteurs.forEach((a, i) => sel.appendChild(new Option(trad("commun.role_n", { n: i + 1 }), i))); };
   const texte = (id, v) => { const s = $(id + "Val"); if (s) s.textContent = id === "lpKelvin" ? Math.round(v) + " K" : id === "lpPortee" ? nombre(v, 1) + " m" : id === "lpOuverture" ? Math.round(v) + "°" : ["lpDouceur", "lpOmbreFlou", "lpFaisceau", "lpHalo"].includes(id) ? Math.round(v * 100) + " %" : "× " + nombre(v, 1); };
   const maj = () => {
-    const ls = (state.eclairage || {}).lampes || [], sel = $("lampes"); sel.innerHTML = "";
+    const ls = toutesLampes(), sel = $("lampes"); sel.innerHTML = "";
     if (!ls[lampeChoisie]) lampeChoisie = ls.length ? Math.min(Math.max(lampeChoisie, 0), ls.length - 1) : -1;
     ls.forEach((l, i) => { if (l.couleur === undefined) l.couleur = couleurLibre(ls.filter(x => x.couleur !== undefined));
       const ligne = document.createElement("div"), pastille = document.createElement("span"), nom = document.createElement("span");
       ligne.className = "lampeLigne" + (i === lampeChoisie ? " choisie" : ""); pastille.className = "pastille"; pastille.style.background = cssCouleur(couleurLampe(l, i));
-      nom.textContent = l.nom + " · " + trad("vue.lp_" + (l.type || "spot")) + (l.effet ? " · " + trad("vue.lp_effet_" + l.effet) : "");
+      nom.textContent = l.nom + " · " + trad(l.eteinte ? "vue.lp_eteinte" : "vue.lp_" + (l.type || "spot")) + (l.effet ? " · " + trad("vue.lp_effet_" + l.effet) : "");
       ligne.append(pastille, nom); ligne.onclick = () => { lampeChoisie = i; maj(); }; sel.appendChild(ligne); });
-    const l = choisie(); $("blocLampe").hidden = !l;
-    $("lampePlacer").disabled = $("lampeDuplique").disabled = $("lampeRetire").disabled = !l; $("lampeAjout").disabled = ls.length >= LAMPES_MAX;
+    const l = choisie(), torche = !!l && l.torche !== undefined; $("blocLampe").hidden = !l;
+    $("lampePlacer").disabled = $("lampeDuplique").disabled = $("lampeRetire").disabled = !l || torche; $("lampeAjout").disabled = ls.length >= LAMPES_MAX;
     if (!l) return;
+    // Lampe torche : tenue par l'acteur (ni type, ni attache, ni visee), avec son interrupteur.
+    $("ligneAllumee").hidden = !torche; $("ligneAllumee").title = trad(l.phares ? "vue.lp_phares_aide" : "vue.lp_allumee_aide"); $("ligneType").hidden = $("ligneAttache").hidden = $("ligneVise").hidden = torche; $("lpAllumee").checked = !l.eteinte;
     $("lpType").innerHTML = ""; for (const t of ["point", "spot", "soleil"]) $("lpType").appendChild(new Option(trad("vue.lp_" + t), t)); $("lpType").value = l.type || "spot";
     $("lpEffet").innerHTML = ""; for (const e of ["", "flamme", "neon", "tele", "gyrophare"]) $("lpEffet").appendChild(new Option(trad(e ? "vue.lp_effet_" + e : "vue.lp_effet_aucun"), e)); $("lpEffet").value = l.effet || "";
     for (const [id, k, def] of [["lpForce", "force", 2], ["lpKelvin", "kelvin", 3200], ["lpPortee", "portee", 10], ["lpOuverture", "ouverture", 50], ["lpDouceur", "douceur", 0.3], ["lpOmbreFlou", "ombreFlou", 0.3], ["lpFaisceau", "faisceau", 0], ["lpHalo", "halo", 0]]) { $(id).value = l[k] ?? def; texte(id, l[k] ?? def); }
@@ -1517,16 +1681,21 @@ function fillLampes(enregistrer) {
   const ici = () => { const f = forward(); return { position: vue.p.map(v => +v.toFixed(3)), direction: f.map(v => +v.toFixed(4)) }; };
   const ancrer = ancrerLampe;
   $("lampeAjout").onclick = () => {
-    const ls = liste(); if (ls.length >= LAMPES_MAX) return;
+    const ls = liste(); if (toutesLampes().length >= LAMPES_MAX) return;
     let n = ls.length + 1; while (ls.some(l => l.nom === trad("vue.lp_nom", { n }))) n++;
     ls.push({ nom: trad("vue.lp_nom", { n }), type: "spot", ...ici(), kelvin: 3200, force: 2, portee: 10, ouverture: 50, douceur: 0.3, couleur: couleurLibre(ls) });
     lampeChoisie = ls.length - 1; garder(); say(trad("vue.lp_ajoutee"));
   };
-  $("lampePlacer").onclick = () => { const l = choisie(); if (!l) return; Object.assign(l, ici()); ancrer(l); garder(); say(trad("vue.lp_placee", { nom: l.nom })); };
+  $("lpAllumee").onchange = e => { const l = choisie(); if (!l) return; 
+    // Phares allumes pour la premiere fois : avec leurs ombres, s'il reste de la place (OMBRE_LAMPES_MAX).
+    if (e.target.checked && l.phares && !((state.eclairage || {}).torches || {})[l.torche] && !ombresPrises(l)) l.ombre = true;
+    if (e.target.checked) delete l.eteinte; else l.eteinte = true;
+    garder(); e.target.blur(); };
+  $("lampePlacer").onclick = () => { const l = choisie(); if (!l || l.torche !== undefined) return; Object.assign(l, ici()); ancrer(l); garder(); say(trad("vue.lp_placee", { nom: l.nom })); };
   $("lampeDuplique").onclick = () => {
-    const ls = liste(), l = choisie(); if (!l || ls.length >= LAMPES_MAX) return;
+    const ls = liste(), l = choisie(); if (!l || l.torche !== undefined || toutesLampes().length >= LAMPES_MAX) return;
     const c = JSON.parse(JSON.stringify(l)); let n = ls.length + 1;
-    if (c.ombre && ls.filter(x => x.ombre).length >= OMBRE_LAMPES_MAX) delete c.ombre;
+    if (c.ombre && ombresPrises({}) >= OMBRE_LAMPES_MAX) delete c.ombre;
     c.couleur = couleurLibre(ls); while (ls.some(x => x.nom === trad("vue.lp_nom", { n }))) n++; c.nom = trad("vue.lp_nom", { n });
     ls.push(c); lampeChoisie = ls.length - 1; garder();
   };
@@ -1557,7 +1726,7 @@ function fillLampes(enregistrer) {
   };
   $("lpOmbre").onchange = e => {
     const l = choisie(); if (!l) return;
-    if (e.target.checked && liste().filter(x => x.ombre && x !== l).length >= OMBRE_LAMPES_MAX) { e.target.checked = false; say(trad("vue.lp_ombre_max", { n: OMBRE_LAMPES_MAX })); return; }
+    if (e.target.checked && ombresPrises(l) > OMBRE_LAMPES_MAX - (l.phares ? 2 : 1)) { e.target.checked = false; say(trad("vue.lp_ombre_max", { n: OMBRE_LAMPES_MAX })); return; }
     if (e.target.checked) l.ombre = true; else delete l.ombre;
     garder(); e.target.blur();
   };
@@ -1696,6 +1865,7 @@ function ombresTraiter() {
   attente.forEach((boite, k) => ombreActeur(boite, (k % OMBRE_GRILLE) * OMBRE_TRACE, Math.floor(k / OMBRE_GRILLE) * OMBRE_TRACE, larg));
 }
 function ombreActeur(boite, cx, cy, larg) {
+  if (boite.vehicule) return ombreVehicule(boite, cx, cy, larg);
   // Pixel (i, j) de la case : ombreLu[((cy + j) x larg + cx + i) x 4].
   const N = OMBRE_TRACE, cell = 2 * boite[2] / N, x0b = boite[0] - boite[2], y0b = boite[1] - boite[2];
   const lu = ombreLu, pasLigne = larg * 4, base = (cy * larg + cx) * 4;
@@ -1739,19 +1909,138 @@ function ombreActeur(boite, cx, cy, larg) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 32, 32, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, t);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   // Matrice de texture du jeu : u = (x - x0) x 59 / (dx x 60), v de meme en y.
-  ombresImage.push({ tex: ombreTextures[n], bornes: [minx, miny, 59 / ((maxx - minx) * 60), 59 / ((maxy - miny) * 60)], bas: boite.bas === undefined ? -1000 : boite.bas });
+  ombresImage.push({ tex: ombreTextures[n], bornes: [minx, miny, 59 / ((maxx - minx) * 60), 59 / ((maxy - miny) * 60)], bas: boite.bas === undefined ? -1000 : boite.bas, sol: boite.sol, echelle: boite.echelle });
+}
+// Ombre d'un vehicule (propre au logiciel, demande de l'utilisateur le 2026-12-30 : le jeu ne dessine que celles des acteurs et des
+// animaux, on voyait l'ombre des passagers sous la diligence mais pas la sienne). Meme projection et memes teintes que le jeu pour un
+// acteur, mais toute la case de 240 x 240 est gardee (32 x 32 effacerait les rayons des roues) ; bord adouci sur ~8 cm (CHOISI).
+// Teinte : 100 au sol comme un acteur, mais 140 au plus en hauteur au lieu de 200 (CHOISI) : la caisse, a un metre du sol, ne faisait
+// qu'une ombre a peine visible.
+function ombreVehicule(boite, cx, cy, larg) {
+  const N = OMBRE_TRACE, cell = 2 * boite[2] / N, R = Math.max(1, Math.round(0.08 / cell)), L = 2 * R + 1;
+  let a = new Uint8Array(N * N), b = new Uint8Array(N * N), vide = true;
+  for (let j = 0; j < N; j++) for (let i = 0, q = ((cy + j) * larg + cx) * 4; i < N; i++, q += 4) {
+    const v = ombreLu[q]; if (v === 255) a[j * N + i] = 255; else { a[j * N + i] = 100 + (v - 100) * 0.4; vide = false; } }
+  if (vide) return;
+  // Moyenne glissante sur L pixels, en largeur puis en hauteur, deux fois ; hors de la case : blanc.
+  for (let k = 0; k < 4; k++) {
+    const pas = k & 1 ? N : 1, rang = k & 1 ? 1 : N;
+    for (let j = 0; j < N; j++) {
+      let s = 255 * R; const o = j * rang;
+      for (let i = 0; i < R; i++) s += a[o + i * pas];
+      for (let i = 0; i < N; i++) { s += i + R < N ? a[o + (i + R) * pas] : 255; b[o + i * pas] = s / L + 0.5; s -= i - R >= 0 ? a[o + (i - R) * pas] : 255; }
+    }
+    [a, b] = [b, a];
+  }
+  for (let i = 0; i < N; i++) a[i] = a[(N - 1) * N + i] = a[i * N] = a[i * N + N - 1] = 255;
+  const n = ombresImage.length;
+  if (!ombreTextures[n]) {
+    ombreTextures[n] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ombreTextures[n]);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, ombreTextures[n]);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, N, N, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, a);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  ombresImage.push({ tex: ombreTextures[n], bornes: [boite[0] - boite[2], boite[1] - boite[2], 0.5 / boite[2], 0.5 / boite[2]], bas: -1000, vehicule: true, sol: boite.sol });
+}
+// Vehicules poses a la main sur le decor (objets fixes) : meme ombre que ceux d'une scene.
+const VEHICULE_POSE = /^p_(car_(19|20)\d\d_|van_|stagecoach|heli_)(?!.*_min)/i;
+function ombresVehicules(viewProj) {
+  if (SILHOUETTE || PASSE_LAMPE || !state.decor) return;
+  const deco = models[state.decor.toLowerCase()];
+  if (!deco || !deco.ready) return;
+  const tous = [];
+  for (const p of state.accessoires || []) if (estVehicule(p)) {
+    const garde = propCapture, pose = p.pose, last = p.dernier; propCapture = [];
+    try { drawProp(p, null); if (propCapture.length) tous.push([p, propCapture[propCapture.length - 1]]); } finally { propCapture = garde; p.pose = pose; p.dernier = last; }
+  }
+  for (const o of state.objets) if (VEHICULE_POSE.test(o.mesh)) {
+    const matrice = placeMatrix(o.position, o.angle || 0);
+    tous.push([o, { modeles: [o.mesh.toLowerCase() + "|objet"], poseFixe: { position: o.position, angle: o.angle || 0, matrice }, os: identite64, position: o.position }]);
+  }
+  for (const [p, a] of tous) {
+    const mo = model(a.modeles[0]), f = a.poseFixe;
+    if (!mo.ready || !mo.osBoites || !f || !a.os) continue;
+    const place = f.matrice || placeMatrix(f.position || a.position, f.angle || 0), sol = place[14];
+    // Emprise de l'ombre : coins des boites des morceaux, projetes sur le sol comme dans le shader (SVS).
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const n in mo.osBoites) {
+      const q = mo.osBoites[n], M = a.os.length >= (+n + 1) * 16 ? mul(place, a.os.slice(n * 16, n * 16 + 16)) : place;
+      for (let c = 0; c < 8; c++) {
+        const x = q[c & 1 ? 3 : 0], y = q[c & 2 ? 4 : 1], z = q[c & 4 ? 5 : 2], h = M[2] * x + M[6] * y + M[10] * z + M[14] - sol;
+        const X = M[0] * x + M[4] * y + M[8] * z + M[12] - 0.399703 * h, Y = M[1] * x + M[5] * y + M[9] * z + M[13] + 0.492809 * h;
+        x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
+      }
+    }
+    // Case agrandie par demi-metre et calee sur ses pixels : l'ombre ne fremit pas quand le vehicule avance.
+    const B = p.ombreCase = Math.max(p.ombreCase || 0, Math.ceil(Math.max(x1 - x0, y1 - y0) + 0.6) / 2), cell = 2 * B / OMBRE_TRACE;
+    if (!(B < 15)) continue;
+    const boite = [Math.round((x0 + x1) / 2 / cell) * cell, Math.round((y0 + y1) / 2 / cell) * cell, B];
+    boite.vehicule = true; boite.sol = sol;
+    drawActor({ ...a, ombreSeule: boite }, viewProj);
+  }
+}
+// Sol qui recoit une ombre en plus des lots marques du jeu (type & 0x80) ; propre au logiciel, demande de l'utilisateur le 2026-12-30 :
+// dans les rues, le jeu ne marque que le trottoir et le caniveau, un acteur ou une voiture sur la chaussee n'avait pas d'ombre.
+// Sol du decor (part.solOmbre) a moins de 40 cm de la hauteur des pieds ou des roues (CHOISI ; moins pour une voiture miniature), 5 cm
+// pour un lot en melange (feuillage, dont l'ombre serait decalee). Plus bas que les pieds d'un acteur : la regle ombreBas l'efface
+// de 0,5 a 1,5 m. Une seule fois par pixel (stencil) : les marquages poses sur la route ne sont pas assombris deux fois.
+let OMBRE_CHAUSSEE = true;
+function ombreSurSol(mo, viewProj, o) {
+  const U = n => gl.getUniformLocation(prog, n), ap = gl.getAttribLocation(prog, "p"), anime = setPose(), mask = maskAt(state.masque_decor, sceneTime);
+  const sol = o.sol, H = 0.4 * (o.echelle || 1), B = o.bas > -900 ? 1.5 : H, [x0, y0] = o.bornes, x1 = x0 + 1 / o.bornes[2], y1 = y0 + 1 / o.bornes[3];
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(U("m"), false, viewProj); gl.uniformMatrix4fv(U("tr"), false, unit);
+  gl.uniform1f(U("modeOmbre"), 1); gl.uniform1f(U("seuil"), -1);
+  gl.enableVertexAttribArray(ap);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+  for (const part of mo.parts) {
+    if (!part.solOmbre || part.recoitOmbre || part.toile || part.eau || (part.terrain && !montrerTerrain) || (anime && anime[part.noeud]) || !shown(part, mask)) continue;
+    const h = part.melange ? Math.min(H, 0.05) : H, b = part.melange ? h : B, q = part.box;
+    if (q && (q[0][2] > sol + h || q[1][2] < sol - b || q[0][0] > x1 || q[1][0] < x0 || q[0][1] > y1 || q[1][1] < y0)) continue;
+    gl.uniform3f(U("ombreBande"), sol, h, b);
+    // Meme decalage de profondeur que le dessin du lot (drawModel) : l'ombre ne passe pas par-dessus les chaussures.
+    if (part.rangSol) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-0.1 * part.rangSol, -4 * part.rangSol); }
+    else if (part.melange) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); }
+    else gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindBuffer(gl.ARRAY_BUFFER, part.vb); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0);
+    // Tampon cree au premier besoin.
+    if (!part.solOmbreIb) { part.solOmbreIb = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.solOmbreIb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(part.solOmbre), gl.STATIC_DRAW); }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.solOmbreIb);
+    gl.drawElements(gl.TRIANGLES, part.solOmbre.length, gl.UNSIGNED_SHORT, 0);
+  }
+  gl.disable(gl.POLYGON_OFFSET_FILL); gl.uniform3f(U("ombreBande"), 0, 0, 0);
 }
 function drawShadowReceivers(viewProj) {
   if (!state.decor || !ombresImage.length) return;
   const mo = model(state.decor.toLowerCase());
-  if (!mo.parts || !mo.parts.some(p => p.recoitOmbre)) return;
+  const marques = mo.parts && mo.parts.some(p => p.recoitOmbre);
+  if (!mo.parts) return;
+  const chaussee = o => o.vehicule || OMBRE_CHAUSSEE && o.sol !== undefined;
+  gl.clear(gl.STENCIL_BUFFER_BIT);
+  let rang = 0;
   for (const o of ombresImage) {
+    if (!marques && !chaussee(o)) continue;
     gl.useProgram(prog);
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, o.tex); gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(gl.getUniformLocation(prog, "ombreTex"), 6);
     gl.uniform4fv(gl.getUniformLocation(prog, "ombreBornes"), o.bornes);
     gl.uniform1f(gl.getUniformLocation(prog, "ombreBas"), o.bas);
-    drawModel(mo, viewProj, undefined, undefined, "ombre");
+    // Vehicule deja pose dont l'ombre touche celle-ci (le plus proche) : elles ne s'assombrissent pas l'une l'autre.
+    const centre = q => [q.bornes[0] + 0.5 / q.bornes[2], q.bornes[1] + 0.5 / q.bornes[3]], c0 = centre(o);
+    let v = null, dv = 1e9;
+    for (const q of ombresImage) { if (q === o) break; if (!q.vehicule) continue;
+      const c = centre(q), dx = Math.abs(c[0] - c0[0]), dy = Math.abs(c[1] - c0[1]);
+      if (dx < 0.5 / q.bornes[2] + 0.5 / o.bornes[2] && dy < 0.5 / q.bornes[3] + 0.5 / o.bornes[3] && dx + dy < dv) { v = q; dv = dx + dy; } }
+    gl.uniform1f(gl.getUniformLocation(prog, "ombreDeux"), v ? 1 : 0);
+    if (v) { gl.uniform4fv(gl.getUniformLocation(prog, "ombreBornes2"), v.bornes); gl.uniform1i(gl.getUniformLocation(prog, "ombreTex2"), 11);
+      gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, v.tex); gl.activeTexture(gl.TEXTURE0); }
+    if (rang === 255) { gl.clear(gl.STENCIL_BUFFER_BIT); rang = 0; }
+    if (chaussee(o)) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, ++rang, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); }
+    if (marques) drawModel(mo, viewProj, undefined, undefined, "ombre");
+    if (chaussee(o)) { ombreSurSol(mo, viewProj, o); gl.disable(gl.STENCIL_TEST); }
   }
   gl.uniform1f(gl.getUniformLocation(prog, "modeOmbre"), 0);
   gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
@@ -1766,6 +2055,20 @@ gl.bindTexture(gl.TEXTURE_2D, plainWhite);
 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
 // Modele ou texture d'une tete : tete du jeu (head_*.hd) ou star du StarMaker (ud_<dossier>, stars.py).
 function estTete(name) { return /^(head_|ud_)/.test(name); }
+// Une demande de texture qui echoue (connexion coupee, serveur surcharge) est refaite, 3 fois au plus : sans cela, la surface
+// restait grise jusqu'au rechargement de la page. Une texture absente du jeu (404) n'est pas redemandee. L'attente compte comme un
+// chargement en cours : l'export video attend.
+const RELANCES_TEXTURE = [500, 1500, 4000];
+async function lireTexture(name, essai = 0) {
+  try {
+    const r = await fetch("/texture?nom=" + encodeURIComponent(name));
+    if (r.ok) return await r.arrayBuffer();
+    if (r.status < 500) return null;
+  } catch (e) {}
+  if (essai >= RELANCES_TEXTURE.length) { console.warn("texture non recue : " + name); return null; }
+  chargementsEnCours++;
+  try { await new Promise(ok => setTimeout(ok, RELANCES_TEXTURE[essai])); return await lireTexture(name, essai + 1); } finally { chargementsEnCours--; }
+}
 function texture(name) {
   if (name === "") return plainWhite;
   if (textures[name]) return textures[name];
@@ -1773,7 +2076,12 @@ function texture(name) {
     textures[name] = blank;
     const img = new Image();
     imagesEnCours++; demandesLancees++;
-    img.onerror = () => { imagesEnCours--; };
+    // Une balise image ne dit pas pourquoi elle echoue : 2 nouvelles demandes, quelle que soit la cause.
+    let essai = 0;
+    img.onerror = () => {
+      if (essai >= 2) { imagesEnCours--; return; }
+      setTimeout(() => { img.src = "/texture?nom=" + encodeURIComponent(name) + "&essai=" + essai; }, RELANCES_TEXTURE[essai++]);
+    };
     img.onload = () => {
       imagesEnCours--;
       const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1791,11 +2099,11 @@ function texture(name) {
     return blank;
   }
   textures[name] = blank;
-  fetch("/texture?nom=" + encodeURIComponent(name)).then(r => r.ok ? r.arrayBuffer() : null).then(async buf => {
+  lireTexture(name).then(async buf => {
     if (!buf) return;
     // Texture d'un mod (mods.py) envoyee en PNG, deja a une taille en puissance de deux : reductions faites ici.
     if (buf.byteLength > 8 && new Uint8Array(buf, 0, 4).join() === "137,80,78,71") {
-      let bmp; try { bmp = await createImageBitmap(new Blob([buf], { type: "image/png" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" }); } catch (e) { return; }
+      let bmp; chargementsEnCours++; try { bmp = await createImageBitmap(new Blob([buf], { type: "image/png" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" }); } catch (e) { return; } finally { chargementsEnCours--; }
       const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -1910,6 +2218,9 @@ function model(name) {
           for (let k = 1; k < 4; k++) if (part.poids[v * 4 + k] > part.poids[v * 4 + best]) best = k;
           const b = part.os[v * 4 + best], c = entry.osCentres[b] = entry.osCentres[b] || [0, 0, 0, 0];
           c[0] += part.positions[v * 3]; c[1] += part.positions[v * 3 + 1]; c[2] += part.positions[v * 3 + 2]; c[3]++;
+          // Boite des sommets de chaque os : emprise de l'ombre des vehicules (ombresVehicules).
+          const bo = (entry.osBoites = entry.osBoites || {})[b] = entry.osBoites[b] || [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+          for (let k = 0; k < 3; k++) { const x = part.positions[v * 3 + k]; bo[k] = Math.min(bo[k], x); bo[k + 3] = Math.max(bo[k + 3], x); }
         }
       }
       if (part.os) {
@@ -1926,6 +2237,13 @@ function model(name) {
         for (let i = 0; i + 2 < ix.length; i += 3) { const z = ps[ix[i] * 3 + 2];
           if (Math.abs(ps[ix[i + 1] * 3 + 2] - z) <= 0.01 && Math.abs(ps[ix[i + 2] * 3 + 2] - z) <= 0.01) sol.push(ix[i], ix[i + 1], ix[i + 2]); }
         if (sol.length) { piece.solIb = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, piece.solIb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(sol), gl.STATIC_DRAW); piece.solCount = sol.length; } }
+      // Sol des ombres de vehicules (ombreSurSol) : triangles tournes vers le haut, pente de 37 degres au plus (CHOISI : terrain bossele).
+      if (part.sommet0 === undefined && !part.recoit_ombre && !part.toile) { const ix = part.indices, ps = part.positions, sol = [];
+        for (let i = 0; i + 2 < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3;
+          const ux = ps[b] - ps[a], uy = ps[b + 1] - ps[a + 1], uz = ps[b + 2] - ps[a + 2], wx = ps[c] - ps[a], wy = ps[c + 1] - ps[a + 1], wz = ps[c + 2] - ps[a + 2];
+          const nz = Math.abs(ux * wy - uy * wx), n = Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, nz);
+          if (n > 0 && nz > 0.8 * n) sol.push(ix[i], ix[i + 1], ix[i + 2]); }
+        if (sol.length) piece.solOmbre = sol; }
       entry.parts.push(piece);
       for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], part.positions[i + k]); hi[k] = Math.max(hi[k], part.positions[i + k]); }
     }
@@ -2833,6 +3151,7 @@ function majBandeauLibre() {
   if (bi.hidden === inc) { bi.hidden = !inc; document.documentElement.classList.toggle("incrustation", inc); }
   const perso = cameraNormale(state.camera).mode === "perso";
   if ($("libreCle").hidden === perso) $("libreCle").hidden = !perso;
+  majVitesse();
 }
 $("libreCle").onclick = () => $("cleIci").onclick();
 $("libreRetour").onclick = () => { jeuCam = true; };
@@ -2908,7 +3227,7 @@ function quitterPlacementPourFilm() {
 const basculerPlacement = () => PLACEMENT.actif ? sortirPlacement() : entrerPlacement();
 // Clic droit glisse : tourner autour du pivot ; Maj ou clic du milieu : glisser le pivot sur le sol (a plat).
 function bougerPlacement(mx, my, glisse) {
-  const P = PLACEMENT; P.anim = null;
+  const P = PLACEMENT, r = vitesseRegard(); P.anim = null; mx *= r; my *= r;
   if (glisse) {
     const s = P.dist * 0.0016, droite = [Math.sin(P.az), -Math.cos(P.az), 0], devant = [Math.cos(P.az), Math.sin(P.az), 0];
     P.pivot = P.pivot.map((v, i) => v - droite[i] * mx * s + devant[i] * my * s);
@@ -2923,7 +3242,7 @@ function avancerPlacement(v, k) {
 }
 // Molette : on se rapproche du point du sol sous la souris (il reste sous la souris), de 0,5 a 80 m.
 function zoomPlacement(e) {
-  const P = PLACEMENT, nd = Math.max(0.5, Math.min(80, P.dist * Math.exp(e.deltaY * 0.0015))), k = nd / P.dist, d = ray(e);
+  const P = PLACEMENT, nd = Math.max(0.5, Math.min(80, P.dist * Math.exp(e.deltaY * 0.0015 * VITESSE.v))), k = nd / P.dist, d = ray(e);
   if (Math.abs(d[2]) > 1e-3) {
     const t = (P.pivot[2] - vue.p[2]) / d[2];
     if (t > 0 && t < 300) { const g = vue.p.map((v, i) => v + d[i] * t); P.pivot = g.map((x, i) => x + (P.pivot[i] - x) * k); }
@@ -2983,6 +3302,7 @@ canvas.addEventListener("dblclick", e => {
   PLACEMENT.demande = { u: (e.clientX - r.left) / r.width, v: 1 - (e.clientY - r.top) / r.height };
 });
 function cadrerObjetPlacement() {
+  if (pointGizmo()) return viserPoint([...pointVise.position], 5);
   // Scene Creator : le role choisi, la ou il est a cet instant.
   const a = rolesOuverts() && roleVue(roleChoisi);
   if (a) {
@@ -3295,6 +3615,38 @@ function ray(e) {
   return norm([0, 1, 2].map(i => f[i] + r[i] * a * t + u[i] * b * t / asp));
 }
 let looking = false, dragging = false;
+// Vitesse de deplacement (2026-12-30, demande de l'utilisateur : placer la camera finement) : clic droit maintenu + molette la
+// regle, L passe en lent et revient. Multiplie ZQSD, E/A, les fleches et la molette (vue libre et camera de placement) ; Maj reste
+// « plus vite » par rapport a elle. Gardee le temps de la session (sessionStorage) : jamais lente au prochain lancement.
+const VITESSES = [0.05, 0.1, 0.15, 0.2, 0.25, 0.35, 0.5, 0.75, 1, 1.5, 2, 3];
+const VITESSE = { v: 1, lente: 0.2, rapide: 1, reste: 0, vueJusqua: 0 };
+try { const g = JSON.parse(sessionStorage.getItem("vitesseVue") || "null"); if (g) for (const k of ["v", "lente", "rapide"]) if (VITESSES.includes(g[k])) VITESSE[k] = g[k]; } catch (e) {}
+function reglerVitesse(v) {
+  VITESSE.v = v; VITESSE[v < 1 ? "lente" : "rapide"] = v; VITESSE.vueJusqua = performance.now() + 1500;
+  try { sessionStorage.setItem("vitesseVue", JSON.stringify({ v, lente: VITESSE.lente, rapide: VITESSE.rapide })); } catch (e) {}
+  majVitesse();
+}
+// Un cran de molette = une vitesse ; pave tactile (petits pas) : cumules.
+function moletteVitesse(e) {
+  VITESSE.reste = Math.abs(e.deltaY) >= 50 ? Math.sign(e.deltaY) * 50 : VITESSE.reste + e.deltaY;
+  if (Math.abs(VITESSE.reste) < 50) return;
+  const n = VITESSES.indexOf(VITESSE.v) - Math.sign(VITESSE.reste); VITESSE.reste = 0;
+  reglerVitesse(VITESSES[Math.max(0, Math.min(VITESSES.length - 1, n))]);
+}
+// Regard a la souris (2026-12-31, demande de l'utilisateur) : ralenti avec la vitesse, mais moins qu'elle (racine carree : 45 % a
+// 20 %, 22 % a 5 %), sinon il faudrait plusieurs gestes pour se tourner ; jamais accelere au-dela de 100 %. Dosage CHOISI.
+function vitesseRegard() { return Math.min(1, Math.sqrt(VITESSE.v)); }
+function basculerVitesse() { reglerVitesse(VITESSE.v < 1 ? VITESSE.rapide : VITESSE.lente); }
+function majVitesse() {
+  const b = $("vitesseVue"), oui = !LECTEUR && !MANNEQUIN && !exportEnCours && (VITESSE.v !== 1 || performance.now() < VITESSE.vueJusqua);
+  if (b.hidden === oui) b.hidden = !oui;
+  if (!oui) return;
+  const texte = trad("vue.vitesse", { n: Math.round(VITESSE.v * 100) }); if (b.textContent !== texte) b.textContent = texte;
+  // Au-dessus de l'aide, dont la hauteur change (cachee en plein cadre : tout en bas).
+  const h = $("aide").offsetHeight, bas = (h ? h + 14 : 8) + "px";
+  if (b.style.bottom !== bas) b.style.bottom = bas;
+}
+$("vitesseVue").onclick = () => { reglerVitesse(1); $("vitesseVue").blur(); };
 // Cliquer dans la vue lui rend le clavier : le reglage qu'on vient de toucher (liste, curseur), ici ou dans la fenetre, le lache.
 function takeKeyboard() {
   for (const doc of [document, window.parent !== window ? window.parent.document : null]) {
@@ -3332,7 +3684,8 @@ function gizmoHit(e) {
   if (!o) return null;
   const g = gizmoParts(o), mouse = [e.clientX, e.clientY], c = screenOf(g.c);
   if (!c) return null;
-  let best = null, near = 9;
+  let best = null, near = o.regard ? 12 : 9;
+  if (o.regard) { const r = screenOf(c && o.position.map((v, i) => v + Math.max(0, i - 1) * rayonPoint(o.position))); if (Math.hypot(c[0] - mouse[0], c[1] - mouse[1]) < Math.max(11, r ? Math.hypot(r[0] - c[0], r[1] - c[1]) + 3 : 0)) return "centre"; }
   // Projecteur : poignee d'orientation au bout du faisceau (avant les fleches), pas d'anneau.
   if (o.lampe) {
     const v = o.visee && screenOf(o.visee);
@@ -3344,6 +3697,7 @@ function gizmoHit(e) {
     const tip = screenOf(axis.tip);
     if (tip) { const d = segmentDistance(mouse, c, tip); if (d < near) { near = d; best = axis.name; } }
   }
+  if (o.regard) return best;
   // Les fleches passent avant l'anneau quand les deux sont sous la souris.
   for (let i = 1; i < g.ring.length && !best; i++) {
     const a = screenOf(g.ring[i - 1]), b = screenOf(g.ring[i]);
@@ -3355,6 +3709,11 @@ function gizmoHit(e) {
 function alongAxis(origin, dir, d) {
   const w = sub(origin, vue.p), b = dot(dir, d), dd = dot(dir, w), ee = dot(d, w), den = 1 - b * b;
   return Math.abs(den) < 1e-5 ? null : (b * ee - dd) / den;
+}
+// Point du rayon de la souris dans le plan face a la vue (direction f) qui passe par p.
+function planFace(p, d, f) {
+  const den = dot(d, f), k = den > 1e-4 ? dot(sub(p, vue.p), f) / den : -1;
+  return k > 0 ? vue.p.map((v, i) => v + d[i] * k) : null;
 }
 function angleOnGround(o, d) {
   if (Math.abs(d[2]) < 1e-4) return null;
@@ -3395,9 +3754,33 @@ function lieuRole(a, t) {
   const m = surRail(a.rail, t).matrice, [x, y, z] = a.centre;
   return [0, 1, 2].map(i => m[i] * x + m[4 + i] * y + m[8 + i] * z + m[12 + i]);
 }
-function roleGizmo() {
-  const r = repereGizmo();
-  if (r) return r;
+// Point du decor vise par le regard choisi : un repere vide (boule et fleches) se deplace a sa place. La page le donne par
+// vueCreateur.montrerPoint { id, role, debut, position } ; il passe avant le gizmo du personnage.
+let pointVise = null;
+const pointGizmo = () => pointVise && rolesOuverts() && !playing && !sousRendu && !exportEnCours ? pointVise : null;
+const rayonPoint = p => Math.max(0.05, Math.hypot(...sub(p, vue.p)) * 0.02);
+// Pendant qu'on le tire : le regard du deroulement suit tout de suite, la page montre ses coordonnees.
+function deplacerPoint(o) {
+  o.position = o.position.map(v => +borner(v, -500, 500).toFixed(3));
+  const a = state.acteurs[o.regard.role], e = a && (a.pas && a.pas[0] && a.pas[0].regards || []).find(e => e[1] && e[1].point && Math.abs(e[0] - o.regard.debut) < 0.006);
+  if (e) e[1].point = [...o.position];
+  direCreateur({ machinima: "regardPoint", id: o.regard.id, point: [...o.position] });
+}
+function dessinerPoint(viewProj) {
+  const o = pointGizmo(); if (!o) return;
+  drawGizmo(viewProj, o);
+  const p = o.position, R = rayonPoint(p), a = state.acteurs[o.regard.role], look = a && lookNow(a, sceneTime), b = a && a.regard && a.regard.borne;
+  const perdu = look && Math.abs(look.debut - o.regard.debut) < 0.006 && b && b.perdu, vif = gizmoDrag && gizmoDrag.kind === "centre" || gizmoHover === "centre";
+  const couleur = vif ? [1, 1, 1] : perdu ? [1, 0.6, 0.2] : [0.45, 1, 0.75], cercle = (c, r, u, v) => { const s = []; for (let i = 0; i < 24; i++) s.push([i, i + 1].map(k => { const t = k / 24 * 2 * Math.PI; return c.map((x, j) => x + (u[j] * Math.cos(t) + v[j] * Math.sin(t)) * r); })); return s; };
+  const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], sol = poseSol(p, 0.02);
+  traits3D(viewProj, [...cercle(p, R, X, Y), ...cercle(p, R, X, Z), ...cercle(p, R, Y, Z)], couleur, 2, false);
+  // Fil a plomb jusqu'au sol : sans lui, la profondeur du point ne se lit pas.
+  const haut = p[2] - sol[2], n = Math.min(40, Math.ceil(Math.abs(haut) / 0.12)), fil = [];
+  for (let i = 0; i < n; i++) fil.push([i, i + 0.5].map(k => [p[0], p[1], p[2] - haut * k / n]));
+  traits3D(viewProj, [...fil, ...cercle(sol, R * 1.4, X, Y)], couleur.map(v => v * 0.75), 1.5, false);
+}
+function roleGizmo() { return repereGizmo() || pointGizmo() || departRole(); }
+function departRole() {
   const a = rolesOuverts() && !playing && !sousRendu && roleVue(roleChoisi);
   if (!a) return null;
   return a.depart || (a.depart = { position: [...a.position], angle: a.angle || 0, role: roleChoisi });
@@ -3491,6 +3874,17 @@ function dessinerTrace(viewProj) {
   if (TRACE.dessin) { if (TRACE.curseur) rond(TRACE.curseur, 0.12, blanc, 3); }
   else milieuxTrace().forEach((p, i) => rond(p, 0.08, TRACE.survol && TRACE.survol.milieu === i ? blanc : c.map(v => v * 0.75), 3));
 }
+// Regard en cours du role choisi : un trait de ses yeux a la cible ; orange quand elle est hors de portee.
+function dessinerRegard(viewProj) {
+  if (!rolesOuverts() || playing || sousRendu || exportEnCours) return;
+  const a = state.acteurs[roleChoisi], look = a && lookNow(a, sceneTime), yeux = a && a.teteMonde && a.teteMonde.p;
+  if (!yeux || !look || !(look.drapeaux & REGARD_BORNE)) return;
+  const c = lieuRegarde(look.cible), b = a.regard && a.regard.borne; if (!c) return;
+  const couleur = b && b.perdu ? [1, 0.6, 0.2] : [0.45, 1, 0.75], long = Math.hypot(...sub(c, yeux)), n = Math.min(60, Math.ceil(long / 0.16)), segs = [];
+  for (let i = 0; i < n; i++) segs.push([i, i + 0.55].map(k => yeux.map((v, j) => v + (c[j] - v) * k / n)));
+  if (!look.cible.camera && !(look.cible.point && pointGizmo())) for (let j = 0; j < 3; j++) segs.push([-0.07, 0.07].map(k => c.map((v, i) => v + (i === j ? k : 0))));
+  traits3D(viewProj, segs, couleur, 2.5, false);
+}
 function rolePointe(e) {
   const r = canvas.getBoundingClientRect();
   return lastViewProj ? roleSousPoint(rolesVue(), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, lastViewProj) : null;
@@ -3509,7 +3903,7 @@ function drawGizmo(viewProj, cible) {
   gl.uniformMatrix4fv(gl.getUniformLocation(line, "m"), false, viewProj);
   const ap = gl.getAttribLocation(line, "p");
   const draw = (points, color, mode) => {
-    if (o.role !== undefined || o.id !== undefined && o.id === repereChoisi) {
+    if (o.regard || o.role !== undefined || o.id !== undefined && o.id === repereChoisi) {
       // Traits de 2,5 pixels : ceux d'un pixel s'effacent dans l'image reduite.
       const segs = []; for (let i = 0; i + 1 < points.length; i += mode === gl.LINES ? 2 : 1) segs.push([points[i], points[i + 1]]);
       traits3D(viewProj, segs, color, 2.5, false); return;
@@ -3526,7 +3920,7 @@ function drawGizmo(viewProj, cible) {
     for (const v of side) for (const k of [1, -1]) head.push(axis.tip, axis.tip.map((t, i) => t - axis.dir[i] * g.s * 0.18 + v[i] * k * g.s * 0.07));
     draw([g.c, axis.tip, ...head], active ? [1, 1, 1] : axis.color, gl.LINES);
   }
-  if (!o.lampe) draw(g.ring, gizmoDrag && gizmoDrag.kind === "rotation" || gizmoHover === "rotation" ? [1, 1, 1] : [1, 0.85, 0.2], gl.LINE_STRIP);
+  if (o.regard) {} else if (!o.lampe) draw(g.ring, gizmoDrag && gizmoDrag.kind === "rotation" || gizmoHover === "rotation" ? [1, 1, 1] : [1, 0.85, 0.2], gl.LINE_STRIP);
   else if (o.visee) {
     // Trait vers la poignee, puis un losange (6 traits) autour d'elle.
     const v = o.visee, k = g.s * 0.09, actif = gizmoDrag && gizmoDrag.kind === "visee" || gizmoHover === "visee";
@@ -3539,6 +3933,13 @@ function drawGizmo(viewProj, cible) {
 canvas.onmousedown = e => {
   e.preventDefault();  // Sinon le navigateur selectionne la page et la fait defiler pendant le glissement.
   takeKeyboard();
+  if (PIPETTE.regard && e.button === 0) {
+    const k = rolePointe(e), r = canvas.getBoundingClientRect();
+    viserRegard(false);
+    if (k !== null) direCreateur({ machinima: "regardCible", role: k });
+    else PIPETTE.demande = { u: (e.clientX - r.left) / r.width, v: 1 - (e.clientY - r.top) / r.height, regard: { p: [...vue.p], d: ray(e), f: forward() } };
+    return;
+  }
   // Pipette armee : le clic gauche donne le point de mise au point (lu a l'image suivante), sans prendre d'objet.
   if (PIPETTE.arme && e.button === 0) {
     const r = canvas.getBoundingClientRect();
@@ -3564,6 +3965,15 @@ canvas.onmousedown = e => {
     TRACE.choisi = -1;
   }
   // Scene Creator : le corps d'un personnage passe avant les fleches et l'anneau, qui le traversent.
+  // Le repere d'un point vise passe avant : il peut etre pose sur quelqu'un.
+  const surPoint = e.button === 0 && !lampeGizmo() && pointGizmo() ? gizmoHit(e) : null;
+  if (surPoint) {
+    const o = pointGizmo(), d = ray(e), f = forward();
+    gizmoDrag = { kind: surPoint, start: [...o.position], point: o, x: e.clientX, y: e.clientY };
+    if (surPoint === "centre") gizmoDrag.from = planFace(o.position, d, f), gizmoDrag.f = f;
+    else { gizmoDrag.dir = gizmoParts(o).axes.find(a => a.name === surPoint).dir; gizmoDrag.from = alongAxis(o.position, gizmoDrag.dir, d); }
+    return;
+  }
   const corps = e.button === 0 && rolesOuverts() ? rolePointe(e) : null;
   const handle = e.button === 0 && corps === null ? gizmoHit(e) : null;
   if (handle && lampeGizmo()) {
@@ -3593,7 +4003,8 @@ canvas.onmousedown = e => {
   if (e.button === 0 && rolesOuverts()) {
     roleChoisi = corps === null ? -1 : corps;
     direCreateur({ machinima: "role", role: roleChoisi });
-    const o = roleGizmo();
+    pointVise = null;
+    const o = departRole();
     if (o) gizmoDrag = { kind: "sol", start: [...o.position], role: roleChoisi, from: solSousSouris(e, o.position[2]), x: e.clientX, y: e.clientY };
     return;
   }
@@ -3610,6 +4021,10 @@ canvas.onmousedown = e => {
 addEventListener("mouseup", () => {
   if (TRACE && TRACE.tire) { const b = TRACE.tire.bouge; TRACE.tire = null; if (b) direTrace(); return; }
   if (gizmoDrag && gizmoDrag.lampe) { if (enregistrerLampes) enregistrerLampes(); }
+  else if (gizmoDrag && gizmoDrag.point) {
+    const o = gizmoDrag.point;
+    if (o.position.some((v, i) => v !== gizmoDrag.start[i])) direCreateur({ machinima: "regardPoint", id: o.regard.id, point: [...o.position], fini: true });
+  }
   else if (gizmoDrag && gizmoDrag.repere) {
     const r = gizmoDrag.repere, d = gizmoDrag;
     if (r.position.some((v, i) => v !== d.start[i]) || d.kind === "rotation") direCreateur({ machinima: "repereDeplace", id: r.id, position: [r.position[0], r.position[1]], monte: d.kind === "z" ? r.position[2] - r.sol : undefined, angle: r.angle });
@@ -3656,9 +4071,15 @@ addEventListener("mousemove", e => {
     return;
   }
   if (gizmoDrag) {
-    const role = gizmoDrag.role !== undefined, o = gizmoDrag.repere || (role ? roleGizmo() : state.objets[selected]), d = ray(e);
+    const role = gizmoDrag.role !== undefined, o = gizmoDrag.point || gizmoDrag.repere || (role ? departRole() : state.objets[selected]), d = ray(e);
     if (!o) { gizmoDrag = null; return; }
-    if (gizmoDrag.kind === "sol") {
+    if (gizmoDrag.kind === "centre") {
+      // Boule tiree : le point glisse dans le plan face a la vue, rien avant 3 pixels.
+      if (!gizmoDrag.parti && Math.hypot(e.clientX - gizmoDrag.x, e.clientY - gizmoDrag.y) < 3) return;
+      gizmoDrag.parti = true;
+      const now = planFace(gizmoDrag.start, d, gizmoDrag.f);
+      if (now && gizmoDrag.from) o.position = gizmoDrag.start.map((v, i) => { const x = v + now[i] - gizmoDrag.from[i]; return aimantActif() && i < 2 ? caler(x) : x; });
+    } else if (gizmoDrag.kind === "sol") {
       // Personnage tire sur le sol : rien ne bouge avant 4 pixels (simple clic).
       if (!gizmoDrag.parti && Math.hypot(e.clientX - gizmoDrag.x, e.clientY - gizmoDrag.y) < 4) return;
       gizmoDrag.parti = true;
@@ -3681,6 +4102,7 @@ addEventListener("mousemove", e => {
         if (aimantActif()) { const i = gizmoDrag.kind === "x" ? 0 : gizmoDrag.kind === "y" ? 1 : 2; o.position[i] = i < 2 ? caler(o.position[i]) : +(gizmoDrag.start[2] + caler(o.position[2] - gizmoDrag.start[2])).toFixed(3); }
       }
     }
+    if (gizmoDrag.point) { deplacerPoint(o); return; }
     if (gizmoDrag.repere) { deplacerRepere(o); return; }
     if (role) { deplacerRole(o); return; }
     $("angle").value = o.angle || 0; $("hauteur").value = o.position[2];
@@ -3688,13 +4110,13 @@ addEventListener("mousemove", e => {
   }
   if (!looking && !dragging && e.target === canvas && (selected >= 0 || lampeGizmo() || roleGizmo())) gizmoHover = gizmoHit(e);
   if (looking && PLACEMENT.actif) bougerPlacement(e.movementX, e.movementY, PLACEMENT.glisse || e.shiftKey);
-  else if (looking) { vue.yaw -= e.movementX * 0.004; vue.pitch = Math.max(-1.5, Math.min(1.5, vue.pitch - e.movementY * 0.004)); }
+  else if (looking) { const r = 0.004 * vitesseRegard(); vue.yaw -= e.movementX * r; vue.pitch = Math.max(-1.5, Math.min(1.5, vue.pitch - e.movementY * r)); }
   else if (dragging && e.target === canvas) {
     const o = state.objets[selected], d = ray(e);
     if (d[2] < -0.001) { const k = (o.position[2] - vue.p[2]) / d[2]; if (k < 150) { o.position[0] = +(vue.p[0] + d[0] * k).toFixed(3); o.position[1] = +(vue.p[1] + d[1] * k).toFixed(3); if (aimantActif()) { o.position[0] = caler(o.position[0]); o.position[1] = caler(o.position[1]); } } }
   }
 });
-canvas.onwheel = e => { e.preventDefault(); takeKeyboard(); if (PLACEMENT.actif) return zoomPlacement(e); entrerVueLibre(); const f = forward(), k = -e.deltaY * 0.01; vue.p = vue.p.map((v, i) => v + f[i] * k); };
+canvas.onwheel = e => { e.preventDefault(); takeKeyboard(); if (looking || e.buttons & 2) return moletteVitesse(e); if (PLACEMENT.actif) return zoomPlacement(e); entrerVueLibre(); const f = forward(), k = -e.deltaY * 0.01 * VITESSE.v; vue.p = vue.p.map((v, i) => v + f[i] * k); };
 
 // Dessin
 const lineBuffer = gl.createBuffer();
@@ -3723,6 +4145,9 @@ let phaseTransp = null;
 // Lumiere des acteurs et objets (vue3d.py "lumiere_acteurs", MoviesSE.exe FUN_00976f50 / FUN_009dd8d0) : couleur de la texture
 // lf<version>_<decor> projetee de dessus sous la position, au lieu de la moyenne des lightmaps (verdatre sur la plage).
 let lumiereIci = null;
+// Lumiere lue sous chaque point du corps ou de l'objet, comme le jeu (2026-12-30, demande de l'utilisateur, car_crash_street) :
+// sous le noeud, un corps immobile changeait de lumiere, son noeud glissant de 36 m pendant l'animation. false = ancienne regle.
+let LUMIERE_CORPS = true;
 // Carte lf du decor en texture (pour la passe de reflet 0x10, lue a la position de chaque fragment).
 let lfTex = null, lfDe = null;
 function lfTexture() {
@@ -3769,9 +4194,8 @@ function applyMaterial(program, part, objet, tint, piece) {
   gl.uniform1f(gl.getUniformLocation(program, "lumObjet"), piece ? 1 : 0);
   gl.uniform1f(gl.getUniformLocation(program, "sansEclairage"), part.sansEclairage ? 1 : 0);
   gl.uniform3fv(gl.getUniformLocation(program, "regard"), regard);
-  // Couleur du sol sous l'objet (carte lf) : la lumiere du decor la change aussi (l'acteur est dans la meme lumiere).
+  // Couleur du sol sous l'objet (carte lf) : la lumiere du decor la change aussi (l'acteur est dans la meme lumiere, lumDecor).
   const L = LUM || lumiereScene();
-  gl.uniform3fv(gl.getUniformLocation(program, "lfCouleur"), (lumiereIci || [1, 1, 1]).map((v, i) => v * L.decor[i]));
   gl.uniform3fv(gl.getUniformLocation(program, "lfBrut"), lumiereIci || [1, 1, 1]);
   gl.uniform3fv(gl.getUniformLocation(program, "lumDecor"), L.decor); gl.uniform3fv(gl.getUniformLocation(program, "lumCle"), L.cle);
   gl.uniform3fv(gl.getUniformLocation(program, "lumDir"), L.dir); gl.uniform3fv(gl.getUniformLocation(program, "lumAppoint"), L.appoint);
@@ -3799,11 +4223,12 @@ function applyMaterial(program, part, objet, tint, piece) {
   // 0x10 seulement pour un OBJET du jeu (piece) : DAT_01059548 (lumiere des acteurs) n'est rempli que pendant le dessin d'un
   // acteur ou d'un objet (FUN_00981410, drapeau +0x9c & 8) et remis a 0 apres ; le decor passe donc en 0x12, alpha = reflet x
   // force (2026-11-14 : grande porte de set_corridortz1, ec_sky3 force 0,196, gris pale au lieu de rouille).
-  const lf = env !== blank && piece ? lfTexture() : null;
+  const lf = env !== blank && piece ? lfTexture() : null, lfCorps = lumiereIci && LUMIERE_CORPS ? lfTexture() : null;
+  gl.uniform1f(gl.getUniformLocation(program, "lfPoint"), lfCorps ? 1 : 0);
   gl.uniform1f(gl.getUniformLocation(program, "reflMode"), env === blank ? 0 : (part.masque || part.masqueTexture) ? 2 : lf ? 1 : 0);
-  if (lf) {
+  if (lf || lfCorps) {
     gl.uniform1i(gl.getUniformLocation(program, "lfTex"), 5);
-    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, lf); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, lf || lfCorps); gl.activeTexture(gl.TEXTURE0);
     gl.uniform4fv(gl.getUniformLocation(program, "lfBornes"), state.lumiere_acteurs.bornes);
   }
   gl.uniform1f(gl.getUniformLocation(program, "masque"), part.masque ? 1 : 0);
@@ -4322,7 +4747,18 @@ function altitudePorteur(p, s, t) {
   const h = [...state.acteurs, ...(state.pantins_visibles === false ? [] : state.pantins || [])][s.porteur];
   return h && h.pas && h.pas[0] ? altitudeDe(h.pas[0].altitude, t) : 0;
 }
+// Attelage de la diligence (vue3d.py attelage_fluide) : instant a lire dans les animations a l'instant t de la scene. Pendant que
+// drawProp dessine un objet a ce rythme, sceneTime est deja l'instant lu (AU_RYTHME) : pas de conversion une 2e fois.
+let AU_RYTHME = false;
+function auRythme(r, t) {
+  if (!r || AU_RYTHME || t <= r[0][0] || t >= r[r.length - 1][0]) return t;
+  let i = 0; while (r[i + 1][0] <= t) i++;
+  const a = r[i], b = r[i + 1];
+  // Entre deux rampes (depart puis arret), l'instant de la scene.
+  return b[0] - a[0] > 0.1 ? t : a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]);
+}
 function poseAt(a, time) {
+  time = auRythme(a.rythme, time);
   const pose = poseAtSol(a, time), dz = altitudeDe(a.pas && a.pas[0] && a.pas[0].altitude, time);
   return dz ? { ...pose, position: [pose.position[0], pose.position[1], pose.position[2] + dz] } : pose;
 }
@@ -4548,7 +4984,7 @@ function lookNow(a, t) {
     if (e[0] > t) break;
     if (!e[1] || e[2] <= 0) { cur = null; continue; }
     const chain = cur && e[0] < cur.fin ? cur.chaine : e[0];
-    cur = { cible: e[1], debut: e[0], fin: e[0] + e[2], chaine: chain, drapeaux: e[3] || 0 };
+    cur = { cible: e[1], debut: e[0], fin: e[0] + e[2], chaine: chain, drapeaux: e[3] || 0, force: e[4] ?? 1 };
   }
   if (!cur || t >= cur.fin) return null;
   const rest = cur.fin - t;
@@ -4562,6 +4998,28 @@ function lookTarget(look) {
   if (who.teteMonde && Math.abs(who.teteMonde.t - sceneTime) < 0.25) return who.teteMonde.p;
   const p = poseAt(who, sceneTime).position || who.position;
   return p ? [p[0], p[1], p[2] + 1.6] : null;
+}
+// Cible d'un regard cree dans le Scene Creator : un role (personnage, animal ou vehicule, par son numero), un accessoire, un point
+// du decor ou la camera de la scene (la vue libre du placement ne compte pas).
+function lieuRegarde(c) {
+  if (c.point) return c.point;
+  if (c.camera) { if (jeuCam && preview === null) return oeil; const q = poseCameraFilm(); return q && q.p; }
+  if (c.objet !== undefined) {
+    const p = (state.accessoires || []).find(x => x.objet === c.objet && x.phases), r = p && poseTenue(p, sceneTime);
+    gl.useProgram(skin);
+    if (!r) return null;
+    const m = mul(r.matrice, r.os.slice(0, 16)), o = model(p.mesh + "|objet").center;
+    return [0, 1, 2].map(i => m[i] * o[0] + m[4 + i] * o[1] + m[8 + i] * o[2] + m[12 + i]);
+  }
+  if ([...state.acteurs, ...(state.pantins || [])].some(o => o.numero === c.role)) return lookTarget({ cible: c });
+  const v = (state.accessoires || []).find(p => p.rail && p.numero === c.role);
+  if (v) return lieuRole(v, sceneTime);
+  // Animal : vers sa tete, devinee d'apres les dimensions de son modele au repos.
+  const b = (state.animaux || []).find(p => p.numero === c.role), q = b && poseAt(b, sceneTime), mo = b && model(b.modeles[0]);
+  if (!q || !q.position) return null;
+  if (!mo.boite && mo.ready) mo.boite = mo.parts.filter(p => p.box).reduce((s, p) => [Math.max(s[0], p.box[1][0]), Math.max(s[1], p.box[1][2])], [0, 0]);
+  const [long, haut] = mo.boite || [0.4, 0.7], cap = (q.angle || 0) * Math.PI / 180;
+  return [q.position[0] + Math.cos(cap) * long * 0.8, q.position[1] + Math.sin(cap) * long * 0.8, q.position[2] + haut * 0.88];
 }
 function quatToVec(q) { if (q[3] < 0) q = q.map(v => -v); const s = Math.hypot(q[0], q[1], q[2]); if (s < 1e-9) return [0, 0, 0]; const ang = 2 * Math.atan2(s, q[3]); return [q[0] / s * ang, q[1] / s * ang, q[2] / s * ang]; }
 function vecToQuat(v) { const ang = Math.hypot(...v); if (ang < 1e-9) return [0, 0, 0, 1]; const s = Math.sin(ang / 2) / ang; return [v[0] * s, v[1] * s, v[2] * s, Math.cos(ang / 2)]; }
@@ -4578,6 +5036,141 @@ function smoothTo(s, target, dt, T) {
   s.x += s.v * u + c2 * u * u / 2 + c3 * u ** 3 / 6 + c4 * u ** 4 / 24;
   s.v += c2 * u + c3 * u * u / 2 + c4 * u ** 3 / 6;
 }
+// Regard borne (drapeau 256) : ceux crees dans le Scene Creator. Le jeu ne limite aucun angle (FUN_00a03290) : une cible dans
+// le dos tord le cou. Regles du logiciel, valeurs choisies a l'oeil : la tete se tourne par rapport a la poitrine (os 3 ; reperes
+// du jeu : x = haut, -y = devant, z = sa droite) ; au dela de ce qu'elle peut, le buste aide (drapeau 2), puis la tete reste en
+// butee ; plus loin encore (lache), le personnage abandonne et reprend sa pose, jusqu'a ce que la cible revienne (reprend).
+const REGARD_BORNE = 256;
+const COU = { cote: 70, haut: 45, bas: 50, buste: 30, busteDes: 35, lache: 45, reprend: 25, duree: 0.65, retour: 0.9 };  // degres, secondes
+const DEG = Math.PI / 180, borner = (x, a, b) => Math.max(a, Math.min(b, x));
+// Orientation d'une tete dans le repere de la poitrine : cote (+ = a sa droite), hauteur, penchement ; et l'inverse.
+function anglesTete(q) {
+  const m = compose(q, [0, 0, 0]), f = [-m[4], -m[5], -m[6]], y = Math.atan2(f[2], -f[1]), p = Math.asin(borner(f[0], -1, 1));
+  const u = [Math.cos(p), Math.sin(p) * Math.cos(y), -Math.sin(p) * Math.sin(y)], v = cross(f, u);
+  return [y, p, Math.atan2(m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[0] * u[0] + m[1] * u[1] + m[2] * u[2])];
+}
+function teteAngles(y, p, r) {
+  const f = [Math.sin(p), -Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y)], u = [Math.cos(p), Math.sin(p) * Math.cos(y), -Math.sin(p) * Math.sin(y)], v = cross(f, u);
+  const h = [0, 1, 2].map(i => u[i] * Math.cos(r) + v[i] * Math.sin(r)), z = cross(h, f).map(x => -x);
+  return quat([h[0], h[1], h[2], 0, -f[0], -f[1], -f[2], 0, z[0], z[1], z[2], 0], 0);
+}
+const DROIT = quat([0, 0, 1, 0, -1, 0, 0, 0, 0, -1, 0, 0], 0);  // tete droite, vers l'avant de l'acteur
+// Direction de la cible depuis les yeux, dans le repere de la poitrine (avant que le buste ne tourne) : cote et hauteur en degres.
+function versCible(target, place, tete, cadre) {
+  const back = rigidInverse(place), P = [0, 1, 2].map(i => back[i] * target[0] + back[4 + i] * target[1] + back[8 + i] * target[2] + back[12 + i]);
+  const d = sub(P, [0, 1, 2].map(i => tete[12 + i] + 0.085 * cadre[i])), loin = Math.hypot(...d);
+  const c = [0, 4, 8].map(o => dot(d, [cadre[o], cadre[o + 1], cadre[o + 2]]) / (loin || 1));
+  const y = Math.atan2(c[2], -c[1]) / DEG, p = Math.asin(borner(c[0], -1, 1)) / DEG;
+  // Presque a la verticale du cou, le cote n'a plus de sens : il compte de moins en moins.
+  return { y, p, loin, cote: Math.abs(y) * borner((90 - Math.abs(p)) / 20, 0, 1) };
+}
+// Moments ou un personnage perd des yeux la cible de ses regards crees, sans dessiner : [[debut du regard, [[de, a] en secondes apres ce
+// debut, ...]], ...]. null : une animation n'est pas encore chargee. Memes seuils que regardBorne.
+function porteeRegards(a) {
+  const garde = sceneTime, out = [];
+  try {
+    for (const [debut, cible, duree, drapeaux] of (a.pas && a.pas[0] && a.pas[0].regards || []).filter(e => e[1] && e[3] & REGARD_BORNE)) {
+      const n = Math.max(4, Math.min(40, Math.ceil(duree / 0.1))), max = COU.cote + (drapeaux & 2 ? COU.buste : 0), trous = [];
+      let qp = null, perdu = false, de = 0;
+      for (let i = 0; i <= n; i++) {
+        const dt = duree / n, t = sceneTime = debut + dt * i;
+        if (t < 0) continue;
+        const e = poseAt(a, t), clip = e.name ? animation(e.name, a.corps, e.emplacement === undefined ? a.role || 0 : e.emplacement) : null;
+        if (!clip) return null;
+        restInverses(clip);
+        const bones = sample(clip.matrices, e.frame, !e.garde, clip), monde = k => mul(bones.subarray(k * 16, k * 16 + 16), clip.reposMonde[k]);
+        const camera = cible.camera && poseCameraFilm(), c = cible.camera ? camera && camera.p : lieuRegarde(cible);
+        const q = quat(monde(3), 0); qp = qp ? slerp(qp, q, Math.min(1, dt / 0.6)) : q;
+        const cote = c ? versCible(c, placeMatrix(e.position, e.angle || 0), monde(29), compose(qp, [0, 0, 0])).cote : 0, avant = perdu;
+        if (cote > max + COU.lache) perdu = true; else if (cote < max + COU.reprend) perdu = false;
+        if (perdu && !avant) de = t - debut; else if (avant && !perdu) trous.push([de, t - debut]);
+      }
+      if (perdu) trous.push([de, duree]);
+      out.push([debut, trous.map(x => x.map(v => +v.toFixed(2)))]);
+    }
+  } finally { sceneTime = garde; }
+  return out;
+}
+function regardBorne(st, look, target, bones, clip, place, dt, saut) {
+  const rest = i => clip.reposMonde[i], monde = (b, i) => mul(b.subarray(i * 16, i * 16 + 16), rest(i));
+  const below = (k, i) => { for (let q = k; q >= 0; q = clip.parents[q]) if (q === i) return true; return false; };
+  const h = st.borne || (st.borne = { y: { x: 0, v: 0 }, p: { x: 0, v: 0 }, w: { x: 0, v: 0 }, b: { x: 0, v: 0 }, lent: null, perdu: false, vu: null, qm: null, cadre: null });
+  const poitrine = monde(bones, 3), tete = monde(bones, 29), qt = quat(tete, 0);
+  // Repere des limites : la poitrine moyenne des dernieres 0,6 s ; une marche la fait osciller de 20 degres a chaque pas, la
+  // cible passait sans arret de "a portee" a "trop loin".
+  const qp = h.cadre = h.cadre && !saut ? slerp(h.cadre, quat(poitrine, 0), Math.min(1, dt / 0.6)) : quat(poitrine, 0), cadre = compose(qp, [0, 0, 0]);
+  // La tete reste fixee sur sa direction quand le buste bouge (marche, demi-tour) : la direction deja atteinte est reprise de
+  // l'image d'avant dans le repere de la poitrine d'aujourd'hui, avant tout lissage.
+  const qm = quat(mul(place, cadre), 0), ecart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  if (h.qm && !saut && dt > 0) {
+    const [y, p] = anglesTete(qmul(qmul(qconj(qm), h.qm), teteAngles(h.y.x, h.p.x, 0))), max = (COU.cote + COU.buste * h.b.x) * DEG;
+    h.y.x = borner(h.y.x + ecart(y, h.y.x), -max, max); h.p.x = borner(p, -COU.bas * DEG, COU.haut * DEG);
+  }
+  h.qm = qm;
+  if (st.reprise) {
+    const [y, p] = anglesTete(qmul(qconj(qp), st.reprise));
+    h.y.x = y; h.p.x = p; h.w.x = 1; h.vu = [y, p]; st.reprise = null;
+  }
+  const anime = anglesTete(qmul(qconj(DROIT), qt)), penche = borner(anglesTete(qmul(qconj(qp), qt))[2], -15 * DEG, 15 * DEG);
+  let voulu = 0;
+  if (look && target) {
+    const { y, p, cote, loin } = versCible(target, place, tete, cadre), max = COU.cote + (look.drapeaux & 2 ? COU.buste : 0);
+    if (saut) h.perdu = cote > max + (COU.lache + COU.reprend) / 2; else if (cote > max + COU.lache) h.perdu = true; else if (cote < max + COU.reprend) h.perdu = false;
+    if (loin > 0.2 && !h.perdu) {
+      const by = borner(y, -max, max), k = Math.sqrt(1 - 0.5 * (by / max) ** 2);  // tete tournee a fond : elle se leve et se baisse moins
+      const but = [by * DEG, borner(p, -COU.bas * k, COU.haut * k) * DEG];
+      // Meme instant mais cible deplacee (reglage en pause) : tout de suite en place.
+      const deplace = dt === 0 && h.vu && Math.hypot(but[0] - h.vu[0], but[1] - h.vu[1]) > 0.05;
+      if (saut || deplace || h.w.x < 0.01) { h.y.x = but[0]; h.p.x = but[1]; h.y.v = h.p.v = 0; }
+      else { smoothTo(h.y, but[0], dt, COU.duree); smoothTo(h.p, but[1], dt, COU.duree); }
+      h.vu = but;
+    }
+    if (!h.perdu) voulu = look.force;
+    const bv = look.drapeaux & 2 ? 1 : 0;
+    if (saut) { h.b.x = bv; h.b.v = 0; } else smoothTo(h.b, bv, dt, COU.duree);
+  }
+  if (saut) { h.w.x = voulu; h.w.v = 0; } else smoothTo(h.w, voulu, dt, voulu ? COU.duree : COU.retour);
+  const w = borner(h.w.x, 0, 1);
+  // Gestes de tete de l'animation (oui, non) : ce qui s'ecarte de sa moyenne des dernieres 0,8 s est garde, 20 degres au plus.
+  if (!h.lent || saut) h.lent = anime.slice(); else h.lent = h.lent.map((v, i) => v + ecart(anime[i], v) * Math.min(1, dt / 0.8));
+  if (w < 0.002) return bones;
+  const geste = anime.map((v, i) => borner(ecart(v, h.lent[i]), -20 * DEG, 20 * DEG));
+  const out = new Float32Array(bones);
+  const tourner = (os, q) => {
+    const W = monde(out, os), p = [W[12], W[13], W[14]], M = mul(compose(q, p), new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -p[0], -p[1], -p[2], 1]));
+    for (let k = 0; k < 30; k++) if (below(k, os)) out.set(mul(M, out.subarray(k * 16, k * 16 + 16)), k * 16);
+  };
+  // Buste : sa part au dela de busteDes, autour de l'axe de la poitrine, moitie ventre, moitie poitrine.
+  const total = h.y.x / DEG, part = Math.sign(total) * borner((Math.abs(total) - COU.busteDes) * COU.buste / (COU.cote + COU.buste - COU.busteDes), 0, COU.buste) * w * h.b.x * DEG;
+  const autour = a => { const s = Math.sin(a / 2); return [poitrine[0] * s, poitrine[1] * s, poitrine[2] * s, Math.cos(a / 2)]; };
+  st.buste = null;
+  if (part) {
+    for (const os of [2, 3]) tourner(os, autour(-part / 2));
+    // Pour ce qu'il a en main (suivreBuste) : le mouvement de la poitrine, que ses bras suivent, et la place de ses bras avant.
+    const P = place, apres = monde(out, 3);
+    st.buste = { t: sceneTime, D: mul(mul(P, mul(apres, rigidInverse(poitrine))), rigidInverse(P)), c: mul(P, poitrine).slice(12, 15),
+      bras: [7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20].map(i => mul(P, monde(bones, i)).slice(12, 15)) };
+  }
+  // Tete : orientation visee (repere de la poitrine avant le buste, donc juste dans les deux cas), gestes gardes ; le cou fait la moitie.
+  const vise = qmul(qp, teteAngles(h.y.x + geste[0], borner(h.p.x + geste[1], -COU.bas * DEG, COU.haut * DEG), penche));
+  const depart = quat(monde(out, 29), 0), fin = slerp(depart, vise, w);
+  tourner(4, slerp([0, 0, 0, 1], qmul(fin, qconj(depart)), 0.5));
+  const T = monde(out, 29);
+  out.set(mul(compose(fin, [T[12], T[13], T[14]]), clip.inverses[29]), 29 * 16);
+  return out;
+}
+// Accessoire tenu par un personnage dont le buste tourne pour regarder : il suit ses bras ; loin d'eux (pose sur une table par le
+// geste), il ne bouge pas. m : matrice de l'objet dans le monde, o : son milieu dans son repere.
+function suivreBuste(h, m, o) {
+  const b = h && h.regard && h.regard.buste;
+  if (!b || Math.abs(b.t - sceneTime) > 1e-4) return m;
+  const p = [0, 1, 2].map(i => m[i] * o[0] + m[4 + i] * o[1] + m[8 + i] * o[2] + m[12 + i]);
+  const loin = Math.min(...b.bras.map(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]))), k = borner((0.7 - loin) / 0.35, 0, 1);
+  if (!k) return m;
+  if (k >= 1) return mul(b.D, m);
+  const D = b.D, c = b.c, bouge = [0, 1, 2].map(i => (D[i] * c[0] + D[4 + i] * c[1] + D[8 + i] * c[2] + D[12 + i] - c[i]) * k);
+  return mul(mul(compose(slerp([0, 0, 0, 1], quat(D, 0), k), c.map((v, i) => v + bouge[i])), new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -c[0], -c[1], -c[2], 1])), m);
+}
 function applyLook(owner, bones, clip, place, t) {
   const look = lookNow(owner, t);
   const st = owner.regard || (owner.regard = { t: null, ang: [0, 1, 2].map(() => ({ x: 0, v: 0 })), z: null, actif: false });
@@ -4590,7 +5183,20 @@ function applyLook(owner, bones, clip, place, t) {
   // Avec les yeux, la direction du visage pour les plans cadres : -y de l'os de la tete (x y monte ; mesure sur set_bar,
   // deux acteurs assis face a face : -y a 11° et 2° de leur cap).
   const teteDe = w => ({ t, p: eyeOf(w), f: norm([-w[4], -w[5], -w[6]]) });
-  const target = look ? lookTarget(look) : null;
+  const borne = look && look.drapeaux & REGARD_BORNE, target = look ? borne ? lieuRegarde(look.cible) : lookTarget(look) : null;
+  // Regard borne, et son retour a la pose une fois fini (le poids redescend) ; regard du jeu juste apres : par-dessus lui.
+  if (st.borne && (jump || st.borne.w.x <= 0.002) && !borne) st.borne = null;
+  st.buste = null;
+  if (borne || st.borne && (!look || !target)) {
+    // Il suivait un regard du jeu a l'image d'avant : le nouveau part de la direction ou sa tete se trouve deja.
+    st.reprise = borne && st.actif && !st.borne && !jump ? st.teteJeu : null;
+    st.actif = false;
+    // Changement de plan pendant qu'il regarde la camera : il regarde deja la nouvelle.
+    const cam = borne && look.cible.camera ? target : null, coupe = !!(cam && st.cam) && Math.hypot(...sub(cam, st.cam)) > 0.5 + 12 * dt; st.cam = cam && [...cam];
+    const out = regardBorne(st, borne ? look : null, target, bones, clip, place, dt, jump || coupe);
+    owner.teteMonde = teteDe(mul(place, world(out, 29)));
+    return out;
+  }
   if (!look || !target) {
     st.actif = false; st.ang.forEach(s => { s.x = 0; s.v = 0; }); st.z = null;
     owner.teteMonde = teteDe(mul(place, world(bones, 29)));
@@ -4619,6 +5225,12 @@ function applyLook(owner, bones, clip, place, t) {
   // Tete (os 29, +0x570) x Rot(0,8 x poids x angles) (0xa03bba) ; la rotation entiere va a la copie du controleur (+0x8c).
   const head = compose(qmul(hq, vecToQuat(st.ang.map(s => s.x * w * 0.8))), hp);
   out.set(mul(head, clip.inverses[29]), 29 * 16);
+  st.teteJeu = quat(head, 0);
+  if (st.borne) {
+    const suite = regardBorne(st, null, null, out, clip, place, dt, false);
+    owner.teteMonde = teteDe(mul(place, world(suite, 29)));
+    return suite;
+  }
   owner.teteMonde = teteDe(mul(place, head));
   return out;
 }
@@ -4660,7 +5272,10 @@ function drawActor(a, viewProj) {
   // Os 30 et 31 : le cou et la tete du corps, corriges pour la tete et la coiffure (leur squelette de repos differe).
   // Objet anime (chien, cheval : jusqu'a 64 os) : ses matrices telles quelles.
   const all = new Float32Array(64 * 16);
-  if (a.anime) all.set(bones.subarray(0, Math.min(bones.length, 64 * 16)));
+  // Objet de scene (un noeud par morceau, acteurs.places_noeuds) : pareil, les noeuds sans matrice au repos (38 morceaux de
+  // p_ramp_roadworks ; ses noeuds 30 a 33 prenaient les os du cou et de la tete d'un acteur, les suivants rien).
+  if (a.modeles[0].endsWith("|objet")) all.set(identite64);
+  if (a.anime || a.modeles[0].endsWith("|objet")) all.set(bones.subarray(0, Math.min(bones.length, 64 * 16)));
   else {
     all.set(bones.subarray(0, 30 * 16));
     [4, 29].forEach((bone, k) => {
@@ -4677,6 +5292,8 @@ function drawActor(a, viewProj) {
   const objet = a.modeles[0].endsWith("|objet") || a.modeles[0].endsWith("|anime") || a.modeles[0].endsWith("|peau");
   const ap = gl.getAttribLocation(skin, "p"), at = gl.getAttribLocation(skin, "t"), ao = gl.getAttribLocation(skin, "o"), aw = gl.getAttribLocation(skin, "w");
   for (const k of [ap, at, ao, aw]) gl.enableVertexAttribArray(k);
+  // Traces de balle : sur le costume et ses pieces (bottes, veste...), ni la tete ni la coupe (autre squelette de repos).
+  const traces = poserTraces(owner, !objet && !a.decor && !a.anime);
   // Deux passes : l'acteur, puis son ombre. Le stencil evite que les ombres qui se croisent foncent deux fois.
   // 2e passe : la silhouette de l'ombre (FUN_009a0760), tracee dans sa cible puis lue (ombreActeur). Ni le decor anime, ni
   // les objets poses animes, ni un acteur sans ombre (noshadow / fadeshadow).
@@ -4696,13 +5313,13 @@ function drawActor(a, viewProj) {
         if (o === 0) centreOmbre = [place[0] * x + place[4] * y + place[8] * z + place[12], place[1] * x + place[5] * y + place[9] * z + place[13]];
         z0 = Math.min(z0, place[2] * x + place[6] * y + place[10] * z + place[14]); }
       if (z0 < 1e8) bas = z0; } }
-  for (let pass = 0; pass < (castsShadow ? 2 : 1); pass++) {
+  for (let pass = a.ombreSeule ? 1 : 0; pass < (castsShadow || a.ombreSeule ? 2 : 1); pass++) {
   gl.uniform1f(gl.getUniformLocation(skin, "ombre"), pass);
   // Plan de l'ombre : la place de l'acteur, ou son point le plus bas s'il est plus bas (propre au logiciel, demande de
   // l'utilisateur 2026-11-14, bug aussi dans le jeu). alien_ambush reglage Atterrissage : alien_corridor_drop fait
   // descendre la place en ligne droite (2,89 -> 1,41 m de 11,5 a 13,5 s) alors que le corps touche deja le sol (0,32 m) :
   // projetee depuis la place, l'ombre glissait de cote puis revenait.
-  gl.uniform1f(gl.getUniformLocation(skin, "sol"), bas === null ? a.position[2] : Math.min(a.position[2], bas));
+  gl.uniform1f(gl.getUniformLocation(skin, "sol"), a.ombreSeule ? a.ombreSeule.sol : bas === null ? a.position[2] : Math.min(a.position[2], bas));
   if (pass) {
     endMaterial(objet);
     // Petit modele (voitures miniatures de set_mincity, 15 cm ; 2026-11-17) : case de trace reduite a sa taille. Le jeu trace
@@ -4711,7 +5328,7 @@ function drawActor(a, viewProj) {
     // forme). Modeles de 1 m et plus (acteurs, chevaux) : case inchangee.
     const echelle = tailleOmbre(a);
     const centre = centreOmbre || a.position;
-    var boite = [centre[0] - 0.399703 * 0.9 * echelle, centre[1] + 0.492809 * 0.9 * echelle, OMBRE_BOITE * echelle];
+    var boite = a.ombreSeule || [centre[0] - 0.399703 * 0.9 * echelle, centre[1] + 0.492809 * 0.9 * echelle, OMBRE_BOITE * echelle];
     ombreCase();
     gl.clearColor(1, 1, 1, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.CULL_FACE);
@@ -4727,6 +5344,7 @@ function drawActor(a, viewProj) {
   const teteNom = noms.find(estTete), tetePart = teteNom ? model(teteNom).parts.find(p => /\.png$/.test(p.material || "")) : null;
   const teteMat = tetePart ? tetePart.material : null;
   for (const name of noms) faceParts(owner, name, visage).forEach((part, index) => {
+    if (traces) gl.uniform4fv(gl.getUniformLocation(skin, "impC[0]"), estTete(name) || name.startsWith("hair_") ? SANS_TRACE : traces);
     if (!part.ob || (pass && objet && part.melange)) return;
     if (objet && !a.decor && phaseTransp !== null && (phaseTransp === 1) !== !!part.melange) return;
     if (objet && !shown(part, a.masque || 0)) return;
@@ -4808,6 +5426,7 @@ function drawActor(a, viewProj) {
   if (pass) {
     gl.uniform1f(gl.getUniformLocation(skin, "modeOmbre"), 0);
     if (bas !== null) boite.bas = bas;
+    if (!a.ombreSeule) { boite.sol = bas === null ? a.position[2] : Math.min(a.position[2], bas); boite.echelle = tailleOmbre(a); }
     ombresEnAttente.push(boite);
     gl.disable(gl.SCISSOR_TEST);
     versScene(); gl.viewport(0, 0, canvas.width, canvas.height);
@@ -4832,21 +5451,56 @@ function fillOverlays(list, current) {
     sel.blur();
   };
 }
-function fillBackdrops(list, current) {
-  const sel = $("fondScene"); sel.innerHTML = "";
-  let group = null;
-  for (const b of list) {
-    if (!group || group.projection !== b.projection) { group = document.createElement("optgroup"); group.label = b.projection ? trad("vue.projections") : trad("vue.fonds"); group.projection = b.projection; sel.appendChild(group); }
-    const o = document.createElement("option"); o.value = b.valeur; o.textContent = b.nom; group.appendChild(o);
-  }
-  sel.value = (current || "").replace(/\.dds$/, "");
-  sel.onchange = async () => {
-    await fetch("/etat", { method: "POST", body: JSON.stringify({ fond: sel.value, jeton: state.jeton }) });
-    const s = await freshState(); if (!s) return;
-    state.fond = s.fond; state.projection = s.projection; backdrop = null;
-    sel.blur();
-  };
+// Toile de fond : le bouton montre celle de la scene, un clic ouvre les miniatures (vue3d.py backdrops, backdrop_thumbnail)
+// par-dessus le panneau. Un clic sur une miniature pose le fond tout de suite ; la grille reste ouverte pour comparer.
+let fonds = [], fondDecor = "", fondDemande = 0, fondEnvoi = Promise.resolve();
+const nomFond = f => (f || "").replace(/\.dds$/, ""), miniatureFond = v => "/fond/miniature?nom=" + encodeURIComponent(v);
+function fillBackdrops(list, current, decor) {
+  fonds = list; fondDecor = nomFond(decor);
+  marquerFond(nomFond(current));
+  if (!$("choixFonds").hidden) dessinerFonds();
 }
+function marquerFond(valeur) {
+  const b = fonds.find(x => x.valeur === valeur), im = $("fondScene").querySelector("img");
+  im.classList.toggle("sans", !b); if (b && im.getAttribute("src") !== miniatureFond(valeur)) im.src = miniatureFond(valeur);
+  $("fondScene").querySelector("span").textContent = b ? b.nom : valeur;
+  $("grilleFonds").querySelectorAll("button").forEach(x => { const oui = x.dataset.fond === valeur; x.classList.toggle("choisi", oui); x.setAttribute("aria-pressed", oui); });
+}
+function dessinerFonds() {
+  const boite = $("grilleFonds"), simple = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), mots = simple($("chercheFond").value).split(/\s+/).filter(Boolean);
+  // En tete, la toile d'origine du decor : on y revient sans la chercher.
+  const liste = [...fonds.filter(b => b.valeur === fondDecor).map(b => ({ ...b, groupe: "decor" })), ...fonds.filter(b => b.valeur !== fondDecor)];
+  const titres = { decor: trad("vue.fond_du_decor"), fond: trad("vue.fonds"), aerien: trad("vue.fonds_aeriens"), projection: trad("vue.projections"), calque: trad("vue.fonds_calques") };
+  boite.innerHTML = ""; let groupe = null;
+  for (const b of liste) {
+    const texte = simple(b.nom + " " + b.valeur); if (!mots.every(m => texte.includes(m))) continue;
+    if (b.groupe !== groupe) { groupe = b.groupe; const h = document.createElement("h3"); h.textContent = titres[groupe]; boite.appendChild(h); }
+    const c = document.createElement("button"), im = document.createElement("img"); c.dataset.fond = b.valeur; c.title = b.valeur;
+    im.loading = "lazy"; im.alt = ""; im.src = miniatureFond(b.valeur); c.append(im, b.nom);
+    c.onclick = () => { c.blur(); choisirFond(b.valeur); };
+    boite.appendChild(c);
+  }
+  if (!groupe) { const p = document.createElement("p"); p.textContent = trad("vue.fond_rien"); boite.appendChild(p); }
+  marquerFond(nomFond(state.fond));
+}
+async function choisirFond(valeur) {
+  const n = ++fondDemande; marquerFond(valeur);
+  // L'un apres l'autre : le dernier fond clique est aussi le dernier recu.
+  await (fondEnvoi = fondEnvoi.catch(() => {}).then(() => n === fondDemande && fetch("/etat", { method: "POST", body: JSON.stringify({ fond: valeur, jeton: state.jeton }) })));
+  if (n !== fondDemande) return;
+  const s = await freshState(); if (!s || n !== fondDemande) return;  // Un autre fond choisi entre-temps : le sien suit.
+  state.fond = s.fond; state.projection = s.projection; backdrop = null; marquerFond(nomFond(s.fond));
+}
+function ouvrirFonds(oui) {
+  $("choixFonds").hidden = !oui;
+  if (!oui) return;
+  $("chercheFond").value = ""; dessinerFonds();
+  const c = $("grilleFonds").querySelector(".choisi"); if (c) c.scrollIntoView({ block: "center" });
+}
+$("fondScene").onclick = () => { $("fondScene").blur(); ouvrirFonds(true); };
+$("fermerFonds").onclick = () => { $("fermerFonds").blur(); ouvrirFonds(false); };
+$("chercheFond").oninput = dessinerFonds;
+$("chercheFond").onkeydown = e => { if (e.code === "Escape") { e.stopPropagation(); ouvrirFonds(false); } };
 // Etat de la scene apres un reglage. Le programme ignore les reglages d'une vue dont le jeton n'est plus le sien (scene
 // rouverte depuis) : au lieu de continuer sans effet, la vue se recharge sur la scene en cours.
 async function freshState() {
@@ -4959,9 +5613,78 @@ function propPlace(s, t, clip, p) {
 // peau, rigides), dans le repere du porteur. Tout objet a noeud cigarette_ca_ (vue3d.py "cigarette").
 // Scene Creator : meme correction pour tout objet deja en main au debut d'un geste (s.main : os de cette main), que les
 // enchainements libres d'une scene creee decollaient de la main pendant le fondu.
+// Cigarette tenue a la main (2026-12-30) : elle suit alors la main (os 8 ou 16) et non la tete, sinon elle s'en ecarte de 6 cm
+// pendant le fondu (highnoon_standoff2 a 15,3 s). Os choisi une fois par pas, au debut de l'animation : la main la plus proche
+// si elle est a moins de 20 cm, sinon la tete (mesure sur les animations du jeu : 7 a 13 cm en main, plus de 75 cm en bouche).
+function osCigarette(p, s, h) {
+  if (s.osCigarette !== undefined) return s.osCigarette;
+  const clip = piste(s.animation, p.mesh, p.indice), corps = animation(s.animation, h.corps, s.emplacement === undefined ? h.role || 0 : s.emplacement), centres = model(h.modeles[0]).osCentres;
+  if (!clip || !corps || !centres) return 29;
+  const c = sample(clip.matrices, 0, false, clip), os = sample(corps.matrices, 0, false, corps);
+  let choix = 29, ecart = 0.2;
+  for (const b of [8, 16]) {
+    if (!centres[b] || os.length < (b + 1) * 16) continue;
+    const q = centres[b], w = q[3], m = os.subarray(b * 16, b * 16 + 16);
+    const d = Math.hypot(...[0, 1, 2].map(i => (m[i] * q[0] + m[4 + i] * q[1] + m[8 + i] * q[2]) / w + m[12 + i] - c[12 + i]));
+    if (d < ecart) { ecart = d; choix = b; }
+  }
+  return s.osCigarette = choix;
+}
+// Tout objet tenu en main (2026-12-30, demande de l'utilisateur, sneak_torch : la lampe torche traversait la main, 11 cm d'ecart a
+// 6,2 s et 34 cm a 14,4 s, le temps du fondu) : meme exception, etendue. Un objet est "en main" si sa piste reste fixe par rapport a
+// la main (2,5 cm, 8 degres) avant ET apres le changement d'animation, que cette main bouge, et qu'elle le touche ; sinon rien ne
+// change (objet pose, pris a ce moment, passe dans l'autre main, vehicule). Lache pendant le fondu (tireur abattu) : il suffit qu'il
+// parte de la meme prise. Prise differente (pelle) : elle glisse de l'une a l'autre ; trop differente (mallette retournee de
+// 180 degres) : elle change d'un coup, comme dans le jeu, mais l'objet reste dans la main. Seuils CHOISIS.
+let OBJET_EN_MAIN = true;
+function priseMain(p, s, h, hp, cur, old) {
+  if (s.prise !== undefined) return s.prise;
+  const prev = p.pas[p.pas.indexOf(s) - 1];
+  if (p.noeud_place !== undefined || s.raccord || !prev || prev.porteur !== s.porteur || prev.animation !== hp.avant.name || prev.fin < s.debut - 0.05) return s.prise = null;
+  const mo = model(p.mesh + "|objet"), centres = model(h.modeles[0]).osCentres, a = piste(s.animation, p.mesh, p.indice), b = piste(prev.animation, p.mesh, p.indice);
+  if (!mo.ready || !centres || a === null || b === null) return null;
+  const noeud = c => c.corps ?? (c.suivis || [])[0], k = a && b ? noeud(a) : undefined;
+  if (k === undefined || noeud(b) !== k) return s.prise = null;
+  const boite = (mo.osBoites || {})[k];
+  if (!boite || Math.hypot(boite[3] - boite[0], boite[4] - boite[1], boite[5] - boite[2]) > 1.8) return s.prise = null;
+  const rel = (c, corps, os, f, boucle) => {
+    const H = sample(corps.matrices, f, boucle, corps), C = sample(c.matrices, f, boucle, c);
+    return H && C && H.length >= (os + 1) * 16 && C.length >= (k + 1) * 16 ? { H: H.slice(os * 16, os * 16 + 16), R: mul(rigidInverse(H.slice(os * 16, os * 16 + 16)), C.slice(k * 16, k * 16 + 16)) } : null;
+  };
+  const angle = (m, n) => Math.acos(Math.max(-1, Math.min(1, ([0, 1, 2, 4, 5, 6, 8, 9, 10].reduce((x, i) => x + m[i] * n[i], 0) - 1) / 2))) * 180 / Math.PI;
+  const loin = (m, n) => Math.hypot(m[12] - n[12], m[13] - n[13], m[14] - n[14]);
+  let choix = null;
+  for (const os of [8, 16]) {
+    if (!centres[os]) continue;
+    const q = centres[os], centre = [0, 1, 2].map(i => q[i] / q[3]), lieu = m => [0, 1, 2].map(i => m[i] * centre[0] + m[4 + i] * centre[1] + m[8 + i] * centre[2] + m[12 + i]);
+    // Images ou l'objet reste fixe dans la main (au moins 6, la duree du fondu, ou jusqu'au bout de l'animation), et chemin fait par la main.
+    const suivi = (c, corps, f, sens, boucle) => {
+      const d = rel(c, corps, os, f, boucle); if (!d) return null;
+      const p0 = lieu(d.H); let course = 0, ecart = 0;
+      for (let i = 1; i <= 30; i++) {
+        const g = f + sens * i; if (!boucle && (g < 0 || g > c.images - 1)) break;
+        const e = rel(c, corps, os, g, boucle), x = loin(e.R, d.R);
+        if (x > 0.025 || angle(e.R, d.R) > 8) { if (i <= 6) return null; break; }
+        ecart = Math.max(ecart, x); course = Math.max(course, Math.hypot(...lieu(e.H).map((v, j) => v - p0[j])));
+      }
+      return { R: d.R, course, ecart };
+    };
+    const avant = suivi(b, old, hp.avant.frame, -1, !hp.avant.garde), debut = rel(a, cur, os, s.image || 0, !!s.trajet);
+    if (!avant || !debut) continue;
+    const dist = loin(debut.R, avant.R), ang = angle(debut.R, avant.R);
+    const apres = suivi(a, cur, s.image || 0, 1, !!s.trajet) || (dist < 0.03 && ang < 10 ? { R: debut.R, course: 0, ecart: 0.025 } : null);
+    if (!apres || Math.max(apres.course, avant.course) < 0.03) continue;
+    // La main touche l'objet, avant et apres : centre de la main a moins de 12 cm de sa boite.
+    const touche = R => { const c = lieu(rigidInverse(R)); return Math.hypot(...[0, 1, 2].map(i => Math.max(boite[i] - c[i], 0, c[i] - boite[3 + i]))) <= 0.12; };
+    if (!touche(apres.R) || !touche(avant.R)) continue;
+    const e = Math.max(apres.ecart, avant.ecart);
+    if (!choix || e < choix.ecart) choix = { os, noeud: k, ecart: e, avant: dist <= 0.4 && ang <= 90 ? avant.R : null };
+  }
+  return s.prise = choix;
+}
 function cigaretteDansFondu(p, s) {
-  const os = s.main !== undefined ? s.main : p.cigarette ? 29 : undefined;
-  if (os === undefined || p.sansFondu || s.porteur === undefined || s.porteur === null || sceneTime >= s.fin || !p.pose) return;
+  let os = s.main !== undefined ? s.main : p.cigarette ? 29 : undefined;
+  if (os === undefined && !OBJET_EN_MAIN || p.sansFondu || s.porteur === undefined || s.porteur === null || sceneTime >= s.fin || !p.pose) return;
   const owners = [...state.acteurs, ...(state.pantins_visibles === false ? [] : state.pantins || [])];
   const h = owners[s.porteur];
   if (!h || h.os || h.poseFixe) return;
@@ -4970,11 +5693,21 @@ function cigaretteDansFondu(p, s) {
   const cur = animation(hp.name, h.corps, hp.emplacement === undefined ? h.role || 0 : hp.emplacement);
   const old = animation(hp.avant.name, h.corps, hp.avant.emplacement === undefined ? h.role || 0 : hp.avant.emplacement);
   if (!cur || !old) return;
+  const prise = os === undefined ? priseMain(p, s, h, hp, cur, old) : null;
+  if (os === undefined && !prise) return;
+  if (prise) os = prise.os; else if (s.main === undefined) os = osCigarette(p, s, h);
   const now = sample(cur.matrices, hp.frame, !hp.garde, cur), from = sample(old.matrices, hp.avant.frame, !hp.avant.garde, old);
   if (!now || !from || now.length < 30 * 16) return;
   const mixed = blendBones(from, now, hp.avant.poids, cur);
   const place = placeMatrix(hp.position, hp.angle || 0);
-  const C = mul(mul(place, mul(mixed.slice(os * 16, os * 16 + 16), rigidInverse(now.slice(os * 16, os * 16 + 16)))), rigidInverse(place));
+  let main = mul(mixed.slice(os * 16, os * 16 + 16), rigidInverse(now.slice(os * 16, os * 16 + 16)));
+  if (prise && prise.avant) {
+    // Prise de la main passee doucement de l'ancienne animation a la nouvelle, avec le poids du fondu.
+    const c = piste(s.animation, p.mesh, p.indice), m = sample(c.matrices, hp.frame, !hp.garde, c).slice(prise.noeud * 16, prise.noeud * 16 + 16), k = hp.avant.poids;
+    const R = mul(rigidInverse(now.slice(os * 16, os * 16 + 16)), m), A = prise.avant;
+    main = mul(mul(mixed.slice(os * 16, os * 16 + 16), compose(slerp(quat(A, 0), quat(R, 0), k), [0, 1, 2].map(i => A[12 + i] + (R[12 + i] - A[12 + i]) * k))), rigidInverse(m));
+  }
+  const C = mul(mul(place, main), rigidInverse(place));
   const m = mul(C, placeMatrix(p.pose.position, p.pose.angle));
   p.pose = { position: [m[12], m[13], m[14]], angle: p.pose.angle, matrice: m };
 }
@@ -5071,7 +5804,13 @@ function keepParts(p, index, clip, bones, t) {
 }
 // Pose d'un objet a un autre instant (fumee de cigarette) : drawProp sans dessiner, arguments de drawActor captures.
 let propCapture = null;
-function drawPropActor(a, viewProj) { if (propCapture) propCapture.push(a); else drawActor(a, viewProj); }
+// Lampe torche : toujours le modele eteint du jeu. p_flashlight_on.msh est la meme lampe plus un petit cone de lumiere de 17 cm en
+// verre ; dessine avec le faisceau du projecteur, il donnait deux lumieres l'une dans l'autre (2026-12-30, demande de l'utilisateur).
+function drawPropActor(a, viewProj) {
+  if (propCapture) { propCapture.push(a); return; }
+  if (/^p_flashlight_on\.msh/i.test(a.modeles[0]) && model("p_flashlight.msh|objet").ready) a = { ...a, modeles: ["p_flashlight.msh|objet"] };
+  drawActor(a, viewProj);
+}
 // ----- Accessoires tenus d'une scene creee (Scene Creator, etape 4 ; accessoires_creees.py) -----
 // p.phases dit ce que devient l'objet au fil de la scene : "piste" (un geste du porteur l'anime : regles du jeu, drawProp),
 // "main" (il suit rigidement un os du porteur depuis la pose de l'instant ref, ou depuis la prise d'un geste du jeu),
@@ -5136,6 +5875,7 @@ function poseTenue(p, t, rang = 0) {
   }
   return f.garde;
 }
+function milieuObjet(p, os) { const o = model(p.mesh + "|objet").center, m = os || identity; return [0, 1, 2].map(i => m[i] * o[0] + m[4 + i] * o[1] + m[8 + i] * o[2] + m[12 + i]); }
 function dessinerTenu(p, viewProj) {
   const f = phaseTenue(p, sceneTime);
   // Pistes demandees d'avance : l'objet ne manque pas au debut d'un geste.
@@ -5143,12 +5883,20 @@ function dessinerTenu(p, viewProj) {
   if (f && f.etat === "piste") {
     if (!piste(p.pas[f.n].animation, p.mesh, p.indice)) { p.pose = null; return; }
     p.enPiste = true;
-    try { drawProp(p, viewProj); } finally { p.enPiste = false; }
+    const h = porteursPossibles()[p.pas[f.n].porteur], tourne = h && h.regard && h.regard.buste, capture = propCapture;
+    if (tourne) propCapture = [];
+    let pris = null;
+    try { drawProp(p, viewProj); } finally { p.enPiste = false; if (tourne) { pris = propCapture; propCapture = capture; } }
+    for (const b of pris || []) {
+      const m = suivreBuste(h, b.poseFixe.matrice || placeMatrix(b.position, b.poseFixe.angle || 0), milieuObjet(p, b.os));
+      p.pose = b.poseFixe = { ...b.poseFixe, position: [m[12], m[13], m[14]], angle: Math.atan2(m[1], m[0]) * 180 / Math.PI, matrice: m }; b.position = b.poseFixe.position;
+      drawPropActor(b, viewProj);
+    }
     return;
   }
   const r = poseTenue(p, sceneTime);
   if (!r) { p.pose = null; return; }
-  const m = r.matrice;
+  const m = f.etat === "main" ? suivreBuste(porteursPossibles()[f.porteur], r.matrice, milieuObjet(p, r.os)) : r.matrice;
   p.pose = { position: [m[12], m[13], m[14]], angle: Math.atan2(m[1], m[0]) * 180 / Math.PI, matrice: m };
   p.dernier = r.os;
   drawPropActor({ modeles: [p.mesh + "|objet"], poseFixe: p.pose, os: r.os, position: p.pose.position, masque: maskAt(p.masque, sceneTime) }, viewProj);
@@ -5193,7 +5941,26 @@ function dessinerVehicule(p, viewProj) {
   p.pose = lieu; p.dernier = os;
   drawPropActor({ modeles: [p.mesh + "|objet"], poseFixe: lieu, os, position: lieu.position, masque: maskAt(p.masque, t) }, viewProj);
 }
+// Roues sans saut entre deux animations (vue3d.py roues_continues) : angle ajoute autour de l'essieu, au centre de la roue. Deux
+// points au meme instant : la piste change a cet instant, le second compte.
+function tournerRoues(p, os) {
+  const out = Float32Array.from(os);
+  for (const [n, [x, y, z], axe, points] of p.tours) {
+    if (out.length < (n + 1) * 16 || sceneTime < points[0][0]) continue;
+    let i = 0; while (i + 1 < points.length && points[i + 1][0] <= sceneTime) i++;
+    const a = points[i], b = points[i + 1], g = b && b[0] > a[0] ? a[1] + (b[1] - a[1]) * (sceneTime - a[0]) / (b[0] - a[0]) : a[1];
+    if (Math.abs(g) < 1e-4) continue;
+    const c = Math.cos(g), s = Math.sin(g);
+    const R = new Float32Array(axe === 1 ? [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1] : [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
+    out.set(mul(mul(out.slice(n * 16, n * 16 + 16), placeMatrix([x, y, z], 0)), mul(R, placeMatrix([-x, -y, -z], 0))), n * 16);
+  }
+  return out;
+}
 function drawProp(p, viewProj) {
+  if (p.rythme && !AU_RYTHME) {
+    const garde = sceneTime; sceneTime = auRythme(p.rythme, sceneTime); AU_RYTHME = true;
+    try { return drawProp(p, viewProj); } finally { sceneTime = garde; AU_RYTHME = false; }
+  }
   if (p.rail) return dessinerVehicule(p, viewProj);
   if (p.phases && !p.enPiste) return dessinerTenu(p, viewProj);
   // Objet tenu, anime seulement par une autre branche de la scene (vue3d.py "autre_branche" : lance-roquettes de
@@ -5272,6 +6039,13 @@ function drawProp(p, viewProj) {
   }
   let s = p.pas[0], prev = null;
   p.pas.forEach((step, n) => { if (sceneTime >= step.debut) { s = step; prev = p.pas[n - 1] || null; } });
+  // Cigarette jetee (vue3d.py cigarettes_jetees) : figee a l'instant ou elle est a plat au sol, la piste du jeu la fait remonter.
+  if (s.au_sol !== undefined && sceneTime > s.au_sol && sceneTime <= s.fin + 0.01) {
+    const keep = sceneTime;
+    sceneTime = s.au_sol;
+    try { drawProp(p, viewProj); } finally { sceneTime = keep; }
+    return;
+  }
   if (pisteEtrangere(p, s)) {
     p.pose = null;
     if (p.place_repos) drawPropActor(fixParts(p, { modeles: [p.mesh + "|objet"], poseFixe: { position: placeRepos(p, sceneTime).slice(0, 3), angle: p.place_repos[3] * 180 / Math.PI, matrice: restMatrix(placeRepos(p, sceneTime)) }, os: identity, position: placeRepos(p, sceneTime).slice(0, 3), masque: maskAt(p.masque, sceneTime) }), viewProj);
@@ -5417,6 +6191,7 @@ function drawProp(p, viewProj) {
       p.dernier = portesAutres(p, p.dernier, s);
     }
   }
+  if (p.tours && p.dernier) p.dernier = tournerRoues(p, p.dernier);
   if (p.pose) drawPropActor(parkVehicle(p, s, clip, fixParts(p, { modeles: [p.mesh + "|objet"], poseFixe: p.pose, os: p.dernier, position: p.pose.position, masque: maskAt(p.masque, sceneTime) })), viewProj);
 }
 // Vehicule gare (propre au logiciel, demande de l'utilisateur le 2026-11-12) : les pistes d'un vehicule posent sa carrosserie
@@ -5813,7 +6588,7 @@ function drawParticleBatch(data, file, mode, op, viewProj, primitive) {
   const wrap = mode === 6 ? gl.REPEAT : gl.CLAMP_TO_EDGE;
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
   gl.uniform1i(gl.getUniformLocation(particles, "s"), 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer); gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : new Float32Array(data), gl.DYNAMIC_DRAW);
   const ap = gl.getAttribLocation(particles, "p"), at = gl.getAttribLocation(particles, "t"), ac = gl.getAttribLocation(particles, "c");
   gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 36, 0);
   gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 36, 12);
@@ -5900,9 +6675,9 @@ function cigaretteTip(p, t) {
   const m = mul(place, (a.os || identity).slice(0, 16)), q = [0, 0, 0.1];
   return [0, 1, 2].map(i => m[i] * q[0] + m[4 + i] * q[1] + m[8 + i] * q[2] + m[12 + i]);
 }
-// Sang (reconstitution, absent du jeu) : commandes blood_cloud / blood_splash restees dans les scenes (voir flm.py), sur le
-// role touche ; A = numero d'os probable, B = intensite probable (non lus par le jeu). Taches fx_blood*.dds du jeu, rendu
-// comme ses particules en mode 2 (alpha), gravite du moteur (-9,8 m/s2). Formes, nombres et durees choisis : rien dans le jeu.
+// Sang (reconstitution, le jeu ne le dessine plus) : instants et personnages touches lus dans le jeu (effets.impacts : balle qui
+// touche le corps dans les gestes ; commandes blood_ des scenes, voir flm.py). Taches fx_blood*.dds du jeu, rendu comme ses
+// particules en mode 2 (alpha), gravite du moteur (-9,8 m/s2). Formes, nombres et durees CHOISIS : rien dans le jeu.
 let bloodLevel = 0, bloodTexture = "fx_blood.dds";
 try { bloodLevel = +(localStorage.getItem("sang") || 0); bloodTexture = localStorage.getItem("sangCouleur") || bloodTexture; } catch (e) {}
 // Reglages du sang : gardes dans ce navigateur (option de la vue, sans effet sur le film du jeu).
@@ -6014,49 +6789,181 @@ function gestureBlood(e, n, quad) {
     quad(pos, taille, 1.6 * (1 - u), 0.3 - 0.09 * u, elan);
   }
 }
+// Balle recue ("blood_cloud") : gouttes parties en deux gerbes, la plus forte dans le sens ou la balle pousse le corps, et une
+// brume courte. "blood_splash" : quelques gouttes molles, plus tard. Point de la blessure suivi tant que des gouttes en partent.
+// Les gouttes tombees restent a plat sur le sol SOL secondes, puis s'effacent.
+// Gouttes de 2 a 11 mm, nombreuses (version B choisie par l'utilisateur le 2026-12-29 ; avant : 8 a 32 mm, en forme de petales).
+const IMPACT = { blood_cloud: { gouttes: 650, duree: 0.22, vitesse: 3.6, taille: 1 }, blood_splash: { gouttes: 200, duree: 0.3, vitesse: 1.6, taille: 1.1 } };
+// Point touche (os de l'impact, k trentiemes de seconde apres) et sens de la balle : gardes seulement quand l'animation et le
+// modele sont charges (sinon pose de repos : sang au mauvais endroit).
+function lieuImpact(e, who, k) {
+  const places = e.places || (e.places = new Map());
+  if (places.has(k)) return places.get(k);
+  const q = actorPoint(who, e.debut + k / 30, e.os);
+  if (q.ready) places.set(k, q);
+  return q;
+}
+function sensImpact(e, n, who) {
+  if (e.sens && e.sens.sur) return e.sens;
+  // Sens de la balle : non donne par le jeu ; DEDUIT du recul du corps dans les 0,4 s qui suivent, sinon au hasard.
+  const a = lieuImpact(e, who, 0), b = lieuImpact(e, who, 12), v = [b.point[0] - a.point[0], b.point[1] - a.point[1]], l = Math.hypot(...v), h = hash(n, 0, 97, 0) * 2 * Math.PI;
+  return e.sens = { d: l > 0.06 ? [v[0] / l, v[1] / l] : [Math.cos(h), Math.sin(h)], sur: a.ready && b.ready };
+}
+// Trace de balle sur le corps (image de l'utilisateur, interface/impact_balle.png, 2026-12-30) : des l'impact et jusqu'a la fin de
+// la scene, option Sang active, balles seulement (e.balle). Fichier supprime = aucune trace. Taille de l'image en m (la tache en
+// occupe environ 60 %) et place CHOISIES : poitrine ou ventre, un peu au hasard ; du cote d'ou vient la balle.
+const TRACE_BALLE = { taille: 0.07, max: 6 }, SANS_TRACE = new Float32Array(24);
+let traceTex = null;
+function traceTexture() {
+  if (traceTex !== null) return traceTex;
+  traceTex = false;
+  const img = new Image(); imagesEnCours++;
+  img.onerror = () => { imagesEnCours--; };
+  img.onload = () => { imagesEnCours--; const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    // Cote ramene a 512 : une autre image, de n'importe quelle taille, marche aussi (WebGL 1 : puissances de deux).
+    const c = document.createElement("canvas"); c.width = c.height = 512; c.getContext("2d").drawImage(img, 0, 0, 512, 512);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    traceTex = tex; };
+  img.src = "/impact_balle.png";
+  return traceTex;
+}
+// Repere de la trace dans la pose de repos du corps (bras en croix, face vers +x, z en haut), calcule une fois.
+function repereTrace(e, n, who) {
+  if (e.trace) return e.trace;
+  const s = sensImpact(e, n, who), M = actorSkin(who, e.debut, e.os), c = (model(who.modeles[0]).osCentres || {})[e.os];
+  if (!s.sur || !M || !c) return null;
+  const pied = e.os === 23, vient = pied ? [-s.d[0] * 0.3, -s.d[1] * 0.3, 1] : [-s.d[0], -s.d[1], 0];
+  let W = norm([0, 1, 2].map(i => M[i * 4] * vient[0] + M[i * 4 + 1] * vient[1] + M[i * 4 + 2] * vient[2]));
+  // Corps : toujours surtout devant ou derriere (les bras cachent les flancs).
+  W = pied ? norm([0.2, 0, 1]) : norm([(W[0] < 0 ? -1 : 1) * Math.max(0.5, Math.abs(W[0])), W[1] * 0.4, W[2] * 0.3]);
+  const au = k => hash(n, k, 101, 0) - 0.5, a = 2 * Math.PI * hash(n, 3, 101, 0);
+  const C = c.slice(0, 3).map(x => x / c[3]), P = pied ? [C[0] + 0.09, C[1], C[2] * 0.3] : [C[0], C[1] + 0.13 * au(1), C[2] - (e.os === 3 ? 0.1 : 0) + 0.09 * au(2)];
+  const U0 = norm(cross(pied ? [0, 1, 0] : [0, 0, 1], W)), V0 = cross(W, U0), k = 1 / TRACE_BALLE.taille;
+  return e.trace = { P: [...P, pied ? 0.2 : 0.4], U: U0.map((x, i) => (x * Math.cos(a) + V0[i] * Math.sin(a)) * k), V: V0.map((x, i) => (x * Math.cos(a) - U0[i] * Math.sin(a)) * k) };
+}
+// Traces a poser sur ce personnage a cet instant : reglees une fois par personnage dans le programme skin.
+function poserTraces(who, corps) {
+  const C = new Float32Array(24), U = new Float32Array(18), V = new Float32Array(18); let i = 0;
+  if (corps && bloodLevel && !PASSE_LAMPE && !SILHOUETTE) (state.effets || []).forEach((e, n) => {
+    if (!e.balle || e.role !== who.numero || e.debut > sceneTime || i >= TRACE_BALLE.max) return;
+    const r = traceTexture() && repereTrace(e, n, who);
+    if (r) { C.set(r.P, i * 4); U.set(r.U, i * 3); V.set(r.V, i * 3); i++; }
+  });
+  gl.uniform4fv(gl.getUniformLocation(skin, "impC[0]"), C); gl.uniform1i(gl.getUniformLocation(skin, "impTex"), 10);
+  if (!i) return null;
+  gl.uniform3fv(gl.getUniformLocation(skin, "impU[0]"), U); gl.uniform3fv(gl.getUniformLocation(skin, "impV[0]"), V);
+  gl.uniform1f(gl.getUniformLocation(skin, "impVert"), /green/.test(bloodTexture) ? 1 : /black/.test(bloodTexture) ? 2 : 0);
+  gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, traceTex); gl.activeTexture(gl.TEXTURE0);
+  return C;
+}
+// Raccord des gouttes avec la trace du corps (logiciel, 2026-12-30) : la trace recoit la lumiere du vetement, les gouttes non, et
+// le rouge du jeu (97) est plus sombre que celui de la trace (118). Couleur des gouttes x rapport des deux textures x lumiere
+// moyenne au point touche (carte lf, eclairage de la scene) ; jamais plus sombre qu'avant, 1,9 fois plus clair au plus.
+function raccordSang(pos) {
+  const base = /black/.test(bloodTexture) ? 0 : /green/.test(bloodTexture) ? 0.7 : 1.2, L = LUM || lumiereScene(), lf = lightAt(pos) || [1, 1, 1];
+  const lum = [0, 1, 2].map(c => Math.min(L.amb[c] + L.cle[c] * 0.5 + L.appoint[c] * 0.5, L.plafond) * lf[c] * L.decor[c] * 2);
+  return Math.max(1, Math.min(1.9, base * (lum[0] + lum[1] + lum[2]) / 3));
+}
+// Taches au sol : elles restent toute la scene, donc ecrites directement dans un tableau garde d'une image a l'autre (5 a 7 ms
+// par image dans highnoon_standoff2 en passant par quad). Meme dessin que quad(plat, fine).
+let solTaches = new Float32Array(54 * 4096), solNombre = 0;
+function poserTache(t, clair, vp, f, loinDe) {
+  if ((solNombre + 1) * 54 > solTaches.length) { const plus = new Float32Array(solTaches.length * 2); plus.set(solTaches); solTaches = plus; }
+  const p = t[1], loin = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15], mini = loin * loinDe;
+  if (loin < 0) return;
+  let size = t[2], alpha = 0.85;
+  if (size < mini) { alpha *= (size / mini) ** 0.15; size = mini; }
+  const q = Math.hypot(t[3][0], t[3][1]) || 1, cx = t[3][0] / q, cy = t[3][1] / q, lx = cx * size * 1.5, ly = cy * size * 1.5, ux = -cy * size, uy = cx * size;
+  const x = p[0] - f[0] * 0.05, y = p[1] - f[1] * 0.05, z = p[2] - f[2] * 0.05, c = 0.2 * clair, T = solTaches;
+  let o = solNombre++ * 54;
+  for (let i = 0; i < 6; i++, o += 9) {
+    const a = i === 0 || i === 3 || i === 5 ? -1 : 1, b = i < 2 || i === 3 ? -1 : 1;
+    T[o] = x + a * lx + b * ux; T[o + 1] = y + a * ly + b * uy; T[o + 2] = z; T[o + 3] = (a + 1) / 2; T[o + 4] = (1 - b) / 2;
+    T[o + 5] = T[o + 6] = T[o + 7] = c; T[o + 8] = alpha;
+  }
+}
+function impactBlood(e, n, who, quad, tacheSol) {
+  const r = IMPACT[e.sang] || IMPACT.blood_cloud, age = sceneTime - e.debut, VIE = 1.6;
+  if (age < 0) return;
+  const lieu = k => lieuImpact(e, who, k);
+  const count = Math.round(r.gouttes * bloodLevel), sens = sensImpact(e, n, who).d, clair = raccordSang(lieu(0).point);
+  // Gouttes tombees : au sol jusqu'a la fin de la scene, comme la trace du corps (2026-12-30 ; avant : effacees en 5 s). Places
+  // gardees une fois calculees : [instant de la chute, place, taille, sens], ou 0 pour une goutte evaporee en vol.
+  if (!e.auSol || e.auSol.length !== count) e.auSol = new Array(count);
+  for (let i = 0; i < count; i++) {
+    const sol = e.auSol[i];
+    if (sol === 0 && age > r.duree + VIE) continue;
+    if (sol && age >= sol[0]) { tacheSol(sol, clair); continue; }
+    const nee = r.duree * ((i + 0.5) / count) ** 2, a = age - nee, vie = VIE * (0.35 + 0.65 * hash(n, i, 91, 0));
+    if (a < 0) continue;
+    const l = lieu(Math.round(nee * 30)), d = randomUnit(n, i, 92), cote = i % 3 ? 1 : -0.6;
+    const dir = norm([sens[0] * cote + d[0] * 0.55, sens[1] * cote + d[1] * 0.55, 0.35 + d[2] * 0.6]), v = r.vitesse * (0.25 + 0.75 * hash(n, i, 93, 0));
+    const V = dir.map(x => x * v), taille = r.taille * (0.0012 + 0.0045 * hash(n, i, 96, 0) ** 4);
+    const chute = (V[2] + Math.sqrt(Math.max(0, V[2] * V[2] + 19.6 * (l.point[2] + d[2] * 0.04 - l.sol)))) / 9.8, t = Math.min(a, chute);
+    const pos = l.point.map((x, j) => x + d[j] * 0.04 + V[j] * t - (j === 2 ? 4.9 * t * t : 0));
+    if (a < chute) {
+      const u = a / vie;
+      if (u < 1) quad(pos, taille, 1.9 * (1 - u * u), (0.26 - 0.05 * u) * clair, [V[0], V[1], V[2] - 9.8 * a], null, true);
+      continue;
+    }
+    // Au sol : tache a plat, ecrasee dans le sens de la goutte.
+    const tache = chute < vie && [nee + chute, [pos[0], pos[1], l.sol + 0.012], taille * 2.6, [V[0] || 1, V[1]]];
+    if (l.ready && e.sens && e.sens.sur) e.auSol[i] = tache || 0;
+    if (tache) tacheSol(tache, clair);
+  }
+  if (e.sang === "blood_cloud" && age < 0.6) for (let i = 0; i < Math.round(14 * bloodLevel); i++) {
+    const vie = 0.3 + 0.25 * hash(n, i, 84, 0), u = age / vie;
+    if (u > 1) continue;
+    const l = lieu(0), d = randomUnit(n, i, 85), k = (i % 3 ? 1 : -0.6) * (0.2 + 0.9 * hash(n, i, 86, 0)) * age;
+    quad(l.point.map((x, j) => x + (j < 2 ? sens[j] * k : 0) + d[j] * (0.05 + 0.3 * age)), 0.04 + 0.18 * u, 0.85 * (1 - u) ** 2 / Math.sqrt(Math.max(1, bloodLevel)), 0.22 * clair);
+  }
+}
+// Les lignes "Sang" ne paraissent que dans les scenes ou quelqu'un peut etre touche (demande de l'utilisateur, 2026-12-29).
+let sangVu = null;
+function majSang() {
+  if (sangVu === state.effets) return;
+  sangVu = state.effets;
+  const touche = (state.effets || []).some(e => e.sang), utile = touche || !!state.sang_possible;
+  $("ligneSang").style.display = $("ligneSangCouleur").style.display = utile ? "" : "none";
+  $("sangPersonne").style.display = utile && !touche ? "" : "none";
+}
 function drawBlood(viewProj, eye, target) {
+  majSang();
   bloodLevel = +$("sang").value || 0; bloodTexture = $("sangCouleur").value || bloodTexture;
-  if (!bloodLevel) return;
+  // Tache demandee des que l'option sert, avant le premier impact ; pas de gouttes tant qu'elle n'est pas la (carres gris sinon).
+  if (!bloodLevel || spriteTexture(bloodTexture) === blank) return;
   const f = norm(sub(target, eye)), right = norm(cross(f, [0, 0, 1])), up = cross(right, f), data = [];
+  const loinDe = 1.8 / (540 * Math.hypot(viewProj[1], viewProj[5], viewProj[9])), tacheSol = (t, clair) => poserTache(t, clair, viewProj, f, loinDe);
+  solNombre = 0;
   (state.effets || []).forEach((e, n) => {
     if (!e.sang) return;
     // elan (facultatif) : vitesse de la goutte, etiree dans ce sens a l'ecran (4 centiemes de seconde de chemin, 5 fois sa taille au plus).
-    const quad = (c, size, alpha, teinte = 0.25, elan = null) => {
+    // plat (facultatif) : tache couchee sur le sol, allongee dans ce sens.
+    // fine : gouttes de balle, 1,8 point de demi-largeur au moins a l'ecran (image de 1080 lignes) pour rester visibles de loin ;
+    // etirement plus court (moins de 2 centiemes de seconde de chemin).
+    const quad = (c, size, alpha, teinte = 0.25, elan = null, plat = null, fine = false) => {
+      if (fine) {
+        const loin = viewProj[3] * c[0] + viewProj[7] * c[1] + viewProj[11] * c[2] + viewProj[15];
+        const mini = 1.8 * loin / (540 * Math.hypot(viewProj[1], viewProj[5], viewProj[9]));
+        if (size < mini) { alpha *= (size / mini) ** 0.15; size = mini; }
+      }
       let R = right, U = up, long = 1;
+      if (plat) { const q = Math.hypot(...plat) || 1; R = [plat[0] / q, plat[1] / q, 0]; U = [-R[1], R[0], 0]; long = 1.5; }
       if (elan) {
         const x = dot(elan, right), y = dot(elan, up), q = Math.hypot(x, y);
-        if (q > 0.1) { R = right.map((w, j) => (w * x + up[j] * y) / q); U = up.map((w, j) => (w * x - right[j] * y) / q); long = Math.min(5, 1 + q * 0.02 / size); }
+        if (q > 0.1) { R = right.map((w, j) => (w * x + up[j] * y) / q); U = up.map((w, j) => (w * x - right[j] * y) / q); long = Math.min(5, 1 + q * (fine ? 0.007 : 0.02) / size); if (fine) alpha /= long ** 0.15; }
       }
       const k = [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].map(([x, y, u, v]) => [c.map((w, j) => w + (R[j] * x * long + U[j] * y) * size - f[j] * 0.05), u, v]);
       for (const i of [0, 1, 2, 0, 2, 3]) data.push(...k[i][0], k[i][1], k[i][2], teinte, teinte, teinte, alpha * 0.5);
     };
     if (e.animal !== undefined) { gestureBlood(e, n, quad); return; }
-    const age = sceneTime - e.debut;
-    if (age < 0 || age > 1.5) return;
-    const who = [...state.acteurs, ...(state.pantins || [])].find(a => a.numero === e.role);
-    if (!who) return;
-    // Point garde seulement quand l'animation et le modele sont charges (sinon pose de repos : sang au mauvais endroit).
-    if (!e.cache || !e.cache.ready) e.cache = actorPoint(who, e.debut, e.os);
-    const { point, sol } = e.cache, splash = e.sang === "blood_splash";
-    const force = Math.max(0.5, Math.min(3, e.force <= 3 ? Math.max(1, e.force) : e.force / 100));
-    const count = Math.round((splash ? 26 : 14) * bloodLevel * force);
-    for (let i = 0; i < count; i++) {
-      const life = 0.45 + 0.45 * hash(n, i, 81, 0);
-      if (age > life) continue;
-      const d = randomUnit(n, i, 82), dir = norm([d[0], d[1], Math.abs(d[2]) * 0.6 + 0.2]), speed = (0.8 + 1.7 * hash(n, i, 83, 0)) * (splash ? 1.5 : 1);
-      const pos = point.map((x, j) => x + dir[j] * speed * age + (j === 2 ? -4.9 * age * age : 0));
-      if (pos[2] < sol + 0.01) pos[2] = sol + 0.01;
-      const u = age / life;
-      quad(pos, 0.03 + 0.06 * u, (1 - u) * (1 - u));
-    }
-    // Nuage : quelques taches plus larges qui s'ecartent lentement.
-    for (let i = 0; i < Math.round(3 * bloodLevel); i++) {
-      const life = 0.6, u = age / life;
-      if (u > 1) continue;
-      const d = randomUnit(n, i, 84), pos = point.map((x, j) => x + d[j] * 0.25 * age);
-      quad(pos, 0.08 + 0.22 * u, 0.6 * (1 - u));
-    }
+    const who = [...state.acteurs, ...(state.pantins_visibles === false ? [] : state.pantins || [])].find(a => a.numero === e.role);
+    if (who) impactBlood(e, n, who, quad, tacheSol);
   });
+  if (solNombre) drawParticleBatch(solTaches.subarray(0, solNombre * 54), bloodTexture, 2, 0, viewProj);
   if (data.length) drawParticleBatch(data, bloodTexture, 2, 0, viewProj);
   gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.disable(gl.BLEND);
 }
@@ -6769,7 +7676,7 @@ function frame(now, manuel) {
   if (PLACEMENT.actif && PLACEMENT.incrustation && !manuel && !ETAL.mesure && !exportEnCours && !jeuCam && now - PLACEMENT.pipT > (playing ? 140 : 400)) rendreIncrustation(now);
   if (!manuel) { majBandeauLibre(); majReperes(); }
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  const speed = (keys.ShiftLeft || keys.ShiftRight ? 16 : 5) * dt, f = forward(), side = norm(cross(f, [0, 0, 1]));
+  const speed = (keys.ShiftLeft || keys.ShiftRight ? 16 : 5) * VITESSE.v * dt, f = forward(), side = norm(cross(f, [0, 0, 1]));
   const go = (v, k) => { if (sousRendu) return; if (PLACEMENT.actif) return avancerPlacement(v, k); entrerVueLibre(); vue.p = vue.p.map((x, i) => x + v[i] * k); };
   if (keys.KeyW || keys.ArrowUp) go(f, speed);
   if (keys.KeyS || keys.ArrowDown) go(f, -speed);
@@ -6859,6 +7766,7 @@ function frame(now, manuel) {
   drawObjects();
   if (playing) { sceneTime = (sceneTime + dt) % sceneLength; $("curseur").value = sceneTime; }
   $("temps").textContent = nombre(sceneTime, 1) + " s"; majTete();
+  ombresVehicules(viewProj);
   for (const a of state.acteurs) drawActor(a, viewProj);
   for (const p of state.pantins || []) drawActor(p, viewProj);
   for (const b of state.animaux || []) drawActor(b, viewProj);
@@ -6866,7 +7774,7 @@ function frame(now, manuel) {
   drawShadowReceivers(viewProj);
   ombresImage = [];
   lastViewProj = viewProj;
-  if (!exportEnCours && !lampeGizmo() && !repereGizmo()) drawGizmo(viewProj);
+  if (!exportEnCours && !lampeGizmo() && !repereGizmo() && !pointGizmo()) drawGizmo(viewProj);
   for (const p of state.accessoires || []) if (!estVehicule(p)) drawProp(p, viewProj);
   drawVehicles(viewProj);
   phaseTransp = 1;
@@ -6884,12 +7792,13 @@ function frame(now, manuel) {
   drawLightning();
   if (LUM.lampes.fx) passeEffetsLumiere(eye, target, jeuCam && preview === null ? vue.roulis : (vue.roulisLibre || 0), fov, jeuCam && preview === null ? vue.proche : 0.1, w, h, viewProj);
   if (PLACEMENT.demande) viserPlacement(ETAL.profAttache ? lireProfondeur(PLACEMENT.demande, 0.1, w, h) : null);
-  if (PIPETTE.demande) { if (ETAL.profAttache) lirePipette(jeuCam && preview === null ? vue.proche : 0.1, w, h); else { PIPETTE.demande = null; say(trad("vue.pdc_pipette_impossible")); } }
+  if (PIPETTE.demande) { if (ETAL.profAttache) lirePipette(jeuCam && preview === null ? vue.proche : 0.1, w, h); else { const r = PIPETTE.demande.regard; PIPETTE.demande = null; if (r) pointRegarde(r, null); else say(trad("vue.pdc_pipette_impossible")); } }
   if (flou && ETAL.profAttache) passeFlou(flou, fov, jeuCam && preview === null ? vue.proche : 0.1, w, h);
   if (!exportEnCours) drawPaths(viewProj);
   drawGrille(viewProj);
   drawReperesPlacement(viewProj);
   if (TRACE) dessinerTrace(viewProj);
+  if (CREATEUR) { dessinerRegard(viewProj); dessinerPoint(viewProj); }
   // Etoiles et gizmo des effets et des sons : apres le decor et les effets, qui les cacheraient.
   drawReperes(viewProj);
   if (repereGizmo()) drawGizmo(viewProj, repereGizmo());
@@ -7069,7 +7978,7 @@ async function attendreChargements(maxMs = 30000) {
 }
 // Etat d'une scene a partir de la reponse du serveur (/etat ou /montage/etat), sans toucher aux reglages de la page.
 function etatDepuis(s) {
-  const st = { decor: s.decor, objets: s.objets || [], camera: s.camera, acteurs: s.acteurs || [], chemins: s.chemins || [], jeton: s.jeton, accessoires: s.accessoires || [], fond: s.fond, dome: s.dome, ambiance: s.ambiance, pistes_decor: s.pistes_decor || [], peau_decor: s.peau_decor, lumiere_acteurs: s.lumiere_acteurs, camera_jeu: s.camera_jeu || [], masque_decor: s.masque_decor || [], altitudes: s.altitudes || [], animations_objets: s.animations_objets || {}, lumiere: s.lumiere, projection: s.projection, pantins: (s.pantins || []).map(p => ({ ...p, choix: "*", role: 0, pantin: true })), animaux: animals(s.animaux), pantins_visibles: s.pantins_visibles, effets: s.effets || [], meteo: s.meteo, sol: s.sol, defilement_fond: s.defilement_fond || [], filtre_camera: s.filtre_camera || [], sens_fond: s.sens_fond || [], filtre: s.filtre, filtre_images: s.filtre_images || [], etalonnage: s.etalonnage, eclairage: s.eclairage || null || null };
+  const st = { decor: s.decor, objets: s.objets || [], camera: s.camera, acteurs: s.acteurs || [], chemins: s.chemins || [], jeton: s.jeton, accessoires: s.accessoires || [], fond: s.fond, dome: s.dome, ambiance: s.ambiance, pistes_decor: s.pistes_decor || [], peau_decor: s.peau_decor, lumiere_acteurs: s.lumiere_acteurs, camera_jeu: s.camera_jeu || [], masque_decor: s.masque_decor || [], altitudes: s.altitudes || [], animations_objets: s.animations_objets || {}, lumiere: s.lumiere, projection: s.projection, pantins: (s.pantins || []).map(p => ({ ...p, choix: "*", role: 0, pantin: true })), animaux: animals(s.animaux), pantins_visibles: s.pantins_visibles, effets: s.effets || [], sang_possible: !!s.sang_possible, meteo: s.meteo, sol: s.sol, defilement_fond: s.defilement_fond || [], filtre_camera: s.filtre_camera || [], sens_fond: s.sens_fond || [], filtre: s.filtre, filtre_images: s.filtre_images || [], etalonnage: s.etalonnage, eclairage: s.eclairage || null || null };
   st.montage = s.montage || null;
   // Bruitages de la prise (pas, coups, armes, voix...) calcules par le serveur (vue3d.py scene_sounds).
   st.sons = s.sons || [];
@@ -7361,7 +8270,20 @@ const lecteur = {
       this.sonSources.push(src);
     });
   },
-  activer(p) { if (state !== p.etat) { state = p.etat; sceneLength = p.duree; } },
+  // t : instant de la prise qui va etre dessine. Le lissage du regard (applyLook) est garde par plan : pendant un fondu entre deux plans
+  // de la meme scene, l'acteur est dessine a deux instants, et son lissage repartait de zero a chaque image. Plan qui continue la
+  // prise du precedent (scene coupee en deux) : il en reprend l'etat.
+  activer(p, t) {
+    if (state !== p.etat) { state = p.etat; sceneLength = p.duree; }
+    if (t === undefined || this.planRegard === p) return;
+    const gens = e => [...e.acteurs, ...(e.pantins || [])], avant = this.planRegard, suit = s => s && s.t !== null && t >= s.t - 1e-6 && t - s.t <= 0.25;
+    this.planRegard = p;
+    if (avant && avant.etat) for (const a of gens(avant.etat)) if (a.regard) (a.regardsPlans || (a.regardsPlans = new WeakMap())).set(avant, a.regard);
+    for (const a of gens(state)) {
+      const s = a.regardsPlans && a.regardsPlans.get(p);
+      a.regard = suit(s) || !suit(a.regard) ? s : structuredClone(a.regard);
+    }
+  },
   planA(T) {
     for (let i = this.plans.length - 1; i >= 0; i--) if (T >= this.plans[i].debut) return this.plans[i];
     return this.plans[0];
@@ -7389,8 +8311,9 @@ const lecteur = {
   },
   // Dessine le plan p a l'instant T du film (temps de sa prise, borne a la prise).
   rendre(p, T) {
-    this.activer(p);
-    sceneTime = Math.max(0, Math.min(p.duree - 1e-4, p.entree + (T - p.debut)));
+    const t = Math.max(0, Math.min(p.duree - 1e-4, p.entree + (T - p.debut)));
+    this.activer(p, t);
+    sceneTime = t;
     // Synchro labiale : l'acteur de ce plan qui tient le role du film vise par une voix en cours parle (courbes de son
     // analyse, placees dans le temps de la prise). Regle du jeu (levresAt).
     for (const a of (p.etat && p.etat.acteurs) || []) {
@@ -7525,11 +8448,11 @@ if (LECTEUR) {
   $("vue").appendChild(calque);
 }
 if (!LECTEUR && !MANNEQUIN) fetch("/etat").then(r => r.json()).then(s => {
-  state = { decor: s.decor, objets: s.objets || [], camera: s.camera, acteurs: s.acteurs || [], chemins: s.chemins || [], jeton: s.jeton, accessoires: s.accessoires || [], fond: s.fond, dome: s.dome, ambiance: s.ambiance, pistes_decor: s.pistes_decor || [], peau_decor: s.peau_decor, lumiere_acteurs: s.lumiere_acteurs, camera_jeu: s.camera_jeu || [], masque_decor: s.masque_decor || [], altitudes: s.altitudes || [], animations_objets: s.animations_objets || {}, lumiere: s.lumiere, projection: s.projection, pantins: (s.pantins || []).map(p => ({ ...p, choix: "*", role: 0, pantin: true })), animaux: animals(s.animaux), pantins_visibles: s.pantins_visibles, effets: s.effets || [], meteo: s.meteo, sol: s.sol, defilement_fond: s.defilement_fond || [], filtre_camera: s.filtre_camera || [], sens_fond: s.sens_fond || [], filtre: s.filtre, filtre_images: s.filtre_images || [], etalonnage: s.etalonnage, eclairage: s.eclairage || null || null };
+  state = { decor: s.decor, objets: s.objets || [], camera: s.camera, acteurs: s.acteurs || [], chemins: s.chemins || [], jeton: s.jeton, accessoires: s.accessoires || [], fond: s.fond, dome: s.dome, ambiance: s.ambiance, pistes_decor: s.pistes_decor || [], peau_decor: s.peau_decor, lumiere_acteurs: s.lumiere_acteurs, camera_jeu: s.camera_jeu || [], masque_decor: s.masque_decor || [], altitudes: s.altitudes || [], animations_objets: s.animations_objets || {}, lumiere: s.lumiere, projection: s.projection, pantins: (s.pantins || []).map(p => ({ ...p, choix: "*", role: 0, pantin: true })), animaux: animals(s.animaux), pantins_visibles: s.pantins_visibles, effets: s.effets || [], sang_possible: !!s.sang_possible, meteo: s.meteo, sol: s.sol, defilement_fond: s.defilement_fond || [], filtre_camera: s.filtre_camera || [], sens_fond: s.sens_fond || [], filtre: s.filtre, filtre_images: s.filtre_images || [], etalonnage: s.etalonnage, eclairage: s.eclairage || null || null };
   labelFree();
   if (state.acteurs.length && !CREATEUR) say(trad("vue.acteurs_info", { n: state.acteurs.length, duree: nombre(s.duree || 0, 1) }));
   window.nomSceneVue = s.scene || ""; document.title = trad("vue.titre_page", { scene: window.nomSceneVue });
-  refreshPlaced(); fillRoles(s.animations || [], s.deroulement || [], s.duree); refreshCamera(); histInit(); state.montage = s.montage || null; fillMontage(); fillSliders(s.curseurs || []); fillLighting(s.lumiere); fillBackdrops(s.fonds || [], s.fond); fillOverlays(s.filtres || [], s.filtre); fillWeather(s.meteo); fillEtalonnage(); fillEclairage();
+  refreshPlaced(); fillRoles(s.animations || [], s.deroulement || [], s.duree); refreshCamera(); histInit(); state.montage = s.montage || null; fillMontage(); fillSliders(s.curseurs || []); fillLighting(s.lumiere); fillBackdrops(s.fonds || [], s.fond, s.fond_decor); fillOverlays(s.filtres || [], s.filtre); fillWeather(s.meteo); fillEtalonnage(); fillEclairage();
   if (s.camera && s.camera.debut) show(s.camera.debut);
   // Scene Creator : la camera de placement des l'ouverture.
   try { if (CREATEUR || sessionStorage.getItem("placementActif") === "1") entrerPlacement(); } catch (e) {}
@@ -7595,8 +8518,12 @@ if (CREATEUR) {
       else canvas.style.cursor = "";
     },
     dessine: () => !!(TRACE && TRACE.dessin), finirDessin,
+    // Choix de la cible d'un regard dans la vue (message regardCible).
+    viser(oui) { if (oui && !PLACEMENT.actif) entrerPlacement(); viserRegard(oui); }, vise: () => !!PIPETTE.regard,
+    portee: k => state.acteurs[k] ? porteeRegards(state.acteurs[k]) : null,
     // Touches pendant un trajet : renvoie vrai si elle a servi. Suppr : point choisi ; en dessin : Entree / Echap finit, Retour arriere enleve le dernier point.
     toucheTrace(code) {
+      if (PIPETTE.regard && code === "Escape") { viserRegard(false); return true; }
       if (!traceVisible()) return false;
       if (TRACE.dessin) {
         if (code === "Enter" || code === "NumpadEnter" || code === "Escape") { finirDessin(); return true; }
@@ -7606,7 +8533,10 @@ if (CREATEUR) {
       if (code !== "Delete" || !(TRACE.choisi >= 0) || TRACE.points.length < 2) return false;
       TRACE.points.splice(TRACE.choisi, 1); TRACE.choisi = -1; direTrace(); return true;
     },
-    cadrer(k) { roleChoisi = k; if (!PLACEMENT.actif) entrerPlacement(); cadrerObjetPlacement(); },
+    cadrer(k) { roleChoisi = k; pointVise = null; if (!PLACEMENT.actif) entrerPlacement(); cadrerObjetPlacement(); },
+    // Point du decor vise par le regard choisi { id, role, debut, position }, ou null.
+    montrerPoint(o) { if (!(gizmoDrag && gizmoDrag.point)) pointVise = o ? { position: [...o.position], regard: { id: o.id, role: o.role, debut: o.debut } } : null; },
+    cadrerPoint() { if (!pointVise) return; playing = false; if (!PLACEMENT.actif) entrerPlacement(); viserPoint([...pointVise.position], 5); },
     temps: () => sceneTime, duree: () => sceneLength, enLecture: () => playing,
     aller(t) { prechargement++; playing = false; $("lecture").textContent = trad("vue.lecture"); sceneTime = Math.max(0, Math.min(sceneLength, t)); },
     lecture() { $("lecture").onclick(); },
@@ -7647,9 +8577,11 @@ addEventListener("keydown", e => {
   const saisie = (e.target.tagName === "INPUT" && !/^(range|checkbox)$/.test(e.target.type)) || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA";
   if (LECTEUR || e.repeat || saisie || e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.code === "Escape" && PIPETTE.arme) { armerPipette(false); return; }
-  if (e.code === "Escape" && TRACE && TRACE.dessin) return;  // La page finit le trajet (vueCreateur.toucheTrace).
+  if (e.code === "Escape" && $("choixFonds").getClientRects().length) { ouvrirFonds(false); return; }
+  if (e.code === "Escape" && (PIPETTE.regard || TRACE && TRACE.dessin)) return;  // La page finit le trajet (vueCreateur.toucheTrace).
   const lettre = lettreTouche(e);  // La lettre et non la place : M n'est pas au meme endroit en AZERTY.
   if (lettre === "p" && !MANNEQUIN) { basculerPlacement(); return; }
+  if (lettre === "l" && !MANNEQUIN) { basculerVitesse(); return; }
   if (e.code === "Escape" && PLACEMENT.actif) { sortirPlacement(); return; }
   if (lettre === "c" && PLACEMENT.actif) { cadrerObjetPlacement(); return; }
   if (lettre === "t" && PLACEMENT.actif) { basculerDessus(); return; }

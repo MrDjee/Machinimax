@@ -162,7 +162,11 @@ def _batches(d, strict):
         # eclairage, puis eclairage precalcule) l'ignore. Avant : "0x96 = neutre" (suppose) applique a tous les lots gris,
         # textures compris : corps de f_70s_3 a 0,49 (trop sombre, capture de l'utilisateur), set_bar x 1,53, chien x 0,61.
         plain = record[0] == 0xFF and not record[7] and not record[12] and not record[14] & 1 and not record[4] & 4
-        b["rendu"] = {"melange": bool(record[7]), "decoupe": bool(record[8]), "double": bool(record[4]), "couleur": [round(v / 255, 3) for v in record[18:15:-1]] if plain else None,
+        # Decoupe sans melange (octet 8 sans octet 7 ; LU 2026-12-28) : le materiau reste de type 3, ou FUN_009911b0 coupe l'alpha
+        # de la texture (ALPHAOP = DISABLE) ; le test alpha porte alors sur l'alpha de l'eclairage (1) et garde tout : lot plein.
+        # 39 materiaux sur 1 119 : carrosseries de p_car_1990_sprt et p_car_1960_300f (leur alpha n'est que le masque du
+        # reflet), lp_tree_pine02/03, set_bank... Avant : decoupes par la vue, voiture de sport 1990 sans carrosserie.
+        b["rendu"] = {"melange": bool(record[7]), "decoupe": bool(record[7] and record[8]), "double": bool(record[4]), "couleur": [round(v / 255, 3) for v in record[18:15:-1]] if plain else None,
                       # Ecriture de profondeur (FUN_009deb10 : bit 0x40000000 = pas de bit 2 de l'octet 14 ; FUN_009911b0 -> ZWRITEENABLE).
                       "profondeur": not record[14] & 2,
                       # Eclairage D3D coupe (FUN_009deb10 0x9def7f : bit 0x1000000 = LIGHTING, pose si PAS de bit 3 de l'octet

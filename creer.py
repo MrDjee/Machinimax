@@ -10,6 +10,12 @@ CATALOGUE = json.load(open(os.path.join(HERE, "catalogue.json"), encoding="utf-8
 ORDRE_ACCESSOIRES = {"set_diner": {"phone_wall": ["p_phone_wall_3.msh", "p_phone_wall_2.msh", "p_phone_wall_1.msh"]}}
 
 
+# Choix ajoutes par le logiciel a un accessoire (demande de l'utilisateur le 2026-12-28) : categorie -> [(valeur, cle du
+# libelle)]. Valeur "<modele>|<variante>" : le modele, sans son morceau a choix (acteurs.MORCEAUX_A_CHOIX) ; modele du jeu
+# seul : son libelle, plus clair que le nom du fichier.
+VARIANTES_ACCESSOIRES = {"ramp_roadworks": [("p_ramp_roadworks.msh", "atelier.avec_tremplin"), ("p_ramp_roadworks.msh|sans_tremplin", "atelier.sans_tremplin")]}
+
+
 def prop_options(meta, decor=None):
     """Modeles possibles d'un accessoire (categorie meta), dans l'ordre du jeu, sauf exception ORDRE_ACCESSOIRES du decor."""
     options = list(CATALOGUE["accessoires"].get(meta.lower(), []))

@@ -525,8 +525,8 @@ class Scene:
                             actor.setdefault("masque", []).append((at, int(order.group(4)), order.group(3) is None))
                 elif name in ("blood_cloud", "blood_splash"):
                     # Sang (abandonne par le jeu : FUN_00a3db80, curseur sld_gore absent de toutes les scenes ; aucun code ne le
-                    # dessine plus). Garde pour l'option "Sang" de la vue : arguments -1, A (numero d'os probable), B
-                    # (intensite probable), 0 ; pour chaque role du noeud.
+                    # dessine plus). Garde pour l'option "Sang" de la vue : arguments -1, delai (deja compte dans "at" ; pris
+                    # a tort pour un numero d'os jusqu'au 2026-12-29), B (sens non lu), 0 ; pour chaque role du noeud.
                     signed = [w - (1 << 32) if w > 0x7FFFFFFF else w for w in node.words[q + 1:q + 5]]
                     for actor in node.occupants:
                         if actor is not None and actor.get("rang") is not None:
@@ -1588,6 +1588,11 @@ def _cast_timeline(flm, entries, cast, limit=1500, values=None, length=None, ani
             at += sum(map(is_metaprop, (groups[k] if k in groups else Scene(name, entries)).actors))
         for r, info in enumerate(roles):
             role_at[(info["sous_scene"], info["joueur"])] = r
+        # Objets fixes : numerotes apres tous les [metaprops], comme ci-dessus.
+        fixed_at, fixed = {}, at
+        for k, name in enumerate([flm] + sub_scenes(flm, entries)):
+            fixed_at[k] = fixed
+            fixed += sum(1 for a in (groups[k] if k in groups else Scene(name, entries)).actors if is_fixed_prop(a) and a["nom"] in entries)
         for k, group in groups.items():
             props = [a for a in group.actors if is_metaprop(a)]
             def ref(person):
@@ -1596,7 +1601,8 @@ def _cast_timeline(flm, entries, cast, limit=1500, values=None, length=None, ani
                 if person.get("rang") is not None and person["type"] == 0:
                     return ("role", role_at.get((k, person["rang"])))
                 return ("objet", offsets[k] + props.index(person)) if person in props else None
-            for n, actor in enumerate(props):
+            fixes = [a for a in group.actors if is_fixed_prop(a) and a["nom"] in entries]
+            for number, actor in [(offsets[k] + n, a) for n, a in enumerate(props)] + [(fixed_at[k] + n, a) for n, a in enumerate(fixes)]:
                 # Un accrochage ne decroche pas le porteur precedent (seul "decrocher de" le fait) : l'objet peut etre porte
                 # par plusieurs personnages a la fois, chacun l'animant par les pistes de ses animations. 4_car_pull_up : la
                 # voiture est accrochee au passager, au conducteur et aux deux passagers arriere ; seul le conducteur a ses
@@ -1612,8 +1618,15 @@ def _cast_timeline(flm, entries, cast, limit=1500, values=None, length=None, ani
                         if not any(h is attach for h in held):
                             held.append(attach)
                     events.append((round(tick * TICK - begin, 3), ref(holder), [r for r in map(ref, held) if r is not None]))
-                if events:
-                    carriers[offsets[k] + n] = events
+                # Objet fixe : seulement s'il a plusieurs porteurs a la fois (diligence de 035_coach_pull_up, accrochee par trois
+                # noeuds de suite au passager gauche, au passager droit puis au conducteur, seul a avoir la piste de la caisse), ou
+                # des porteurs successifs PENDANT la prise (036_coach_two_enter : lachee par le role 2, prise a 2,8 s par le role 1,
+                # qui referme la portiere ; ceux d'avant la prise ne comptent pas, 035_coach_conversation) ; avec un seul porteur,
+                # celui du noeud de depart suffit (fixed_props).
+                ends = [x[0] for x in events[1:]] + [stop - begin]
+                during = {p for (start, _, h), end in zip(events, ends) if end > max(start, 0) and start < stop - begin for p in h}
+                if events and (number < at or any(len(h) > 1 for _, _, h in events) or len(during) > 1):
+                    carriers[number] = events
     if places is not None:
         # Places donnees par la commande "pos:" : {numero d'accessoire : [(debut, [x, y, z, cap, roulis, tangage])]}.
         offsets, at = {}, 0

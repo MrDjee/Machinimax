@@ -161,7 +161,7 @@ def fichiers(dossier, jeu=None):
 
 def _base(entries):
     """Table du jeu sans les mods (les entrees remplacees reprennent leur valeur d'origine)."""
-    origines = _ORIGINES.get(id(entries), {})
+    origines = dict(_ORIGINES.get(id(entries), {}))
     out = {k: v for k, v in entries.items() if k not in origines}
     out.update({k: v for k, v in origines.items() if v is not None})
     return out

@@ -33,6 +33,8 @@ Etape 7 (2026-12-22), animaux et vehicules : liste "betes", a part des acteurs (
 les blocs d'un personnage, avec les animations de son espece ; un geste mixte (caresser, monter a cheval) est un groupe dont une place
 est tenue par l'animal, et un trajet peut aussi avoir un partenaire (cavalier et cheval, chien en laisse). Vehicules, et champ vehicule
 {id, aller} des gestes qui s'y jouent : vehicules_crees.py. tous(scene) : roles puis betes, l'ordre des lignes de temps et des rangs.
+Regards (2026-12-28) : champ regarde d'un personnage, [{id, debut, duree, cible, force, buste}] (regards_propres) : il suit une cible des
+yeux par-dessus ses animations, dans les limites d'un corps humain (vue3d.html, regardBorne).
 
     python scenes_creees.py      liste les scenes et la repartition des animations par categorie
 """
@@ -308,6 +310,34 @@ def bloc_propre(b, fiches, espece=None):
     return {**out, "animation": nom, "duree": duree, "boucle": bool(b.get("boucle", fiches.get(nom, {}).get("b", 0))), **porte, **({} if connue else {"hors": True})}
 
 
+REGARDS_MAX = 60
+
+
+def regards_propres(liste):
+    """Regards d'un personnage (champ regarde du role) : {id, debut, duree (secondes de la scene), cible, force, buste}, dans l'ordre
+    et sans chevauchement. cible : {role} (personnage, animal ou vehicule), {tenu} (accessoire), {point: [x, y, z]} ou {camera}."""
+    out = []
+    for r in sorted((r for r in (liste if isinstance(liste, list) else [])[:REGARDS_MAX] if isinstance(r, dict) and isinstance(r.get("cible"), dict)), key=lambda r: _nombre(r.get("debut"), 0.0, -60.0, 600.0)):
+        c, point = r["cible"], r["cible"].get("point")
+        if c.get("camera"):
+            cible = {"camera": True}
+        elif isinstance(point, list) and len(point) == 3:
+            cible = {"point": [round(_nombre(v, 0.0, -500.0, 500.0), 3) for v in point]}
+        elif c.get("role") or c.get("tenu"):
+            k = "role" if c.get("role") else "tenu"
+            cible = {k: str(c[k])[:16]}
+        else:
+            continue
+        debut, duree = round(_nombre(r.get("debut"), 0.0, -60.0, 600.0), 2), round(_nombre(r.get("duree"), 3.0, 0.1, DUREE_MAX), 2)
+        if out and debut < out[-1]["debut"] + out[-1]["duree"]:
+            out[-1]["duree"] = round(debut - out[-1]["debut"], 2)
+            if out[-1]["duree"] < 0.1:
+                out.pop()
+        out.append({"id": str(r.get("id") or uuid.uuid4().hex)[:8], "debut": debut, "duree": duree, "cible": cible,
+                    "force": round(_nombre(r.get("force"), 1.0, 0.05, 1.0), 2), "buste": bool(r.get("buste", True))})
+    return out
+
+
 def absente(a):
     """Vrai pour l'animal d'une espece de mod que le catalogue n'a pas (mod eteint ou retire)."""
     return bool(a.get("espece")) and a["espece"] not in catalogue()["modeles"] and isinstance(a["espece"], str) and re.fullmatch(r"[a-z0-9_]{1,40}", a["espece"]) is not None \
@@ -355,6 +385,9 @@ def nettoyer(acteurs):
                 out[-1]["hauteur"] = round(_nombre(a["hauteur"], 0.0, 0.0, 60.0), 2)
             if espece == "vehicule" and a.get("rotors") in ("oui", "non"):
                 out[-1]["rotors"] = a["rotors"]
+        out[-1].pop("regarde", None)
+        if a.get("regarde") and not espece:
+            out[-1]["regarde"] = regards_propres(a["regarde"])
         debut = round(_nombre(a.get("debut"), 0.0, -60.0, 600.0), 2)
         out[-1].pop("debut", None)
         if debut:
@@ -362,6 +395,10 @@ def nettoyer(acteurs):
     # Bloc ou role vise mais retire depuis : attente d'une duree fixe, demi-tour d'un angle fixe.
     roles, cibles, engins = {a["id"] for a in out}, {b["id"] for a in out for b in a["blocs"]}, {a["id"] for a in out if a.get("espece") == "vehicule"}
     for a in out:
+        if "regarde" in a:
+            a["regarde"] = [r for r in a["regarde"] if "role" not in r["cible"] or r["cible"]["role"] != a["id"] and r["cible"]["role"] in roles]
+            if not a["regarde"]:
+                del a["regarde"]
         for b in a["blocs"]:
             if b.get("vehicule") and b["vehicule"].get("id") not in engins:
                 b["vehicule"].pop("id", None)
@@ -1216,16 +1253,46 @@ def derouler(scene, entries, infos=False):
     animaux et vehicules (tous)."""
     import evenements_crees
     joueurs, blocs = jouer(scene, entries)
-    humeurs([j for j in joueurs if not j.espece], blocs, entries)
+    humeurs([j for j in joueurs if not j.espece], blocs, entries, {j.acteur.get("id"): j.numero for j in joueurs}, {t["id"]: n for n, t in enumerate(scene.get("tenus") or [])})
     out = [j.steps for j in joueurs], round(max([1.0, evenements_crees.fin(scene.get("evenements"), blocs)] + [j.t for j in joueurs]), 2)
     return (*out, blocs, joueurs) if infos else out
 
 
-def humeurs(joueurs, blocs, entries):
+REGARD_BORNE = 256      # drapeau d'un regard cree dans le logiciel : limites d'un corps humain (vue3d.html, regardBorne)
+
+
+def meler_regards(jeu, crees):
+    """Regards gardes d'une scene du jeu ([debut, cible, duree, drapeaux]) et ceux crees dans le logiciel (memes champs, force en plus) :
+    pendant un regard cree, celui du jeu se tait ; il reprend apres s'il durait encore."""
+    if not crees:
+        return jeu
+    plages, cours = [], None
+    # Lecture de la vue (lookNow) : chaque regard remplace le precedent, une cible vide y met fin.
+    for t, cible, duree, drapeaux in sorted(jeu, key=lambda x: x[0]):
+        if cours and cours[1] > t:
+            cours[1] = t
+        cours = [t, t + duree, cible, drapeaux] if cible and duree > 0 else None
+        if cours:
+            plages.append(cours)
+    out = [list(c) for c in crees]
+    for d, f, cible, drapeaux in plages:
+        for c in crees:
+            a, b = c[0], c[0] + c[2]
+            if b <= d or a >= f:
+                continue
+            if a > d:
+                out.append([round(d, 3), cible, round(a - d, 3), drapeaux])
+            d = b
+        if f - d > 0.05:
+            out.append([round(d, 3), cible, round(f - d, 3), drapeaux])
+    return out
+
+
+def humeurs(joueurs, blocs, entries, rangs, tenus):
     """Visages et regards, sur le premier pas de chaque role comme flm.cast_timeline : ceux que les animations portent elles-memes
-    (commandes « fe » de leur .fx, flm.animation_faces : regle du jeu) et ceux gardes d'une scene du jeu (champs visages, regards)."""
+    (commandes « fe » de leur .fx, flm.animation_faces : regle du jeu) et ceux gardes d'une scene du jeu (champs visages, regards) ;
+    regards crees dans le logiciel (champ regarde du role). rangs, tenus : numero de chaque role et de chaque accessoire."""
     import flm
-    rangs = {j.acteur.get("id"): j.numero for j in joueurs}
     for j in joueurs:
         if not j.steps:
             continue
@@ -1240,6 +1307,16 @@ def humeurs(joueurs, blocs, entries):
                 if cible and "role" in cible:
                     cible = {"role": rangs[cible["role"]]} if cible["role"] in rangs else None
                 regards.append([round(t0 + t, 3), cible, duree, drapeaux])
+        crees = []
+        for r in j.acteur.get("regarde") or []:
+            c = r["cible"]
+            if "role" in c or "tenu" in c:
+                sorte, ou = ("role", rangs) if "role" in c else ("tenu", tenus)
+                if c[sorte] not in ou:
+                    continue
+                c = {"role" if sorte == "role" else "objet": ou[c[sorte]]}
+            crees.append([r["debut"], c, r["duree"], REGARD_BORNE | (2 if r["buste"] else 0), r["force"]])
+        regards = meler_regards(regards, crees)
         visages += [[round(t, 3), e, w, d, 1 if premier else 2] for t, e, w, d, premier in flm.animation_faces(j.steps, entries) if t + d > 0]
         for cle, liste in (("visages", visages), ("regards", regards)):
             if liste:
@@ -1389,6 +1466,8 @@ def transposer(acteurs, avant, apres):
                 if b.get("regards"):
                     b["regards"] = [[t, {"point": [*place(r["point"]), r["point"][2]]} if r and "point" in r else r, *reste] for t, r, *reste in b["regards"]]
         out.append({**a, "position": place(a["position"]), "angle": round(((a.get("angle") or 0) + math.degrees(tour)) % 360, 1), "blocs": blocs})
+        if a.get("regarde"):
+            out[-1]["regarde"] = [{**r, "cible": {"point": [*place(r["cible"]["point"]), r["cible"]["point"][2]]}} if "point" in r["cible"] else r for r in a["regarde"]]
     return out
 
 
@@ -1598,7 +1677,7 @@ def trouver(uid):
 
 def personnage(role, r):
     """Acteur d'un role sans acteur du film : le personnage choisi dans le Scene Creator."""
-    return {**copy.deepcopy({k: v for k, v in role.items() if k not in ("id", "nom", "position", "angle", "blocs", "debut", "film")}), "role": r}
+    return {**copy.deepcopy({k: v for k, v in role.items() if k not in ("id", "nom", "position", "angle", "blocs", "debut", "regarde", "film")}), "role": r}
 
 
 def _ambiance(scene):

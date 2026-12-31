@@ -15,9 +15,14 @@ FICHIERS = {"objets": ".msh", "costumes": ".cos", "coiffures": ".msh", "effets":
 _CLE = re.compile(r"jeu\.(objets|costumes|coiffures|effets)\.([\w .()+-]+)$")
 
 
+# Modeles dont le rendu a ete corrige depuis v1.0.1 (carrosserie absente ou trouee, msh.py "decoupe") : leur photo change de
+# nom sur l'ordinateur de l'utilisateur, celle d'avant n'est plus lue.
+REFAITES = {("objets", "p_car_1990_sprt"): "_2", ("objets", "p_car_1960_300f"): "_2"}
+
+
 def _chemins(sorte, nom):
-    nom = os.path.basename(nom) + ".jpg"
-    return os.path.join(HERE, "vignettes_" + sorte, nom), os.path.join(RACINE, sorte, nom)
+    nom = os.path.basename(nom)
+    return os.path.join(HERE, "vignettes_" + sorte, nom + ".jpg"), os.path.join(RACINE, sorte, nom + REFAITES.get((sorte, nom), "") + ".jpg")
 
 
 def lire(sorte, nom):

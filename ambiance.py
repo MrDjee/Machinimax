@@ -16,7 +16,7 @@ import functools, io, os, struct, wave
 
 import numpy as np
 
-import jeu
+import creer, jeu
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ATMOS = os.path.join(jeu.AUDIO, "Atmosphere")
@@ -40,6 +40,14 @@ def _segments(f):
         f.seek(p)
 
 
+def banque_decor(decor):
+    """Nom de la banque d'un decor : celui de son MODELE, pas celui du decor (MoviesSE.exe 0x975137 : FUN_0097e350 rend le nom
+    du 1er modele, FUN_009b24a0 ouvre <nom>.lug ; LU 2026-12-30). 5 decors ont un modele d'un autre nom : set_bankww ->
+    set_wwbank, set_livingroom_modern -> set_livingroom, set_livingroom -> set_livingroom_1930s..."""
+    fiche_decor = creer.CATALOGUE["decors"].get(decor.lower())
+    return fiche_decor["mesh"].lower().removesuffix(".msh") if fiche_decor else decor
+
+
 def chemin_banque(nom):
     """Banque d'un decor (Atmosphere/set_<decor>.lug), de bruitages (Audio/<nom>.lug) ou de voix d'une langue
     (Audio/FR-FR/<nom>.lug : "FR-FR/Speech_LIPSYNC")."""
@@ -47,6 +55,8 @@ def chemin_banque(nom):
     nom = os.path.basename(nom)
     if langue.upper() in jeu.LANGUES:
         return os.path.join(os.path.dirname(ATMOS), langue, nom + ".lug")
+    if nom.lower().startswith("set_"):
+        nom = banque_decor(nom)
     dossier = ATMOS if nom.startswith(("set_", "fac_")) else os.path.dirname(ATMOS)
     return os.path.join(dossier, nom + ".lug")
 

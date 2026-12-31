@@ -96,6 +96,18 @@
   .ev.sansFin { -webkit-mask-image: linear-gradient(90deg, #000 70%, #0006); mask-image: linear-gradient(90deg, #000 70%, #0006); }
   .ev.choisi { outline: 2px solid #fff; z-index: 2; }
   .ev .bord { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+  /* Regards d'un personnage, sous ses animations */
+  .piste.regards { height: 21px; }
+  .piste.regards .etiquette { color: var(--doux); font-size: 11px; padding-left: 22px; }
+  .piste.regards.choisie .etiquette { background: #233552; }
+  .regard { position: absolute; top: 2px; height: 16px; border-radius: 8px; padding: 0 7px; font-size: 11px; line-height: 15px; color: #10141c; overflow: hidden; white-space: nowrap; cursor: grab; border: 1px solid #ffffff40; background: #d9c8ff; }
+  .regard.choisi { outline: 2px solid #fff; z-index: 2; }
+  .regard .trou { position: absolute; top: 0; bottom: 0; pointer-events: none; background: repeating-linear-gradient(45deg, #ff9b3dd0 0 5px, #ff9b3d70 5px 10px); }
+  .regard .nom { position: relative; }
+  .regard.alerte .nom::before { content: "⚠ "; }
+  .note.alerte { color: #ffb066; }
+  .regard .bord { position: absolute; right: 0; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
+  .regard .bord:hover { background: #fff8; }
   .rangSon { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 8px; border: 1px solid var(--bord); border-radius: 4px; cursor: pointer; }
   .rangSon:hover { border-color: var(--accent); }
   .rangSon.actuel { background: #29426b; }
@@ -216,7 +228,7 @@
   </section>
   <section id="temps">
     <div id="barreTemps"><button id="jouer" title=""></button><button id="retour" data-t="vue.debut"></button><button id="sonScene" data-t-title="creat.son_aide"></button><span id="instant"></span>
-      <span class="deplacer"><button id="plusTrajet" data-t="creat.plus_trajet" data-t-title="creat.plus_trajet_aide"></button><button id="plusTour" data-t="creat.plus_tour" data-t-title="creat.plus_tour_aide"></button><button id="plusAttente" data-t="creat.plus_attente" data-t-title="creat.plus_attente_aide"></button></span>
+      <span class="deplacer"><button id="plusTrajet" data-t="creat.plus_trajet" data-t-title="creat.plus_trajet_aide"></button><button id="plusTour" data-t="creat.plus_tour" data-t-title="creat.plus_tour_aide"></button><button id="plusAttente" data-t="creat.plus_attente" data-t-title="creat.plus_attente_aide"></button><button id="plusRegard" data-t="creat.plus_regard" data-t-title="creat.plus_regard_aide"></button></span>
       <span data-t="creat.zoom"></span><input id="zoom" type="range" min="12" max="160" value="50"><span id="aideTemps" data-t="creat.temps_aide"></span></div>
     <div id="defile"><div id="pistes"></div></div>
   </section>
@@ -248,6 +260,7 @@ const especeMod = e => (C && C.especes || {})[e] || {}, texteEspece = e => espec
 const distanceDe = (e, defaut) => especeMod(e).ecart || ECARTS[e] || defaut;
 const role = () => roles[choisi.role] || null;
 const bloc = () => role() && role().blocs.find(b => b.id === choisi.bloc) || null;
+const regard = () => role() && !choisi.bloc && (role().regarde || []).find(r => r.id === choisi.regard) || null;
 const identifiant = () => Math.random().toString(16).slice(2, 10);
 
 // ----- Boites -----
@@ -295,8 +308,10 @@ function choisirDans(o) {
 }
 const nomDecor = d => d.nom.replace(/\s+\([^)]*\)\s*$/, "");
 const decorDe = c => app.decors.find(d => d.cle === c.decor && (d.decor_mod || null) === (c.decor_mod || null)) || app.decors.find(d => d.cle === c.decor);
+// Decor de mod sans vignette : photographie comme dans l'atelier (photo -> d.vignette_url).
+const photoDecor = d => [{ photo: d.photo, get vignette() { return d.vignette_url; }, set vignette(u) { d.vignette_url = u; } }, { mesh: d.decor_mod + "|apercu" }];
 const choisirDecor = actuel => choisirDans({ titre: trad("choix.decor_titre"), sorte: "decor", liste: () => app.decors.map(d => ({
-  nom: nomDecor(d), valeur: d, actuel: d === actuel, image: d.decor_mod ? d.vignette_url || "/interface?nom=none.png" : "/app/vignette?nom=" + encodeURIComponent(d.vignette) })) });
+  nom: nomDecor(d), valeur: d, actuel: d === actuel, photo: d.decor_mod && d.photo ? photoDecor(d) : null, image: d.decor_mod ? d.vignette_url || (d.photo ? "" : "/interface?nom=none.png") : "/app/vignette?nom=" + encodeURIComponent(d.vignette) })) });
 const imageTete = t => /^ud_/.test(t) ? "/app/star/vignette?nom=" + encodeURIComponent(t) : "/app/vignette?nom=" + encodeURIComponent(t.replace(/\.hd$/, "") + "_h.dds");
 const genreTete = v => (app.tetes.find(t => t.valeur === v) || {}).genre || "m";
 const nomTete = v => (app.tetes.find(t => t.valeur === v) || { nom: v }).nom;
@@ -474,7 +489,7 @@ for (const sens of ["annuler", "retablir"]) $(sens).onclick = () => { $(sens).bl
 // suite : le logiciel complete le changement d'avant (completer) ; Annuler defait les deux ensemble.
 let envoi = Promise.resolve(), enAttente = false;
 function change(suite) {
-  detacher(); dessiner();
+  detacher(); regardsSansCible(); dessiner();
   if (enAttente) return;
   enAttente = true;
   envoi = envoi.then(async () => {
@@ -494,14 +509,14 @@ function change(suite) {
 // ----- Roles -----
 function choisirRole(k, garderBloc) {
   choisi.role = k;
-  if (!garderBloc) choisi.bloc = null;
+  if (!garderBloc) choisi.bloc = choisi.regard = null;
   const v = V(); if (v) v.choisir(k);
   dessiner(); habiller(); montrerTrajet();
 }
 function dessinerRoles() {
   const box = $("roles"); box.innerHTML = "";
   roles.forEach((a, i) => {
-    const im = el("div", { className: "portrait" + (a.espece ? " bete" : /^ud_/.test(a.tete) ? " star" : "") }), image = a.espece ? imageObjet(parMesh[a.mesh]) : imageTete(a.tete); if (image) im.style.backgroundImage = "url(\"" + image + "\")";
+    const im = el("div", { className: "portrait" + (a.espece ? " bete" : /^ud_/.test(a.tete) ? " star" : "") }), image = a.espece ? imageObjet(parMesh[a.mesh]) : imageTete(a.tete); if (image) im.style.backgroundImage = "url(\"" + image + "\")"; else if (a.espece) Vignettes.demander(parMesh[a.mesh], { mesh: a.mesh }, im);
     const t = el("div", { className: "teinte" }); t.style.background = couleur(i);
     box.appendChild(el("div", { className: "role" + (i === choisi.role ? " choisi" : ""), title: trad("creat.cadrer_aide"), onclick: () => choisirRole(i), ondblclick: () => { const v = V(); if (v) v.cadrer(i); } }, t, im, el("div", { textContent: a.nom })));
   });
@@ -538,6 +553,7 @@ function dupliquerRole() {
   const c = JSON.parse(JSON.stringify(a)), neufs = {}, cap = ((a.angle || 0) - 90) * Math.PI / 180, ecart = distanceDe(a.espece, 0.8), dx = Math.cos(cap) * ecart, dy = Math.sin(cap) * ecart;
   const decale = p => [+(p[0] + dx).toFixed(3), +(p[1] + dy).toFixed(3), ...p.slice(2)];
   c.id = identifiant(); c.nom = trad("creat.copie", { nom: a.nom }).slice(0, 40); c.position = decale(a.position);
+  if (c.regarde) c.regarde.forEach(r => { r.id = identifiant(); });
   c.blocs = c.blocs.map(b => {
     const id = neufs[b.id] = identifiant();
     if (b.type === "partenaire") { const t = trouverBloc(b.de); if (!t || t.bloc.type === "trajet") return null; b = { animation: t.bloc.animation, duree: t.bloc.duree, boucle: t.bloc.boucle, fondu: b.fondu, place: b.place }; }
@@ -552,7 +568,10 @@ function dupliquerRole() {
   if (c.espece) roles.push(c); else roles.splice(personnes().length, 0, c);
   for (const t of [...tenus]) if (t.prises.length && t.prises.every(p => p.role === a.id) && tenus.length < C.tenus_max) {
     const lien = k => p => p[k] && neufs[p[k]] ? { [k]: neufs[p[k]] } : {};
-    tenus.push({ ...JSON.parse(JSON.stringify(t)), id: identifiant(), prises: t.prises.map(p => ({ role: c.id, ...lien("de")(p), ...lien("a")(p) })) });
+    const id = identifiant();
+    // Son regard sur ce qu'il a en main passe a sa propre copie de l'objet.
+    for (const r of c.regarde || []) if (r.cible.tenu === t.id) r.cible.tenu = id;
+    tenus.push({ ...JSON.parse(JSON.stringify(t)), id, prises: t.prises.map(p => ({ role: c.id, ...lien("de")(p), ...lien("a")(p) })) });
   }
   for (const e of [...evenements]) if (e.role === a.id && evenements.length < C.evenements_max) evenements.push({ ...JSON.parse(JSON.stringify(e)), id: identifiant(), role: c.id, ...(e.lien && neufs[e.lien.bloc] ? { lien: { ...e.lien, bloc: neufs[e.lien.bloc] } } : {}) });
   choisirRole(roles.indexOf(c)); change();
@@ -589,7 +608,7 @@ function nomModele(mesh) {
 const choisirBete = (sorte, actuel, seulement) => {
   const l = C.betes.filter(x => (x.espece === "vehicule") === (sorte === "vehicule") && (!seulement || x.espece === seulement)), f = [...new Set(l.map(x => familleDe(x.mesh)))];
   return choisirDans({ titre: trad(sorte === "vehicule" ? "creat.choisir_vehicule" : "creat.choisir_animal"), sorte: "objet", filtre: "", filtres: f.length > 1 ? [["", trad("creat.tous")], ...f.map(x => [x, texteEspece(x)])] : null,
-    liste: v => l.filter(x => !v || familleDe(x.mesh) === v).map(x => ({ nom: nomModele(x.mesh), valeur: x.mesh, image: imageObjet(parMesh[x.mesh]), signe: nomEspece(x.mesh), actuel: x.mesh === actuel })) });
+    liste: v => l.filter(x => !v || familleDe(x.mesh) === v).map(x => ({ nom: nomModele(x.mesh), valeur: x.mesh, image: imageObjet(parMesh[x.mesh]), signe: nomEspece(x.mesh), photo: [parMesh[x.mesh], { mesh: x.mesh }], actuel: x.mesh === actuel })) });
 };
 async function changerModele() {
   const a = role(), v = await choisirBete(estEngin(a) ? "vehicule" : "animal", a.mesh, a.espece);
@@ -672,9 +691,15 @@ function titreBloc(b) {
   if (b.type === "groupe" || b.type === "partenaire") return "⇄ " + nomAnim(animDe(b));
   return nomAnim(b.animation);
 }
+// Regard choisi vers un point du decor : son repere (boule et fleches) se deplace dans la vue.
+function montrerPoint(v) {
+  const r = regard(), p = r && r.cible.point;
+  v.montrerPoint(p ? { id: r.id, role: choisi.role, debut: r.debut, position: p } : null);
+}
 // Trajet choisi : trace sur le sol de la vue, ses points s'y deplacent.
 function montrerTrajet(dessiner) {
   const v = V(), b = bloc(); if (!v) return;
+  montrerPoint(v);
   const x = b && infoBloc(b), a = role();
   v.tracer(b && b.type === "trajet" ? { role: choisi.role, bloc: b.id, points: b.points, depart: x ? x.depart : a.position, dessin: !!dessiner } : null);
 }
@@ -743,6 +768,112 @@ function retirerBloc() {
   const a = role(), i = a ? a.blocs.findIndex(b => b.id === choisi.bloc) : -1;
   if (i < 0) return;
   sansPartenaires([a.blocs[i].id]); a.blocs.splice(i, 1); choisi.bloc = a.blocs.length ? a.blocs[Math.max(0, i - 1)].id : null; change();
+}
+// ----- Regards (champ regarde d'un personnage ; scenes_creees.regards_propres, vue3d.html regardBorne) -----
+// Places en secondes de la scene, sans se chevaucher ; cible : { role }, { tenu }, { point } ou { camera }.
+const nomTenu = t => t ? nomObjet(t.mesh) : "?";
+const nomCible = c => c.camera ? trad("creat.regard_camera") : c.point ? trad("creat.regard_point") : c.tenu ? nomTenu(tenus.find(t => t.id === c.tenu)) : (roles.find(r => r.id === c.role) || { nom: "?" }).nom;
+// Role ou accessoire regarde mais retire depuis : le regard s'en va avec lui.
+function regardsSansCible() {
+  for (const a of roles) if (a.regarde) {
+    a.regarde = a.regarde.filter(r => r.cible.role ? r.cible.role !== a.id && roles.some(x => x.id === r.cible.role) : !r.cible.tenu || tenus.some(t => t.id === r.cible.tenu)).sort((x, y) => x.debut - y.debut);
+    if (!a.regarde.length) delete a.regarde;
+  }
+}
+// Place libre autour de l'instant t dans la piste (sans : regard qu'on deplace) : [debut, fin].
+function libreRegard(a, t, sans) {
+  let bas = Math.min(0, debutRole(a)), haut = 600;
+  for (const r of a.regarde || []) if (r !== sans) { if (r.debut + r.duree <= t + 0.01) bas = Math.max(bas, r.debut + r.duree); else if (r.debut >= t - 0.01) haut = Math.min(haut, r.debut); }
+  return [bas, haut];
+}
+function choisirRegard(k, id, y) {
+  const autre = choisi.role !== k; choisi = { role: k, bloc: null, regard: id };
+  montrerOnglet("roles"); const v = V(), r = regard();
+  if (v) { v.choisir(k); if (y !== false && r) v.aller(Math.max(0, r.debut + Math.min(r.duree / 2, 1))); }
+  dessiner(); if (autre) habiller(); montrerTrajet();
+}
+function ajouterRegard() {
+  const a = role(), v = V(); if (!a) return dire(trad("creat.choisis_role"));
+  if (a.espece) return dire(trad("creat.regard_humain"));
+  // A la tete de lecture ; dans un regard deja la : juste apres lui, puis au premier trou d'une demi-seconde.
+  let t = v ? Math.round(v.temps() * 10) / 10 : 0;
+  for (const r of a.regarde || []) if (t > r.debut - 0.5 && t < r.debut + r.duree) t = +(r.debut + r.duree).toFixed(2);
+  const autres = roles.filter(x => x !== a), pres = l => proches(a, l)[0], qui = pres(autres.filter(x => !x.espece)) || pres(autres);
+  const r = { id: identifiant(), debut: t, duree: +Math.min(3, libreRegard(a, t)[1] - t).toFixed(2), cible: qui ? { role: qui.id } : { camera: true }, force: 1, buste: true };
+  (a.regarde = a.regarde || []).push(r); change(); choisirRegard(choisi.role, r.id);
+}
+$("plusRegard").onclick = () => { $("plusRegard").blur(); ajouterRegard(); };
+function retirerRegard() { const a = role(), r = regard(); if (!r) return; a.regarde.splice(a.regarde.indexOf(r), 1); choisi.regard = null; change(); }
+function ficheRegard(box, r, a) {
+  const poser = f => v => { f(v); change(); }, c = r.cible, cle = c.camera ? "camera" : c.point ? "point" : c.tenu ? "t:" + c.tenu : "r:" + c.role;
+  const viser = () => { const v = V(); if (v) v.viser(true); };
+  box.append(el("h2", { textContent: trad("creat.regard") }),
+    ligne(trad("creat.regard_cible"), liste([...roles.filter(x => x !== a).map(x => ["r:" + x.id, x.nom]), ...tenus.map(t => ["t:" + t.id, nomTenu(t)]), ["camera", trad("creat.regard_camera")], ["point", trad("creat.regard_point")]], cle, v => {
+      if (v === "point") return viser(), dessinerFicheBloc();
+      r.cible = v === "camera" ? { camera: true } : v[0] === "t" ? { tenu: v.slice(2) } : { role: v.slice(2) }; change(); }), trad("creat.regard_cible_aide")),
+    el("div", { className: "boutons" }, el("button", { textContent: trad("creat.regard_viser"), title: trad("creat.regard_viser_aide"), onclick: viser }), c.point &&
+      el("button", { textContent: trad("creat.regard_point_voir"), title: trad("creat.regard_point_voir_aide"), onclick: e => { e.target.blur(); const v = V(); if (v) v.cadrerPoint(); } }) || ""));
+  if (c.point) box.append(ligne(trad("creat.regard_point"), el("div", { className: "trois", id: "pointRegard" }, ...["X (m)", "Y (m)", trad("creat.hauteur")].map((t, i) => champNombre(c.point[i], 0.1, poser(v => { c.point[i] = v; }), t)))),
+    el("p", { className: "note", textContent: trad("creat.regard_point_aide") }));
+  const [bas, haut] = libreRegard(a, r.debut, r);
+  box.append(ligne(trad("creat.fx_a"), champNombre(r.debut, 0.1, poser(v => { r.debut = +Math.max(bas, Math.min(haut - 0.1, v)).toFixed(2); r.duree = +Math.min(r.duree, haut - r.debut).toFixed(2); })), trad("creat.regard_a_aide")),
+    ligne(trad("creat.duree"), champNombre(r.duree, 0.1, poser(v => { r.duree = +Math.max(0.1, Math.min(haut - r.debut, v)).toFixed(2); })), trad("creat.regard_duree_aide")),
+    ligne(trad("creat.regard_force"), champNombre(Math.round(r.force * 100), 10, poser(v => { r.force = Math.max(5, Math.min(100, v)) / 100; })), trad("creat.regard_force_aide")),
+    ligne(trad("creat.regard_buste"), el("label", {}, el("input", { type: "checkbox", checked: r.buste, onchange: e => { r.buste = e.target.checked; change(); } }), " " + trad("creat.regard_buste_oui")), trad("creat.regard_buste_aide")),
+    el("p", { className: "note", id: "noteRegard", textContent: trad("creat.regard_note") }),
+    el("div", { className: "boutons" }, el("button", { textContent: trad("creat.regard_retirer"), title: trad("creat.touche_suppr"), onclick: retirerRegard })));
+}
+function pisteRegards(box, a, i, k) {
+  const zone = el("div", { className: "zone" });
+  for (const r of a.regarde) {
+    const t = Math.max(0, r.debut), nom = nomCible(r.cible), b = el("div", { className: "regard" + (i === choisi.role && !choisi.bloc && r.id === choisi.regard ? " choisi" : ""), title: trad("creat.regard_de", { nom: a.nom, cible: nom }) + "\n" + nombre(r.debut, 1) + " → " + nombre(r.debut + r.duree, 1) + " s" }, el("span", { className: "nom", textContent: "👁 " + nom }));
+    b.regard = r; b.titre = b.title;
+    b.style.left = t * k + "px"; b.style.width = Math.max(10, (r.debut + r.duree - t) * k - 1) + "px";
+    const bord = el("span", { className: "bord", title: trad("creat.bord_aide") }); b.appendChild(bord);
+    b.onpointerdown = p => p.button === 0 && tirerRegard(p, a, i, r, b, p.target === bord);
+    zone.appendChild(b);
+  }
+  zone.onclick = e => { if (e.target === zone) choisirRole(i); };
+  box.appendChild(el("div", { className: "piste regards" + (i === choisi.role ? " choisie" : "") }, el("div", { className: "etiquette", textContent: trad("creat.regard"), onclick: () => choisirRole(i) }), zone));
+}
+// Cible hors de portee : les moments ou il la perd des yeux (calcules par la vue, V().portee) sont rayes dans la piste et dits dans
+// la fiche. Releves chaque seconde hors lecture : une cible, un trajet ou la camera ont pu bouger.
+const portees = new WeakMap();
+function releverPortees(v) {
+  roles.forEach((a, i) => {
+    if (a.espece || !(a.regarde || []).length) return;
+    const l = v.portee(i); if (!l) return;
+    for (const r of a.regarde) { const x = l.find(x => Math.abs(x[0] - r.debut) < 0.006); if (x) portees.set(r, x[1]); }
+  });
+  marquerPortees();
+}
+function marquerPortees() {
+  const k = pxs(), dits = r => (portees.get(r) || []).map(([de, a]) => [de, Math.min(a, r.duree)]).filter(([de, a]) => a - de >= 0.2);
+  const phrase = r => {
+    const l = dits(r); if (!l.length) return "";
+    return l.length === 1 && l[0][0] < 0.15 && l[0][1] > r.duree - 0.15 ? trad("creat.regard_loin_tout") : trad("creat.regard_loin", { moments: l.map(([de, a]) => nombre(r.debut + de, 1) + " → " + nombre(r.debut + a, 1) + " s").join(", ") });
+  };
+  for (const b of document.querySelectorAll(".piste .regard")) {
+    const l = dits(b.regard), cle = k + JSON.stringify(l); if (b.cle === cle) continue;
+    b.cle = cle; b.querySelectorAll(".trou").forEach(x => x.remove());
+    const passe = Math.max(0, -b.regard.debut);
+    for (const [de, a] of l) { const s = el("span", { className: "trou" }); s.style.left = Math.max(0, de - passe) * k + "px"; s.style.width = (a - Math.max(de, passe)) * k + "px"; b.prepend(s); }
+    b.classList.toggle("alerte", l.length > 0); b.title = b.titre + (l.length ? "\n" + phrase(b.regard) : "");
+  }
+  const n = $("noteRegard"), r = regard(); if (!n || !r) return;
+  const p = phrase(r), texte = p || trad("creat.regard_note"); n.classList.toggle("alerte", !!p); if (n.textContent !== texte) n.textContent = texte;
+}
+function tirerRegard(p, a, i, r, b, bord) {
+  p.preventDefault(); document.activeElement && document.activeElement.blur();
+  const x0 = p.clientX, k = pxs(), { debut, duree } = r, [bas, haut] = libreRegard(a, debut, r); let parti = false;
+  const bouger = q => {
+    if (!parti && Math.abs(q.clientX - x0) < 4) return;
+    parti = true; const d = Math.round((q.clientX - x0) / k * 10) / 10;
+    if (bord) r.duree = +Math.max(0.1, Math.min(haut - debut, duree + d)).toFixed(2); else r.debut = +Math.max(bas, Math.min(haut - duree, debut + d)).toFixed(2);
+    const t = Math.max(0, r.debut); b.style.left = t * k + "px"; b.style.width = Math.max(10, (r.debut + r.duree - t) * k - 1) + "px";
+  };
+  const fin = () => { removeEventListener("pointermove", bouger); removeEventListener("pointerup", fin); if (parti) { choisi = { role: i, bloc: null, regard: r.id }; const v = V(); if (v) v.choisir(i); change(); habiller(); montrerTrajet(); } else choisirRegard(i, r.id); };
+  addEventListener("pointermove", bouger); addEventListener("pointerup", fin);
 }
 // ----- Gestes a plusieurs -----
 // Le meneur (emplacement 0 de l'animation) a un bloc "groupe" ; chaque partenaire, dans sa propre suite, un bloc "partenaire" qui
@@ -915,6 +1046,7 @@ function dessinerFicheTenu() {
 }
 function dessinerFicheBloc() {
   const box = $("ficheBloc"), b = bloc(); box.innerHTML = "";
+  if (regard()) return ficheRegard(box, regard(), role());
   if (!b) { if (role()) box.appendChild(el("p", { className: "note", textContent: trad(role().blocs.length ? "creat.choisis_bloc" : estEngin(role()) ? "creat.premier_trajet" : "creat.premier_bloc") })); return; }
   const f = fiche(b), a = role(), i = a.blocs.indexOf(b), e = ecartDe(b);
   if (b.type === "groupe") ficheGroupe(box, b, f, a); else if (b.type === "partenaire") fichePartenaire(box, b); else if (b.type) ficheDeplacement(box, b, a); else ficheAnimation(box, b, f, a);
@@ -1258,7 +1390,13 @@ async function habiller() {
   // Animation montree que ce role ne peut pas jouer : l'apercu revient a son attente.
   if (montree && !pourRole(parNom[montree], role())) { montree = null; $("nomApercu").textContent = $("nomApercu").title = ""; $("ajouterApercu").disabled = true; try { $("mannequin").contentWindow.jouerMannequin(null); } catch (e) {} }
   $("apercu").classList.toggle("engin", estEngin(a));
-  if (estEngin(a)) { const i = imageObjet(parMesh[a.mesh]); $("photoModele").style.backgroundImage = i ? "url(\"" + i + "\")" : ""; return; }
+  if (estEngin(a)) {
+    const mesh = a.mesh, montrer = i => { const r = role(); if (r && r.mesh === mesh) $("photoModele").style.backgroundImage = i ? "url(\"" + i + "\")" : ""; };
+    montrer(imageObjet(parMesh[mesh]));
+    // Pas encore de vignette : photographiee par la vue cachee (vignettes.js), montree si ce vehicule est toujours choisi.
+    Vignettes.demander(parMesh[mesh], { mesh }, $("photoModele"), montrer);
+    return;
+  }
   const cle = JSON.stringify({ ...a, position: 0, angle: 0, blocs: 0, nom: 0, role: 0, id: 0 });
   if (cle === tenueMontree) return;
   tenueMontree = cle;
@@ -1313,9 +1451,11 @@ function dessinerTemps() {
     zone.ondragleave = () => marquer(-1);
     zone.ondrop = e => { e.preventDefault(); marquer(-1); ajouterBloc(e.dataTransfer.getData("text/x-anim"), i, rangSous(i, e.clientX)); };
     box.appendChild(el("div", { className: "piste" + (i === choisi.role ? " choisie" : "") }, el("div", { className: "etiquette", title: trad("creat.cadrer_aide"), onclick: () => choisirRole(i), ondblclick: () => { const v = V(); if (v) v.cadrer(i); } }, puce, a.nom), zone));
+    if ((a.regarde || []).length) pisteRegards(box, a, i, k);
   });
   if (evenements.length) pisteEvenements(box, k, L);
   box.append(el("div", { id: "tete" }), el("div", { id: "depot" }));
+  marquerPortees();
 }
 const visee0 = b => !!viseeDe(b);
 const zoneDe = i => document.querySelector(".zone[data-role=\"" + i + "\"]");
@@ -1381,12 +1521,16 @@ $("zoom").oninput = dessinerTemps;
 $("defile").addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); $("zoom").value = pxs() * (e.deltaY < 0 ? 1.15 : 0.87); dessinerTemps(); }, { passive: false });
 $("jouer").onclick = () => { const v = V(); if (v) v.lecture(); $("jouer").blur(); };
 $("retour").onclick = () => { const v = V(); if (v) v.aller(0); };
+let releve = 0;
 (function suivre() {
   const v = document.body.dataset.page === "scene" ? V() : null, t = v ? v.temps() : 0, m = $("tete");
   if (m) m.style.left = ETIQUETTE + t * pxs() + "px";
   $("jouer").textContent = v && v.enLecture() ? trad("vue.pause") : trad("vue.lecture"); $("jouer").disabled = !v;
   const trace = !!(v && v.dessine()); $("consigne").classList.toggle("montree", trace);
-  if (trace) { $("consigne").style.left = $("vue").offsetLeft + $("vue").offsetWidth / 2 + "px"; $("consigne").style.maxWidth = $("vue").offsetWidth - 40 + "px"; }
+  const vise = !!(v && v.vise()); $("consigne").classList.toggle("montree", trace || vise);
+  const texte = trad(vise ? "creat.regard_consigne" : "creat.trajet_consigne"); if ($("consigne").textContent !== texte) $("consigne").textContent = texte;
+  if (trace || vise) { $("consigne").style.left = $("vue").offsetLeft + $("vue").offsetWidth / 2 + "px"; $("consigne").style.maxWidth = $("vue").offsetWidth - 40 + "px"; }
+  if (v && !v.enLecture() && performance.now() - releve > 1000 && roles.some(a => a.regarde)) { releverPortees(v); releve = performance.now(); }
   $("instant").textContent = nombre(t, 1) + " / " + nombre(v ? v.duree() : 0, 1) + " s";
   requestAnimationFrame(suivre);
 })();
@@ -1401,7 +1545,18 @@ document.querySelectorAll("#onglets button").forEach(b => b.onclick = () => mont
 addEventListener("message", e => {
   if (e.source !== $("vue").contentWindow || !e.data) return;
   if (e.data.machinima === "objets") choisirObjet().then(m => { const w = $("vue").contentWindow; if (m && w && w.ajouterObjet) w.ajouterObjet(m); });
-  else if (e.data.machinima === "role") { if (e.data.role !== choisi.role) { choisi = { role: e.data.role, bloc: null }; dessiner(); habiller(); montrerTrajet(); } }
+  else if (e.data.machinima === "role") { const r = regard(); if (e.data.role !== choisi.role || r && r.cible.point) { choisi = { role: e.data.role, bloc: null }; dessiner(); habiller(); montrerTrajet(); } }
+  else if (e.data.machinima === "regardCible") {
+    const r = regard(), q = roles[e.data.role]; if (!r) return;
+    if (e.data.point) r.cible = { point: e.data.point }; else if (q && q !== role()) r.cible = { role: q.id }; else return dire(trad("creat.regard_soi"));
+    change();
+  }
+  else if (e.data.machinima === "regardPoint") {
+    // Repere tire dans la vue : ses coordonnees suivent dans la fiche ; au relachement, il est garde.
+    const r = regard(); if (!r || r.id !== e.data.id || !r.cible.point) return;
+    if (e.data.fini) { r.cible.point = e.data.point; change(); }
+    else document.querySelectorAll("#pointRegard input").forEach((x, i) => { x.value = +e.data.point[i].toFixed(2); });
+  }
   else if (e.data.machinima === "repere") choisirEv(e.data.id);
   else if (e.data.machinima === "repereDeplace") {
     const x = evenements.find(y => y.id === e.data.id); if (!x || !x.position) return;
@@ -1432,22 +1587,25 @@ function clavier(e) {
   if (e.code === "Space") { e.preventDefault(); $("jouer").onclick(); }
   else if (e.code === "Delete" && document.body.dataset.onglet === "effets") { e.preventDefault(); retirerEv(); }
   else if (e.code === "Delete" && choisi.bloc) { e.preventDefault(); retirerBloc(); }
+  else if (e.code === "Delete" && regard()) { e.preventDefault(); retirerRegard(); }
 }
 addEventListener("keydown", clavier);
 // La vue a le clavier des qu'on y clique : memes raccourcis.
 $("vue").addEventListener("load", () => { try { $("vue").contentWindow.addEventListener("keydown", clavier); } catch (e) {} });
-function dessiner() { for (const id of ["plusTrajet", "plusTour", "plusAttente"]) $(id).disabled = !role() || id === "plusTour" && estEngin(role()); dessinerRoles(); dessinerFicheRole(); dessinerFicheBloc(); dessinerTenus(); dessinerEvenements(); dessinerTemps(); dessinerListe(); $("ajouterApercu").disabled = !roles.length || !montree; }
+function dessiner() { for (const id of ["plusTrajet", "plusTour", "plusAttente"]) $(id).disabled = !role() || id === "plusTour" && estEngin(role()); $("plusRegard").disabled = !role() || !!role().espece; dessinerRoles(); dessinerFicheRole(); dessinerFicheBloc(); dessinerTenus(); dessinerEvenements(); dessinerTemps(); dessinerListe(); $("ajouterApercu").disabled = !roles.length || !montree; }
 
+// Une demande qui echoue est refaite (4 fois au plus) : sans elle, la page resterait sur son chargement.
+const relire = async (u, n = 0) => { try { return await (await fetch(u)).json(); } catch (e) { if (n >= 4) throw e; await new Promise(f => setTimeout(f, 300 * (n + 1))); return relire(u, n + 1); } };
 (async () => {
   dire(trad("creat.chargement"));
-  [app, relook, C, E, objets] = await Promise.all(["/app/catalogue", "/app/relookage", "/createur/catalogue", "/createur/etat", "/app/objets"].map(u => fetch(u).then(r => r.json())));
+  [app, relook, C, E, objets] = await Promise.all(["/app/catalogue", "/app/relookage", "/createur/catalogue", "/createur/etat", "/app/objets"].map(u => relire(u)));
   C.animations.forEach(f => { parNom[f.nom] = f; });
   C.allures.forEach(x => { x.nom = x.nom.toLowerCase(); });
   objets.objets.forEach(o => { parMesh[o.mesh.toLowerCase()] = o; });
   C.betes.forEach(x => { parModele[x.mesh] = x; });
   $("combien").append(...[["", "creat.combien_tous"], ["1", "creat.combien_un"], ["n", "creat.combien_plusieurs"], ["b", "creat.combien_animal"]].map(([v, t]) => el("option", { value: v, textContent: trad(t) })));
   // Effets et sons du jeu : lus pendant que la scene s'ouvre.
-  fetch("/createur/evenements").then(r => r.json()).then(r => { EV = r; for (const x of r.effets) parEv["effet|" + x.nom] = x; for (const x of r.sons) parEv["son|" + x.nom] = x; if (E && E.courante) { dessinerEvenements(); dessinerTemps(); } });
+  relire("/createur/evenements").then(r => { EV = r; for (const x of r.effets) parEv["effet|" + x.nom] = x; for (const x of r.sons) parEv["son|" + x.nom] = x; if (E && E.courante) { dessinerEvenements(); dessinerTemps(); } });
   dire("");
   // ?ouvrir= : scene d'un film a modifier (bouton Modifier de l'atelier).
   const voulue = new URLSearchParams(location.search).get("ouvrir");

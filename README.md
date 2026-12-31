@@ -29,7 +29,7 @@ stay in `Documents\Machinimax`.
 
 - **Shoot scenes.** Choose a set and one of its scenes, cast your actors, change their outfit, hair and make-up, add props.
 - **Direct the camera.** Make your own shots with moves, focus, handheld effect and framing guides, or keep the game's camera.
-- **Light the scene.** Weather, spotlights, shadows, colour grading, saved presets.
+- **Light the scene.** Weather, spotlights, working flashlights and car headlights, shadows, colour grading, saved presets.
 - **Create your own scenes** in the Scene Creator, from thousands of game animations, with paths, animals, vehicles, effects and sounds.
 - **Create your own stars** with the built-in StarMaker.
 - **Edit.** Cut and reorder shots, add transitions, sounds and voices. The lips follow your recordings.

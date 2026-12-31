@@ -869,11 +869,12 @@ function dessinerAccessoires() {
   const image = (el, c) => {
     const stem = c.valeur.toLowerCase().replace(/\.msh$/, "");
     if (stem === "blank") return;
-    const url = "/app/objet/vignette?nom=" + encodeURIComponent(stem) + ".jpg";
+    // Variante "<modele>.msh|sans_..." (creer.VARIANTES_ACCESSOIRES) : sa propre vignette, au nom du modele et de la variante.
+    const fichier = stem.replace(".msh|", "_"), url = "/app/objet/vignette?nom=" + encodeURIComponent(fichier) + ".jpg";
     el.style.backgroundImage = "url('" + url + "')";
     // Pas encore de vignette : le nom dans la case du tiroir, puis la photo (vignettes.js).
     const t = new Image();
-    t.onerror = () => { if (el.classList.contains("vign")) { el.classList.add("sans"); el.textContent = c.nom; } Vignettes.demander({ photo: "jeu.objets." + stem }, { mesh: stem + ".msh" }, el); };
+    t.onerror = () => { if (el.classList.contains("vign")) { el.classList.add("sans"); el.textContent = c.nom; } Vignettes.demander({ photo: "jeu.objets." + fichier }, { mesh: stem.includes("|") ? stem : stem + ".msh" }, el); };
     t.src = url;
   };
   liste.forEach((p, i) => {
@@ -2285,8 +2286,10 @@ setInterval(() => fetch("/app/vie"), 4000);
 // Signe de vie tout de suite au retour sur la fenetre, et annonce de la fermeture.
 document.addEventListener("visibilitychange", () => { if (!document.hidden) fetch("/app/vie"); });
 addEventListener("pagehide", () => navigator.sendBeacon("/app/fin", "{}"));
+// Une demande qui echoue est refaite (4 fois au plus) : sans elle, la page resterait vide.
+const relire = async (u, n = 0) => { try { return await (await fetch(u)).json(); } catch (e) { if (n >= 4) throw e; await new Promise(f => setTimeout(f, 300 * (n + 1))); return relire(u, n + 1); } };
 (async () => {
-  cat = await (await fetch("/app/catalogue")).json();
+  cat = await relire("/app/catalogue");
   await lireStars(); etatStarManager();
   await lireProjets();
   // Page rechargee (langue, F5) avec un projet ouvert : on y revient ; au lancement, l'accueil.

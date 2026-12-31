@@ -30,7 +30,7 @@ restent dans `Documents\Machinimax`.
 
 - **Tourner des scènes.** Choisis un décor et une de ses scènes, distribue les rôles, change les tenues, les coiffures et le maquillage, ajoute des objets.
 - **Diriger la caméra.** Fais tes propres plans, avec mouvements, mise au point, caméra à l'épaule et repères de cadrage, ou garde la caméra du jeu.
-- **Éclairer.** Météo, projecteurs, ombres, étalonnage des couleurs, préréglages enregistrés.
+- **Éclairer.** Météo, projecteurs, lampes torches et phares de voitures, ombres, étalonnage des couleurs, préréglages enregistrés.
 - **Créer tes propres scènes** dans le Scene Creator, à partir de milliers d'animations du jeu, avec trajets, animaux, véhicules, effets et sons.
 - **Créer tes propres stars** avec le StarMaker intégré.
 - **Monter.** Coupe et range les plans, ajoute des fondus, des sons et des voix. Les lèvres suivent tes enregistrements.

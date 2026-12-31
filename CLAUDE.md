@@ -25,7 +25,7 @@ page draws in WebGL.
 | Files | Role |
 |---|---|
 | `atelier.py`, `atelier.html` | main window: projects, film, actors, objects, mods, dressing room |
-| `vue3d.py`, `vue3d.html` | 3D view: scene state (`/etat`), shaders, cameras, lighting, video export |
+| `vue3d.py`, `vue3d.html`, `phares.py` (car headlights) | 3D view: scene state (`/etat`), shaders, cameras, lighting, video export |
 | `createur.*`, `scenes_creees.py`, `accessoires_creees.py`, `vehicules_crees.py`, `evenements_crees.py`, `partir_du_jeu.py`, `modeles.py` | Scene Creator |
 | `starmaker.html`, `fabrique_star.py`, `stars.py` | StarMaker |
 | `montage.html`, `export_video.py`, `voix.py`, `levres.py` | editing, video, voices, lip sync |
