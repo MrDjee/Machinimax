@@ -1,6 +1,6 @@
 # Machinimax
 
-**[🇬🇧 Read this page in English](README.md)**
+**[🇬🇧 Read this page in English](README.md)** · **[💬 Rejoindre le serveur Discord](https://discord.gg/pxdnawV7Ps)**
 
 Machinimax est un logiciel Windows gratuit pour créer des machinimas avec les décors, les acteurs et les animations de *The Movies*
 (Lionhead, 2005). Il lit les fichiers de ton propre jeu et met autour un vrai studio : vue 3D en temps réel, caméras libres, éclairage,
@@ -46,7 +46,7 @@ Les noms des décors et des scènes viennent de ton jeu, dans sa langue.
 
 ## Un problème ?
 
-Regarde d'abord la page « Un problème ? » de l'aide intégrée. Si cela ne suffit pas, ouvre une [« issue »](../../issues) (un signalement), en
+Regarde d'abord la page « Un problème ? » de l'aide intégrée. Si cela ne suffit pas, demande sur le [serveur Discord](https://discord.gg/pxdnawV7Ps) (salon `francais`) ou ouvre une [« issue »](../../issues) (un signalement), en
 français ou en anglais : dis ce que tu as fait, ce qui s'est passé et quelle version tu as téléchargée. Joindre ces deux fichiers aide
 beaucoup. Pour les trouver, colle ceci dans la barre d'adresse de l'Explorateur de fichiers :
 

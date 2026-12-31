@@ -1,6 +1,6 @@
 # Machinimax
 
-**[🇫🇷 Lire cette page en français](README.fr.md)**
+**[🇫🇷 Lire cette page en français](README.fr.md)** · **[💬 Join the Discord server](https://discord.gg/pxdnawV7Ps)**
 
 Machinimax is a free Windows program for making machinima with the sets, actors and animations of *The Movies* (Lionhead, 2005).
 It reads the files of your own game and gives you a modern studio around them: a real-time 3D view, free cameras, lighting,
@@ -45,7 +45,7 @@ Names of sets and scenes come from your game, in its own language.
 
 ## Something wrong?
 
-Look at the "Something wrong?" page of the built-in help first. If that is not enough, open an [issue](../../issues) and say what you
+Look at the "Something wrong?" page of the built-in help first. If that is not enough, ask on the [Discord server](https://discord.gg/pxdnawV7Ps) or open an [issue](../../issues) and say what you
 did, what happened, and which version you downloaded. Adding these two files helps a lot. Paste this into the address bar of the
 File Explorer to find them:
 
